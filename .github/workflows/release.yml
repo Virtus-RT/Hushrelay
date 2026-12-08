@@ -201,7 +201,7 @@ jobs:
   # signs it with the Developer ID.
   build-macos:
     needs: plan
-    runs-on: blacksmith-6vcpu-macos-26
+    runs-on: macos-26
     timeout-minutes: 120
     env:
       HUSHRELAY_VERSION: ${{ needs.plan.outputs.release-version }}
@@ -589,7 +589,7 @@ jobs:
   verify-macos:
     needs: [plan, sign-macos]
     if: ${{ !cancelled() && needs.sign-macos.result == 'success' && needs.sign-macos.outputs.signed == 'true' }}
-    runs-on: blacksmith-6vcpu-macos-26
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       HUSHRELAY_VERSION: ${{ needs.plan.outputs.release-version }}
@@ -849,7 +849,7 @@ jobs:
     name: Homebrew cask
     needs: [plan, publish]
     if: ${{ !cancelled() && needs.publish.result == 'success' && needs.plan.outputs.channel == 'stable' }}
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     env:
       RELEASE: ${{ needs.plan.outputs.service }}
       HUSHRELAY_VERSION: ${{ needs.plan.outputs.release-version }}

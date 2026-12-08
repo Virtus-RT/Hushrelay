@@ -4,6 +4,6 @@ crates/capture/src/autocrop.rs 1864
 crates/capture/src/capture.rs 2038
 crates/router/src/routing/jev.rs 1873
 ios/HushrelayShared/DotScope.swift 1750
-src/capture_host.rs 1934
+src/capture_host.rs 1937
 src/meeting/query.rs 2265
 src/rune_ui/onboarding_kit/game.rs 2080

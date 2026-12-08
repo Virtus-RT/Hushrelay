@@ -25,7 +25,7 @@ use crate::meeting::detection::AUTO_STOP_GRACE;
 
 /// The call-ended capsule's window width, room for its lines beside its
 /// buttons.
-pub(super) const PANEL_WIDTH: f32 = 460.0;
+pub(super) const PANEL_WIDTH: f32 = 468.0;
 
 /// The call app's icon (or rounded-rect fallback tile) inside the ring.
 pub(super) const ICON_SIZE: f32 = 26.0;

@@ -19,7 +19,7 @@ pub(super) fn already_sent_to(to: &str) -> String {
 /// in words a person would say, or nothing: the technical cause goes to
 /// the log, never beside the message.
 pub(super) fn plain_reason(error: &str) -> Option<String> {
-    const MAX: usize = 44;
+    const MAX: usize = 48;
     let line = error.lines().next().unwrap_or_default().trim();
     let lower = line.to_lowercase();
     if lower.contains("could not reach server")

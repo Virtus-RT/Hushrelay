@@ -24,7 +24,7 @@ use super::*;
 use crate::app_settings::ModifierSide;
 
 const POLL_SECONDS: f64 = 0.25;
-const SIGNATURE: u32 = u32::from_be_bytes(*b"Hushrelay!");
+const SIGNATURE: u32 = u32::from_be_bytes(*b"Hrl!");
 const EVENT_CLASS_KEYBOARD: u32 = u32::from_be_bytes(*b"keyb");
 const EVENT_HOT_KEY_PRESSED: u32 = 5;
 const EVENT_HOT_KEY_RELEASED: u32 = 6;
