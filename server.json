@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.virtus-rt/hushrelay",
+  "title": "Hushrelay MCP",
+  "description": "Lets your AI agent read the meetings Hushrelay records on your computer: transcripts, chapters, and notes.",
+  "version": "3.5.2",
+  "websiteUrl": "https://anoma.ly/hex/mcp",
+  "repository": {
+    "url": "https://github.com/Virtus-RT/Hushrelay",
+    "source": "github",
+    "id": "1488883094"
+  },
+  "icons": [
+    {
+      "src": "https://anoma.ly/hex/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ]
+}

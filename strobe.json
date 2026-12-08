@@ -1,0 +1,118 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anomalyco/strobe/main/schema/strobe.v1.json",
+  "build": {
+    "command": "cargo build --locked --release --bin hushrelay",
+    "output": {
+      "windows": "{cache}/cargo-target/release/hushrelay.exe",
+      "macos": "{cache}/cargo-target/release/hushrelay",
+      "linux": "{cache}/cargo-target/release/hushrelay"
+    },
+    "env": {
+      "CARGO_TARGET_DIR": "{cache}/cargo-target",
+      "CARGO_PROFILE_RELEASE_DEBUG": "line-tables-only",
+      "CARGO_PROFILE_RELEASE_STRIP": "false",
+      "CARGO_PROFILE_RELEASE_INCREMENTAL": "false",
+      "TRANSCRIBE_CMAKE_ARGS": "-DGGML_NATIVE=OFF"
+    },
+    "windows": {
+      "env": { "RUSTUP_TOOLCHAIN": "stable-x86_64-pc-windows-msvc" }
+    }
+  },
+  "apps": {
+    "hushrelay": {
+      "kind": "native",
+      "exe": {
+        "windows": "target/release/hushrelay.exe",
+        "macos": "/Applications/Hushrelay.app/Contents/MacOS/hushrelay",
+        "linux": "~/.local/share/hushrelay/current/hushrelay"
+      },
+      "args": ["app"],
+      "env": {
+        "HUSHRELAY_APPLICATION_SUPPORT_DIR": "{home}/hushrelay-data",
+        "HUSHRELAY_DISABLE_UPDATES": "1",
+        "HF_HUB_CACHE": "{home}/.cache/huggingface/hub"
+      },
+      "unset": ["HUSHRELAY_*", "WGPU_*", "RUNE_*", "HF_HOME", "HF_ENDPOINT", "RUST_LOG"],
+      "moved": ["~/Library/Application Support/hushrelay"],
+      "files": {
+        "hushrelay-data/onboarding-complete": "",
+        "hushrelay-data/settings.json": {
+          "enable_on_launch": false,
+          "history_retention": "forever",
+          "migrations": ["scrawl-capture-settings", "scrawl-routing-settings", "anomaly-hushrelay-identity"]
+        }
+      },
+      "guard": [
+        { "os": "windows", "file": "%APPDATA%/hushrelay/local-api.json", "pid": "pid" },
+        { "os": "windows", "file": "%APPDATA%/hushrelay/settings.json" },
+        { "os": "macos", "file": "~/Library/Application Support/hushrelay/local-api.json", "pid": "pid" },
+        { "os": "macos", "file": "~/Library/Application Support/hushrelay/settings.json" },
+        { "os": "linux", "file": "~/.local/share/hushrelay/local-api.json", "pid": "pid" },
+        { "os": "linux", "file": "~/.local/share/hushrelay/settings.json" }
+      ]
+    },
+    "hushrelay-listening": {
+      "extends": "hushrelay",
+      "files": {
+        "hushrelay-data/settings.json": {
+          "enable_on_launch": true,
+          "release_microphone_while_idle": true,
+          "dictation_hotkey": { "keys": [{ "code": 80, "label": "F19" }] },
+          "paste_last_hotkey": null,
+          "capture": { "enabled": true, "hotkey": { "keys": [{ "code": 79, "label": "F18" }] } },
+          "history_retention": "forever",
+          "migrations": ["scrawl-capture-settings", "scrawl-routing-settings", "annotate-on-by-default", "anomaly-hushrelay-identity"]
+        }
+      }
+    },
+    "hushrelay-listening-warm": {
+      "extends": "hushrelay",
+      "files": {
+        "hushrelay-data/settings.json": {
+          "enable_on_launch": true,
+          "release_microphone_while_idle": false,
+          "dictation_hotkey": { "keys": [{ "code": 80, "label": "F19" }] },
+          "paste_last_hotkey": null,
+          "capture": { "enabled": true, "hotkey": { "keys": [{ "code": 79, "label": "F18" }] } },
+          "history_retention": "forever",
+          "migrations": ["scrawl-capture-settings", "scrawl-routing-settings", "annotate-on-by-default", "anomaly-hushrelay-identity"]
+        }
+      }
+    },
+    "hushrelay-dictation": {
+      "extends": "hushrelay",
+      "env": { "HUSHRELAY_AUDIO_FIXTURE": "{home}/speech.wav" },
+      "files": {
+        "hushrelay-data/settings.json": {
+          "enable_on_launch": true,
+          "release_microphone_while_idle": false,
+          "sound_effects": false,
+          "show_dock_icon": false,
+          "dictation_hotkey": { "keys": [{ "code": 80, "label": "F19" }] },
+          "paste_last_hotkey": null,
+          "capture": { "enabled": true, "hotkey": { "keys": [{ "code": 79, "label": "F18" }] } },
+          "history_retention": "forever",
+          "migrations": ["scrawl-capture-settings", "scrawl-routing-settings", "annotate-on-by-default", "anomaly-hushrelay-identity"]
+        }
+      }
+    },
+    "hushrelay-dictation-released": {
+      "extends": "hushrelay-dictation",
+      "files": {
+        "hushrelay-data/settings.json": {
+          "enable_on_launch": true,
+          "release_microphone_while_idle": true,
+          "sound_effects": false,
+          "show_dock_icon": false,
+          "dictation_hotkey": { "keys": [{ "code": 80, "label": "F19" }] },
+          "paste_last_hotkey": null,
+          "capture": { "enabled": true, "hotkey": { "keys": [{ "code": 79, "label": "F18" }] } },
+          "history_retention": "forever",
+          "migrations": ["scrawl-capture-settings", "scrawl-routing-settings", "annotate-on-by-default", "anomaly-hushrelay-identity"]
+        }
+      }
+    }
+  },
+  "benches": ["perf/**/*.bench.ts"],
+  "metrics": { "equivalence": "2%" }
+}

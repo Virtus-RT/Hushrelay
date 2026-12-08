@@ -1,0 +1,369 @@
+name: HushrelayMobile
+options:
+  minimumXcodeGenVersion: 2.46.0
+  bundleIdPrefix: ai.virtus.hushrelay
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "2660"
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio.git
+    exactVersion: 0.18.5
+    # ASR/VAD only: omit FluidAudio's TTS (and its GPL/CC-BY-SA G2P bundle), Diarizer and
+    # NemoTextProcessing binary target so Hushrelay and HushrelayKeyboard stay lean.
+    traits: []
+settings:
+  base:
+    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4
+    SWIFT_VERSION: 6.0
+    # The compiler finds the interface's strings for the String Catalogs (Localizable.xcstrings).
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+targets:
+  HushrelayMobile:
+    type: application
+    platform: iOS
+    sources:
+      - HushrelayMobile
+      - HushrelayShared
+      - HushrelayActivity
+      - path: ../app/AppIcon.icon
+        buildPhase: resources
+    dependencies:
+      - package: FluidAudio
+      - target: HushrelayKeyboard
+        embed: true
+      - target: HushrelayWidgets
+        embed: true
+    configFiles:
+      Debug: HushrelayMobile/Feedback.xcconfig
+      Release: HushrelayMobile/Feedback.xcconfig
+    info:
+      path: HushrelayMobile/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay
+        # Send feedback's report key, from the build setting (HushrelayMobile/Feedback.xcconfig).
+        BellhopReportKey: $(BELLHOP_REPORT_KEY)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: ai.virtus.hushrelay.mobile.keyboard-session
+            CFBundleURLSchemes:
+              - hushrelay-dictation
+        # Hushrelay words files (docs/specs/hushrelay-words.md): AirDrop, Files and Open in Hushrelay copy them
+        # into Documents/Inbox, and the review sheet reads them (HushrelayInbox).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Hushrelay words file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - ai.virtus.hushrelay.words
+        LSSupportsOpeningDocumentsInPlace: false
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: ai.virtus.hushrelay.words
+            UTTypeDescription: Hushrelay words file
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hushrelaywords
+              public.mime-type:
+                - application/vnd.anomaly.hushrelay-words+json
+        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes:
+          - audio
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: HushrelayMobile/HushrelayMobile.entitlements
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
+        OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile
+        PRODUCT_NAME: Hushrelay
+    postBuildScripts:
+      - name: Audit public privacy boundary
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            "$SRCROOT/../scripts/audit-ios-privacy.sh" "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          fi
+    scheme:
+      gatherCoverageData: false
+      testTargets:
+        - HushrelayMobileTests
+  HushrelayKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HushrelayKeyboard
+      - HushrelayShared
+      # The app's String Catalog, so the keyboard's words (the Hushrelay key menu first) follow
+      # the iPhone's language where Hushrelay is translated.
+      - HushrelayMobile/Localizable.xcstrings
+    dependencies:
+      # Dictation › Speech model in keyboard: Parakeet in the keyboard (KeyboardParakeet).
+      - package: FluidAudio
+    info:
+      path: HushrelayKeyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay Keyboard
+        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: mul
+            RequestsOpenAccess: true
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: HushrelayKeyboard/HushrelayKeyboard.entitlements
+        COREML_CODEGEN_LANGUAGE: None
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.keyboard
+        PRODUCT_NAME: HushrelayKeyboard
+        SKIP_INSTALL: YES
+  HushrelayWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HushrelayWidgets
+      - HushrelayActivity
+      - HushrelayShared/HushrelayTheme.swift
+    info:
+      path: HushrelayWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.widgets
+        PRODUCT_NAME: HushrelayWidgets
+        SKIP_INSTALL: YES
+  HushrelayMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - HushrelayMobileTests
+      - path: ../tests/fixtures/vocabulary/audio/term-hex-1.wav
+        buildPhase: resources
+      # The Hushrelay words file's shared cases, read in place (HushrelayWordsSharedCasesTests).
+      - path: ../tests/fixtures/hushrelay-words
+        type: folder
+        buildPhase: resources
+      # Cleanup BPE tokenizer parity fixtures shared with Rust (CleanupV3Tests).
+      - path: ../src/dictation/cleanup/v2/fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: HushrelayMobile
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Hushrelay.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hushrelay
+  # Internal-only host. Neither public target includes HushrelayResearch sources or its flag.
+  HushrelayMobileResearch:
+    type: application
+    platform: iOS
+    sources:
+      - path: HushrelayMobile
+        excludes: [Info.plist, PrivacyInfo.xcprivacy]
+      - HushrelayResearch
+      - HushrelayShared
+      - HushrelayActivity
+      - path: ../app/AppIcon.icon
+        buildPhase: resources
+    dependencies:
+      - package: FluidAudio
+      - target: HushrelayKeyboardResearch
+        embed: true
+    configFiles:
+      Debug: HushrelayMobile/Feedback.xcconfig
+      Release: HushrelayMobile/Feedback.xcconfig
+    info:
+      path: HushrelayResearch/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay Research
+        # Send feedback's report key, from the build setting (HushrelayMobile/Feedback.xcconfig).
+        BellhopReportKey: $(BELLHOP_REPORT_KEY)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: ai.virtus.hushrelay.mobile.keyboard-session
+            CFBundleURLSchemes:
+              - hushrelay-research-dictation
+        # Hushrelay words files (docs/specs/hushrelay-words.md): AirDrop, Files and Open in Hushrelay copy them
+        # into Documents/Inbox, and the review sheet reads them (HushrelayInbox).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Hushrelay words file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - ai.virtus.hushrelay.words
+        LSSupportsOpeningDocumentsInPlace: false
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: ai.virtus.hushrelay.words
+            UTTypeDescription: Hushrelay words file
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hushrelaywords
+              public.mime-type:
+                - application/vnd.anomaly.hushrelay-words+json
+        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes:
+          - audio
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: HushrelayMobile/HushrelayMobile.entitlements
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
+        OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
+        PRODUCT_NAME: HushrelayResearch
+        SWIFT_EMIT_LOC_STRINGS: NO
+    scheme:
+      gatherCoverageData: false
+      testTargets:
+        - HushrelayResearchTests
+        - HushrelayResearchUITests
+  HushrelayKeyboardResearch:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HushrelayKeyboard
+        excludes: [Info.plist]
+      - HushrelayShared
+      # The app's String Catalog, so the keyboard's words (the Hushrelay key menu first) follow
+      # the iPhone's language where Hushrelay is translated.
+      - HushrelayMobile/Localizable.xcstrings
+    dependencies:
+      # Dictation › Speech model in keyboard: Parakeet in the keyboard (KeyboardParakeet).
+      - package: FluidAudio
+    info:
+      path: HushrelayResearchKeyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay Research Keyboard
+        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: mul
+            RequestsOpenAccess: true
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: HushrelayKeyboard/HushrelayKeyboard.entitlements
+        COREML_CODEGEN_LANGUAGE: None
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.keyboard
+        PRODUCT_NAME: HushrelayKeyboardResearch
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
+        SWIFT_EMIT_LOC_STRINGS: NO
+        SKIP_INSTALL: YES
+  HushrelayResearchTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - HushrelayResearchTests
+    dependencies:
+      - target: HushrelayMobileResearch
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.tests
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/HushrelayResearch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HushrelayResearch
+  HushrelayResearchUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - HushrelayResearchUITests
+    dependencies:
+      - target: HushrelayMobileResearch
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.uitests
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
+        TEST_TARGET_NAME: HushrelayMobileResearch

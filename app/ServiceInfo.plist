@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key>
+  <string>HUSHRELAY Service</string>
+  <key>CFBundleExecutable</key>
+  <string>hushrelay-service</string>
+  <key>CFBundleIdentifier</key>
+  <string>ai.virtus.hushrelay.service</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>HUSHRELAY Service</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>2.0.9</string>
+  <key>CFBundleVersion</key>
+  <string>20009</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>15.0</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>HUSHRELAY Service uses on-device Apple Speech when you select it as your transcription model.</string>
+</dict>
+</plist>

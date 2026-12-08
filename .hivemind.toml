@@ -1,0 +1,16 @@
+[land]
+branch = "dev"
+batch_max = 4
+verify = [
+  "cargo test --locked --workspace --lib",
+  "[ -d sdk/node_modules ] || (cd sdk && bun install --frozen-lockfile)",
+  "HUSHRELAY_TEAM_ID=${HUSHRELAY_TEAM_ID:-QC99C9JE59} HUSHRELAY_CAPTURE=1 HUSHRELAY_LOCAL_BUILD=1 scripts/build-app.sh",
+]
+
+[land.app]
+target = "/Applications/Hushrelay.app"
+bundle = "target/app/Hushrelay.app"
+id = "ai.virtus.hushrelay"
+exe = "hushrelay"
+wait_idle = 30
+stamp = "~/Library/Caches/hushrelay-install/installed-rev"
