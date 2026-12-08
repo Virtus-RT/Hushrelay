@@ -356,8 +356,8 @@ jobs:
 
   # Authenticode-signs both architectures' hushrelay.exe and hushrelay.com through Azure
   # Artifact Signing.
-  # Without the Azure values, dev and check go on without Windows; stable
-  # fails.
+  # Without the Azure values every channel, stable included, goes on without
+  # Windows (Azure signing is archived until an Azure account exists).
   sign-windows:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
@@ -391,9 +391,6 @@ jobs:
           done
           if [ -z "$missing" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-          elif [ "$CHANNEL" = stable ]; then
-            echo "::error::Stable releases need signed Windows builds, and the release environment lacks:$missing."
-            exit 1
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "No Windows targets: the release environment lacks$missing." >> "$GITHUB_STEP_SUMMARY"
