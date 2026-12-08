@@ -26,7 +26,7 @@ Hushrelay is a local, observable native-Rust voice appliance (`ai.virtus.hushrel
 - **Annotate:** `src/capture_host/`, `crates/{capture,capture-core,router}/` (`cfg(hushrelay_capture)`; [`docs/hushrelay-annotation.md`](docs/hushrelay-annotation.md)).
 - **Desktop hosts & HUD:** `src/{rune_ui,rune_hud,macos_rune,windows,linux,desktop}/`, `src/rune_hud.wgsl` ([`docs/linux.md`](docs/linux.md), [`docs/windows.md`](docs/windows.md), [`docs/nix.md`](docs/nix.md)).
 - **Settings, CLI & network:** `src/{app_settings,control,local_api,personal_commands,net,updater}/`, `src/{app_paths,policy}.rs` ([`docs/cli.md`](docs/cli.md), [`docs/transcript-cli.md`](docs/transcript-cli.md), [`docs/downloads.md`](docs/downloads.md), [`docs/plans/release-service.md`](docs/plans/release-service.md)).
-- **Ecosystem:** `sdk/typescript/` (`@kitlangton/hushrelay`), `site/` (Worker for `anoma.ly/hex`), `perf/` ([`docs/perf.md`](docs/perf.md)), `ios/` and `android/` ([`docs/specs/hushrelay-words.md`](docs/specs/hushrelay-words.md)).
+- **Ecosystem:** `sdk/typescript/` (`@kitlangton/hushrelay`), `site/` (Worker for `virtusrt.ai/hushrelay`), `perf/` ([`docs/perf.md`](docs/perf.md)), `ios/` and `android/` ([`docs/specs/hushrelay-words.md`](docs/specs/hushrelay-words.md)).
 
 ## Cross-Cutting Invariants
 

@@ -1,15 +1,15 @@
-// One Worker serves Hushrelay under /hex on its host: the site, /hex/files (the
+// One Worker serves Hushrelay under /hushrelay on its host: the site, /hushrelay/files (the
 // installers and appcast built with the site, the dev notes, and the frozen
 // 2.3.1 feeds and artifacts in the read-only files bucket), and
-// /hex/download/dev, the latest dev channel Mac download, /hex/dev, the dev
+// /hushrelay/download/dev, the latest dev channel Mac download, /hushrelay/dev, the dev
 // builds' changelog, and
-// /hex/download/<target>, the release every download button names,
-// /hex/download/android, the newest Hushrelay Preview APK, and /hex/ios,
+// /hushrelay/download/<target>, the release every download button names,
+// /hushrelay/download/android, the newest Hushrelay Preview APK, and /hushrelay/ios,
 // Hushrelay for iPhone on the App Store. Other hosts and
 // plain HTTP redirect to the canonical host. `cf dev` with ANY_HOST set turns
 // the redirect off for local testing. Every host but production is a preview:
 // its responses carry X-Robots-Tag: noindex, nofollow, and the pages' canonicals
-// name anoma.ly, so dev.anoma.ly is never the indexed copy.
+// name virtusrt.ai, so dev.virtusrt.ai is never the indexed copy.
 import { ANDROID_DOWNLOAD_PATH, ANDROID_PREVIEW_URL, BASE_PATH, DEV_DOWNLOAD_PATH, DEV_NOTES_PATH, DEV_NOTES_URL, DOWNLOAD_PATH, FILES_PATH, IOS_PATH, MEETINGS_PATH, PRODUCTION_HOST, RELEASE_SERVICE, stripBase, withBase } from "./src/base"
 import { parseDevNotes, renderDevNotes } from "./src/dev-notes"
 
@@ -93,7 +93,7 @@ async function respond(request: Request, env: Env): Promise<Response> {
   })
 }
 
-// /hex/ios, the short link to Hushrelay for iPhone on the App Store.
+// /hushrelay/ios, the short link to Hushrelay for iPhone on the App Store.
 const APP_STORE_URL = "https://apps.apple.com/us/app/hex-voice-dictation-keyboard/id6836837368"
 
 const DOCS = new Map([
@@ -123,9 +123,9 @@ const DOWNLOAD_TARGETS = new Set([
   "windows-arm64",
 ])
 
-// Redirects /hex/download/<target> to the release service's alias for
+// Redirects /hushrelay/download/<target> to the release service's alias for
 // <target> on the stable channel (the dev channel while there is no stable
-// release, decided per request), and /hex/download/dev/<target> to the dev
+// release, decided per request), and /hushrelay/download/dev/<target> to the dev
 // channel's.
 async function download(request: Request, path: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -137,13 +137,13 @@ async function download(request: Request, path: string): Promise<Response> {
   let channel = "dev"
   if (!dev) {
     try {
-      const stable = await fetch(`${RELEASE_SERVICE}/hex/desktop/stable.json`, { headers: { "User-Agent": "hushrelay-site" }, cache: "no-store" })
+      const stable = await fetch(`${RELEASE_SERVICE}/hushrelay/desktop/stable.json`, { headers: { "User-Agent": "hushrelay-site" }, cache: "no-store" })
       if (stable.ok) channel = "stable"
     } catch {
       // The service is unreachable: the dev alias fails the same way, visibly.
     }
   }
-  const headers = new Headers({ Location: `${RELEASE_SERVICE}/hex/desktop/${channel}/${target}`, "Cache-Control": "no-store" })
+  const headers = new Headers({ Location: `${RELEASE_SERVICE}/hushrelay/desktop/${channel}/${target}`, "Cache-Control": "no-store" })
   secure(headers)
   return new Response(null, { status: 302, headers })
 }
@@ -156,7 +156,7 @@ async function devDownload(request: Request): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } })
   }
-  const manifestUrl = `${RELEASE_SERVICE}/hex/desktop/dev.json`
+  const manifestUrl = `${RELEASE_SERVICE}/hushrelay/desktop/dev.json`
   const text = (body: string, status: number) => {
     const headers = new Headers({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" })
     secure(headers)

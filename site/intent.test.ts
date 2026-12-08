@@ -11,20 +11,20 @@ import { finishMeetings, MEETINGS_DESCRIPTION, MEETINGS_QUESTIONS, MEETINGS_TITL
 import { render } from "./src/prerender"
 import worker from "./worker"
 
-const ORIGIN = "https://anoma.ly/hex"
+const ORIGIN = "https://virtusrt.ai/hushrelay"
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8")
 const INSTALL = {
-  command: "curl -fsSL https://anoma.ly/hex/install-linux.sh | sh",
-  deb: "curl -fLo /tmp/hushrelay.deb https://anoma.ly/hex/download/linux-x64-deb && sudo apt install /tmp/hushrelay.deb",
-  rpm: "curl -fLo /tmp/hushrelay.rpm https://anoma.ly/hex/download/linux-x64-rpm && sudo dnf install /tmp/hushrelay.rpm",
+  command: "curl -fsSL https://virtusrt.ai/hushrelay/install-linux.sh | sh",
+  deb: "curl -fLo /tmp/hushrelay.deb https://virtusrt.ai/hushrelay/download/linux-x64-deb && sudo apt install /tmp/hushrelay.deb",
+  rpm: "curl -fLo /tmp/hushrelay.rpm https://virtusrt.ai/hushrelay/download/linux-x64-rpm && sudo dnf install /tmp/hushrelay.rpm",
   nix: "nix profile add github:Virtus-RT/Hushrelay",
 }
 const WINDOWS_INSTALL = {
-  x64: "https://anoma.ly/hex/download/windows-x64-setup",
-  arm64: "https://anoma.ly/hex/download/windows-arm64-setup",
-  command: 'powershell -ExecutionPolicy Bypass -Command "iwr https://anoma.ly/hex/install-windows.ps1 -OutFile install-windows.ps1; ./install-windows.ps1"',
+  x64: "https://virtusrt.ai/hushrelay/download/windows-x64-setup",
+  arm64: "https://virtusrt.ai/hushrelay/download/windows-arm64-setup",
+  command: 'powershell -ExecutionPolicy Bypass -Command "iwr https://virtusrt.ai/hushrelay/install-windows.ps1 -OutFile install-windows.ps1; ./install-windows.ps1"',
 }
-const MAC_INSTALL = { dmg: "https://anoma.ly/hex/download/macos-arm64-dmg", homebrew: "brew install --cask anomalyco/tap/hex" }
+const MAC_INSTALL = { dmg: "https://virtusrt.ai/hushrelay/download/macos-arm64-dmg", homebrew: "brew install --cask anomalyco/tap/hex" }
 
 const text = (markup: string) =>
   markup
@@ -52,7 +52,7 @@ function expectFaqVisible(page: string) {
 test("each comparison is prerendered with its canonical, social tags, and a card", () => {
   for (const comparison of COMPARISONS) {
     const page = renderComparison(comparison, ORIGIN)
-    const url = `https://anoma.ly${comparison.path}`
+    const url = `https://virtusrt.ai${comparison.path}`
     expect(page).toContain(`<link rel="canonical" href="${url}">`)
     expect(page).toContain(`<meta property="og:url" content="${url}">`)
     expect(page).toContain(`<meta property="og:image" content="${url}.png">`)
@@ -60,7 +60,7 @@ test("each comparison is prerendered with its canonical, social tags, and a card
     expect(page).toContain(`<h1 class="vs__title">Hushrelay <span class="vs__vs">vs</span> ${comparison.name}</h1>`)
     // Room for header art: none until a comparison sets it.
     expect(page).not.toContain("vs__art\"")
-    expect(renderComparison({ ...comparison, art: { src: "/hex/vs.webp", alt: "Hushrelay versus", width: 1440, height: 640 } }, ORIGIN)).toContain('<figure class="vs__art"><img src="/hex/vs.webp"')
+    expect(renderComparison({ ...comparison, art: { src: "/hushrelay/vs.webp", alt: "Hushrelay versus", width: 1440, height: 640 } }, ORIGIN)).toContain('<figure class="vs__art"><img src="/hushrelay/vs.webp"')
     expect(page.match(/<h1[ >]/g)).toHaveLength(1)
     expect(comparison.description.length).toBeLessThanOrEqual(200)
     expect(comparison.title.length).toBeLessThanOrEqual(65)
@@ -98,7 +98,7 @@ test("the comparisons state the facts each side's pages state", () => {
 
 test("the Linux page offers this release's commands and every desktop's path", () => {
   const page = renderLinux(ORIGIN, INSTALL)
-  expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/linux">')
+  expect(page).toContain('<link rel="canonical" href="https://virtusrt.ai/hushrelay/linux">')
   expect(page).toContain("<title>Hushrelay for Linux: offline voice dictation for X11 and Wayland</title>")
   for (const command of Object.values(INSTALL)) expect(page).toContain(command.replaceAll("&", "&#38;"))
   expect(page).not.toContain("yay -S hex-bin")
@@ -116,12 +116,12 @@ test("the Linux page offers this release's commands and every desktop's path", (
 
 test("the Windows page offers this release's installers and command, and every Windows path", () => {
   const page = renderWindows(ORIGIN, WINDOWS_INSTALL)
-  expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/windows">')
+  expect(page).toContain('<link rel="canonical" href="https://virtusrt.ai/hushrelay/windows">')
   expect(page).toContain("<title>Hushrelay for Windows: offline voice dictation for Windows 10 and 11</title>")
   expect(page).toContain(`href="${WINDOWS_INSTALL.x64}"`)
   expect(page).toContain(`href="${WINDOWS_INSTALL.arm64}"`)
   expect(page).toContain(WINDOWS_INSTALL.command.replaceAll('"', "&#34;"))
-  for (const phrase of ["left Alt", "Ctrl+Alt+V", "Vulkan 1.2", "AVX2", "ARM64", "WASAPI loopback", "/hex/labs/opencode-in-wsl", "SmartScreen", "hushrelay mcp", "%APPDATA%\\hushrelay"]) {
+  for (const phrase of ["left Alt", "Ctrl+Alt+V", "Vulkan 1.2", "AVX2", "ARM64", "WASAPI loopback", "/hushrelay/labs/opencode-in-wsl", "SmartScreen", "hushrelay mcp", "%APPDATA%\\hushrelay"]) {
     expect(page).toContain(phrase)
   }
   // The download links work without scripts; only the copy button waits for one.
@@ -135,11 +135,11 @@ test("the Windows page offers this release's installers and command, and every W
 
 test("the Mac page offers this release's DMG and Homebrew, and the Mac's models and meetings", () => {
   const page = renderMac(ORIGIN, MAC_INSTALL)
-  expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/mac">')
+  expect(page).toContain('<link rel="canonical" href="https://virtusrt.ai/hushrelay/mac">')
   expect(page).toContain("<title>Hushrelay for Mac: offline voice dictation and meeting recorder</title>")
   expect(page).toContain(`href="${MAC_INSTALL.dmg}"`)
   expect(page).toContain(MAC_INSTALL.homebrew)
-  for (const phrase of ["Apple silicon", "macOS 15", "Parakeet", "Whisper", "Apple Speech", "GGUF", "Core Audio process tap", "ScreenCaptureKit", "Annotate", "/hex/iphone", "Option-Shift-V", "hushrelay mcp"]) {
+  for (const phrase of ["Apple silicon", "macOS 15", "Parakeet", "Whisper", "Apple Speech", "GGUF", "Core Audio process tap", "ScreenCaptureKit", "Annotate", "/hushrelay/iphone", "Option-Shift-V", "hushrelay mcp"]) {
     expect(page).toContain(phrase)
   }
   const buttons = page.match(/<button [^>]*>/g) ?? []
@@ -163,16 +163,16 @@ test("the Meetings build adds the crawlable section, title, and FAQ to the showc
   expect(() => finishMeetings("<html><head></head><body></body></html>", ORIGIN)).toThrow()
 })
 
-const PAGES = ["/hex/mac", "/hex/windows", "/hex/linux", "/hex/vs-wispr-flow", "/hex/vs-superwhisper", "/hex/vs-granola"]
+const PAGES = ["/hushrelay/mac", "/hushrelay/windows", "/hushrelay/linux", "/hushrelay/vs-wispr-flow", "/hushrelay/vs-superwhisper", "/hushrelay/vs-granola"]
 
 test("the landing page's footer and the agent files link every new page", () => {
   const footer = render().slice(render().indexOf("<footer"))
   for (const href of PAGES) expect(footer).toContain(`href="${href}"`)
   const sitemap = read("./public/sitemap.xml")
-  for (const path of [...PAGES, "/hex/meetings/"]) expect(sitemap).toContain(`<loc>__ORIGIN__${path.slice("/hex".length)}</loc>`)
+  for (const path of [...PAGES, "/hushrelay/meetings/"]) expect(sitemap).toContain(`<loc>__ORIGIN__${path.slice("/hushrelay".length)}</loc>`)
   for (const file of ["./public/llms.txt", "./public/llms-full.txt"]) {
     const body = read(file)
-    for (const page of PAGES) expect(body).toContain(`https://anoma.ly${page}`)
+    for (const page of PAGES) expect(body).toContain(`https://virtusrt.ai${page}`)
   }
   // Every page links every other at its foot.
   for (const page of [...COMPARISONS.map((comparison) => renderComparison(comparison, ORIGIN)), renderLinux(ORIGIN, INSTALL), renderWindows(ORIGIN, WINDOWS_INSTALL), renderMac(ORIGIN, MAC_INSTALL)]) {
@@ -180,7 +180,7 @@ test("the landing page's footer and the agent files link every new page", () => 
     expect(about.match(/<a href="\/hex\/(mac|windows|linux|vs-[a-z-]+)"/g)?.length).toBe(PAGES.length - 1)
   }
   expect(read("./scripts/build.ts")).toContain("scripts/pages.ts")
-  expect([MAC_PATH, WINDOWS_PATH, LINUX_PATH]).toEqual(["/hex/mac", "/hex/windows", "/hex/linux"])
+  expect([MAC_PATH, WINDOWS_PATH, LINUX_PATH]).toEqual(["/hushrelay/mac", "/hushrelay/windows", "/hushrelay/linux"])
 })
 
 test("every page draws Hushrelay's real mark: two rings and a solid core", () => {
@@ -189,18 +189,18 @@ test("every page draws Hushrelay's real mark: two rings and a solid core", () =>
   expect(read("./public/favicon.svg")).toContain(core)
   for (const page of [...COMPARISONS.map((comparison) => renderComparison(comparison, ORIGIN)), renderLinux(ORIGIN, INSTALL), renderWindows(ORIGIN, WINDOWS_INSTALL), renderMac(ORIGIN, MAC_INSTALL)]) {
     expect(page).toContain(`<path class="core" d="${core}"/>`)
-    expect(page).toContain('<link rel="icon" href="/hex/favicon.svg" type="image/svg+xml">')
+    expect(page).toContain('<link rel="icon" href="/hushrelay/favicon.svg" type="image/svg+xml">')
   }
 })
 
-test("the new pages are noindex on dev.anoma.ly", async () => {
+test("the new pages are noindex on dev.virtusrt.ai", async () => {
   const env = {
     ASSETS: { fetch: () => Promise.resolve(new Response("<!doctype html>", { status: 200 })) },
     FILES: { get: () => Promise.resolve(null), head: () => Promise.resolve(null) },
-    CANONICAL_HOST: "dev.anoma.ly",
+    CANONICAL_HOST: "dev.virtusrt.ai",
   } as unknown as Parameters<typeof worker.fetch>[1]
-  for (const path of [...PAGES, "/hex/meetings/"]) {
-    const response = await worker.fetch(new Request(`https://dev.anoma.ly${path}`), env)
+  for (const path of [...PAGES, "/hushrelay/meetings/"]) {
+    const response = await worker.fetch(new Request(`https://dev.virtusrt.ai${path}`), env)
     expect(response.status).toBe(200)
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow")
   }

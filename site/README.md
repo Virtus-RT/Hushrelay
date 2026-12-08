@@ -1,17 +1,17 @@
 # Hushrelay website
 
-`https://anoma.ly/hex` is the one Hushrelay site (dev: `https://dev.anoma.ly/hex`).
+`https://virtusrt.ai/hushrelay` is the one Hushrelay site (dev: `https://dev.virtusrt.ai/hushrelay`).
 `bun run dev` starts Vite. `bun run build [--mode dev]` checks TypeScript and
-builds Cloudflare Build Output with base `/hex/`; `bun run check:downloads`
+builds Cloudflare Build Output with base `/hushrelay/`; `bun run check:downloads`
 checks that every download link serves a file. `cloudflare.config.ts` defines
 both Workers. CI deploys them, never a laptop: Site builds without secrets and
 `.github/release/deploy-site.sh` deploys the verified Build Output
 (`cf deploy --prebuilt --mode <mode>`), refusing any Worker, route, or binding
 other than this config's (docs/releasing.md). `worker.ts` serves the
-site and, at `/hex/files/`, the release files: the installers and legacy
+site and, at `/hushrelay/files/`, the release files: the installers and legacy
 appcast built with the site, the dev notes from the Release workflow's
 `dev-notes` branch, and the frozen 2.3.1 feeds and artifacts read from
-`hex-production-files`. It 301s other hosts and plain HTTP to the canonical
+`hushrelay-production-files`. It 301s other hosts and plain HTTP to the canonical
 host.
 
 The download section (`src/Download.tsx`) is one install switcher and nothing
@@ -26,7 +26,7 @@ switching tabs never moves the page.
 An Intel Mac sees that Hushrelay requires Apple silicon instead of a download. It
 selects the visitor's OS and architecture on first paint and refines them with
 UA client hints. Versions, URLs, and commands live in `src/release.ts`; file
-links name `/hex/download/<target>`, which the Worker sends to the stable
+links name `/hushrelay/download/<target>`, which the Worker sends to the stable
 release once there is one and to the newest dev build until then. The AUR
 package appears from the first build after a stable release, which pushes
 `hex-bin`. Add
@@ -80,7 +80,7 @@ HUSHRELAY_SITE_URL=http://127.0.0.1:5531 bun run generate:poster
 
 ## Changelog
 
-`/hex/changelog` is the stable changelog: every `docs/releases/<X.Y.Z>.md`,
+`/hushrelay/changelog` is the stable changelog: every `docs/releases/<X.Y.Z>.md`,
 newest first, each under its version's anchor (`#3.5.0`) with a link to its
 GitHub release (`v<version>` from 3.0.0, `app-v<version>` from 2.1.16 through
 2.3.1, none before). `scripts/changelog.ts` reads the folder at build and
@@ -89,12 +89,12 @@ when the site next deploys and nothing is written by hand. Files that aren't
 `<X.Y.Z>.md` (`linux-wayland-beta.md`) are not releases and are left out. The
 notes' Markdown is a title, `###` sections, paragraphs, bullets, `>` callouts,
 and inline code, bold, links, and `#123` issue references; anything else
-reads as a paragraph. `/hex/dev`, the dev builds' notes, links it and is
+reads as a paragraph. `/hushrelay/dev`, the dev builds' notes, links it and is
 linked from it, and the landing page's footer links it.
 
 ## Meetings
 
-`/hex/meetings/` is the Meetings showcase, a standalone page (plain HTML, ES
+`/hushrelay/meetings/` is the Meetings showcase, a standalone page (plain HTML, ES
 modules, CSS, and a voice bank) built outside the site and kept in
 `public/meetings/` exactly as it loads. The landing page links it from the
 header and the footer. Swap in a new cut with
@@ -104,7 +104,7 @@ leaving build scripts, shader sources, reports, and raw audio behind, and drops
 session ids and the bundle's own social tags. The build (`scripts/meetings/build.ts`)
 writes the canonical address and social tags for its origin and refuses a
 missing reference or a file over Workers' 25 MiB asset limit. The Worker
-redirects `/hex/meetings` to `/hex/meetings/` so the page's relative paths
+redirects `/hushrelay/meetings` to `/hushrelay/meetings/` so the page's relative paths
 resolve. Its card, `public/meetings/og-meetings.png`, shows the Hushrelay mark,
 "Hushrelay Meetings", and the meeting pill and nothing of the show; regenerate it with
 `bun run generate:og-meetings` (`CHROMIUM_PATH` names another Chromium when
@@ -122,16 +122,16 @@ matching `FAQPage`, `SoftwareApplication`, `Organization`, `WebSite`, and
 there passes 22 words (260 in all), and that every visible question and answer
 is its structured copy word for word.
 
-`/hex/mcp` (`src/mcp.ts`, `scripts/mcp.ts`) is the MCP page: where `hushrelay` is on
+`/hushrelay/mcp` (`src/mcp.ts`, `scripts/mcp.ts`) is the MCP page: where `hushrelay` is on
 macOS, Windows, and Linux, one tab per client (OpenCode, Claude Code, Claude
 Desktop, Cursor; radio buttons and CSS, with every card in one grid cell so a
 tab never moves the page), and the five tools `src/meeting/mcp.rs` serves. Its
 one script only reveals the copy buttons and makes them work.
-`/hex/vs-wispr-flow`, `/hex/vs-superwhisper`, and `/hex/vs-granola`
+`/hushrelay/vs-wispr-flow`, `/hushrelay/vs-superwhisper`, and `/hushrelay/vs-granola`
 (`src/compare.ts`) compare Hushrelay with each app's own public pages, sourced and
 dated on the page (`CHECKED`), with a "may fit better" list, and an optional
-`art` image drawn above the title. The platform pages `/hex/mac`
-(`src/mac.ts`), `/hex/windows` (`src/windows.ts`), and `/hex/linux`
+`art` image drawn above the title. The platform pages `/hushrelay/mac`
+(`src/mac.ts`), `/hushrelay/windows` (`src/windows.ts`), and `/hushrelay/linux`
 (`src/linux.ts`) have this build's installs and each platform's shortcut,
 models, and Meetings path. `scripts/pages.ts` writes all six, their cards,
 and their sitemap entries. The Meetings build
@@ -143,16 +143,16 @@ reference, and `public/skill.md` the skill an agent loads.
 `public/sitemap.xml` lists the static routes and each build script adds its
 own pages.
 
-Canonicals, social tags, and sitemap URLs always name `anoma.ly` even in a dev
+Canonicals, social tags, and sitemap URLs always name `virtusrt.ai` even in a dev
 build (`canonicalOriginForMode`). `worker.ts` puts `X-Robots-Tag: noindex,
-nofollow` on every response from another host, so `dev.anoma.ly` is never the
+nofollow` on every response from another host, so `dev.virtusrt.ai` is never the
 indexed copy, and it sets the charset on `.md` and `.txt` routes.
 
 ## Performance
 
 `perf/hushrelay.bench.ts` is a [strobe](https://github.com/anomalyco/strobe) bench: load to
 the live head, the idle head for 8 s, and the first 20 s of the show after a click
-on the key. `strobe.json` builds the site and serves the Build Output under `/hex/`
+on the key. `strobe.json` builds the site and serves the Build Output under `/hushrelay/`
 with `perf/serve.ts`. strobe builds and serves both variants with this checkout's
 `strobe.json` and `perf/`, so any commit works as the base. From the repository root:
 
@@ -180,7 +180,7 @@ from the built app (`iconutil -c iconset Hushrelay.app/Contents/Resources/AppIco
 Regenerate with `bun run generate:og`, bump the `?v=` on both image tags in
 `index.html`, rebuild, deploy, and fetch the published PNG.
 
-The Labs pages (`/hex/labs`, `/hex/labs/<id>`) each have their own card,
+The Labs pages (`/hushrelay/labs`, `/hushrelay/labs/<id>`) each have their own card,
 drawn at build by `scripts/labs.ts` with satori and resvg (no browser): the
 icon, "Hushrelay Labs", the lab's title and line, and its OSes. Their `?v=` is a
 hash of what the card shows. `src/labs.json` comes from the app's Labs

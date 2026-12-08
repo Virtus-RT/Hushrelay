@@ -4,7 +4,7 @@ import { expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import { compareVersions, inline, parseNotes, releasesFrom, releaseUrl, renderChangelog, versions } from "./changelog"
 
-const origin = "https://dev.anoma.ly/hex"
+const origin = "https://dev.virtusrt.ai/hushrelay"
 
 function sections(html: string): string[] {
   return [...html.matchAll(/<section class="release" id="([^"]+)"/g)].map((match) => match[1])
@@ -63,11 +63,11 @@ test("inline Markdown becomes code, bold, links, and issue links, with the rest 
   expect(inline("run `hushrelay meetings search --meeting <id>` & wait")).toBe(
     "run <code>hushrelay meetings search --meeting &#60;id&#62;</code> &#38; wait",
   )
-  expect(inline("**windows:** download ([x64](https://anoma.ly/hex/download/windows-x64-setup))")).toBe(
-    '<strong>windows:</strong> download (<a href="https://anoma.ly/hex/download/windows-x64-setup">x64</a>)',
+  expect(inline("**windows:** download ([x64](https://virtusrt.ai/hushrelay/download/windows-x64-setup))")).toBe(
+    '<strong>windows:</strong> download (<a href="https://virtusrt.ai/hushrelay/download/windows-x64-setup">x64</a>)',
   )
   // A bare address ends before the sentence's stop.
-  expect(inline("Download Hushrelay from https://anoma.ly/hex.")).toBe('Download Hushrelay from <a href="https://anoma.ly/hex">https://anoma.ly/hex</a>.')
+  expect(inline("Download Hushrelay from https://virtusrt.ai/hushrelay.")).toBe('Download Hushrelay from <a href="https://virtusrt.ai/hushrelay">https://virtusrt.ai/hushrelay</a>.')
   expect(inline("re-arm a silenced hook (#1910, #2006)")).toBe(
     're-arm a silenced hook (<a href="https://github.com/Virtus-RT/Hushrelay/issues/1910">#1910</a>, <a href="https://github.com/Virtus-RT/Hushrelay/issues/2006">#2006</a>)',
   )
@@ -103,8 +103,8 @@ test("the page lists each release once, newest first, with its anchor and sectio
   expect(html).toContain("<blockquote>\n<p><strong>windows:</strong> run setup.</p>\n</blockquote>")
   expect(html).toContain('<h2><a href="#2.0.10">2.0.10</a></h2></div>')
   expect(html).not.toContain("Unreleased")
-  expect(html).toContain('href="/hex/dev">their own notes</a>')
-  expect(html).toContain('<link rel="canonical" href="https://dev.anoma.ly/hex/changelog">')
+  expect(html).toContain('href="/hushrelay/dev">their own notes</a>')
+  expect(html).toContain('<link rel="canonical" href="https://dev.virtusrt.ai/hushrelay/changelog">')
   expect(html).toContain("<title>Hushrelay changelog</title>")
 })
 

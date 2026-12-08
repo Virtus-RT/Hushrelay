@@ -832,8 +832,8 @@ class InsertionTest {
     }
     @Test fun feedbackIsCheckedBeforeItGoesOut() {
         assertEquals(FeedbackDraft.Problem.InvalidEmail, FeedbackDraft("Hi", email = "ryan@anoma").problem)
-        assertEquals(FeedbackDraft.Problem.InvalidEmail, FeedbackDraft("Hi", email = "ryan anoma.ly").problem)
-        assertNull(FeedbackDraft("Hi", email = "ryan@anoma.ly").problem)
+        assertEquals(FeedbackDraft.Problem.InvalidEmail, FeedbackDraft("Hi", email = "ryan virtusrt.ai").problem)
+        assertNull(FeedbackDraft("Hi", email = "ryan@virtusrt.ai").problem)
         assertEquals(FeedbackDraft.Problem.EmptyMessage, FeedbackDraft("  \n").problem)
         assertEquals(FeedbackDraft.Problem.MessageTooLong, FeedbackDraft("x".repeat(20_001)).problem)
         assertNull(FeedbackDraft("x".repeat(20_000)).problem)

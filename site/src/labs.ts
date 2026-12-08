@@ -1,5 +1,5 @@
-// Hushrelay Labs on the web: a page per lab at /hex/labs/<id>, the index at
-// /hex/labs, and each lab's social card. labs.json comes from the Rust Labs
+// Hushrelay Labs on the web: a page per lab at /hushrelay/labs/<id>, the index at
+// /hushrelay/labs, and each lab's social card. labs.json comes from the Rust Labs
 // registry (src/labs/web.rs in the app), so a lab's title, line, group, and
 // OSes are never copied by hand; scripts/labs.ts writes the pages at build.
 import { DEV_DOWNLOAD_PATH, withBase } from "./base"
@@ -23,8 +23,8 @@ export type Channel = { stable: string } | { dev: true }
 
 const OS_NAMES: Record<Os, string> = { macos: "Mac", windows: "Windows", linux: "Linux" }
 
-// The dev build's download per OS: the Worker's /hex/download/dev/<target>
-// redirects, and /hex/download/dev the Mac's.
+// The dev build's download per OS: the Worker's /hushrelay/download/dev/<target>
+// redirects, and /hushrelay/download/dev the Mac's.
 const DEV_DOWNLOADS: Record<Os, string> = {
   macos: DEV_DOWNLOAD_PATH,
   windows: withBase("/download/dev/windows-x64-setup"),
@@ -128,8 +128,8 @@ export const MARK = `<svg aria-hidden="true" viewBox="0 0 64 64"><path d="M32 4 
 export type Meta = { title: string; description: string; url: string; image: string; imageAlt: string; jsonLd?: unknown }
 
 function head(origin: string, meta: Meta, style: string): string {
-  const url = `${origin}${meta.url.slice("/hex".length)}`
-  const image = `${origin}${meta.image.slice("/hex".length)}`
+  const url = `${origin}${meta.url.slice("/hushrelay".length)}`
+  const image = `${origin}${meta.image.slice("/hushrelay".length)}`
   const tags = [
     `<meta charset="utf-8">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,

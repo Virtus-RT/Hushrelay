@@ -23,6 +23,6 @@ if git diff --cached --quiet; then
   echo "anomalyco/tap/hushrelay already serves $version." >&2
   exit 0
 fi
-git -c user.name='Hushrelay release' -c user.email='hushrelay@anoma.ly' commit -qm "hushrelay $version"
+git -c user.name='Hushrelay release' -c user.email='hushrelay@virtusrt.ai' commit -qm "hushrelay $version"
 git push -q origin HEAD
 echo "https://github.com/anomalyco/homebrew-tap/blob/$(git rev-parse HEAD)/Casks/hushrelay.rb"

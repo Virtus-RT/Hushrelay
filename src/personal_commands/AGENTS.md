@@ -8,7 +8,7 @@ Hushrelay runs the config in an embedded QuickJS engine and hot-reloads after lo
 
 - Allowed imports: `@hushrelay/commands`, `node:child_process` (`exec`, `execFile`), `node:util` (`promisify`), and relative files (`./lib.ts`, `./data.json`).
 - `fetch` and `node:child_process` run only after you approve the config in Hushrelay's Output pane (pass dictated text via `execFile` args/`input`, never a shell string).
-- Check types locally with `npx -y -p typescript tsc`. Full contract, limits, and examples: https://anoma.ly/hushrelay/docs/transforms
+- Check types locally with `npx -y -p typescript tsc`. Full contract, limits, and examples: https://virtusrt.ai/hushrelay/docs/transforms
 
 ```ts
 import { defineHushrelayConfig } from "@hushrelay/commands"

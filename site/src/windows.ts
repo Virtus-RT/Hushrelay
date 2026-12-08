@@ -1,4 +1,4 @@
-// Hushrelay for Windows at /hex/windows: this build's installers and install
+// Hushrelay for Windows at /hushrelay/windows: this build's installers and install
 // command (src/release.ts, passed in by scripts/pages.ts), where speech runs,
 // the shortcut, Meetings on WASAPI, and OpenCode in WSL. Every claim is checked
 // against docs/windows.md.

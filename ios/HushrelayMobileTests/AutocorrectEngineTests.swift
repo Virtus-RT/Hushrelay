@@ -125,7 +125,7 @@ final class AutocorrectEngineTests: XCTestCase {
             ("NYC", .text, .default),
             ("HushrelayKey", .text, .default),
             ("@teh", .text, .default),
-            ("https://anoma.ly/teh", .text, .default),
+            ("https://virtusrt.ai/teh", .text, .default),
             ("teh", .email, .default),
             ("teh", .url, .default),
             ("teh", .text, .no),

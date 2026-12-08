@@ -145,7 +145,7 @@ export default function Below() {
         <div className="copyright">
           <img src={signature} alt="" aria-hidden="true" width={163} height={64} />
           <p>
-            ©2026 <a href="https://anoma.ly">Anomaly</a>. All rights reserved.
+            ©2026 <a href="https://virtusrt.ai">Anomaly</a>. All rights reserved.
           </p>
         </div>
       </footer>

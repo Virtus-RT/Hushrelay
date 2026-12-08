@@ -126,7 +126,7 @@ cat > "$out/README.md" <<MD
 
 **[Download Hushrelay Preview $version (build $build)]($url)** · $(( size / 1000000 )) MB · Android 12 or later · $(date -u +%Y-%m-%d)
 
-Hushrelay Preview is the [Hushrelay keyboard](https://anoma.ly/hex) for Android, before it reaches Google Play. It installs as its own app beside Hushrelay from Google Play, and it finds its own updates: it checks this page's \`latest.json\` when you open it and at most once a day from the keyboard, shows what changed, and **Download update** opens the new build in your browser.
+Hushrelay Preview is the [Hushrelay keyboard](https://virtusrt.ai/hushrelay) for Android, before it reaches Google Play. It installs as its own app beside Hushrelay from Google Play, and it finds its own updates: it checks this page's \`latest.json\` when you open it and at most once a day from the keyboard, shows what changed, and **Download update** opens the new build in your browser.
 
 ## Install
 

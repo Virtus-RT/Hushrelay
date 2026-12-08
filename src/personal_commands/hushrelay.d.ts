@@ -220,7 +220,7 @@ declare var console: Console
 
 // Host APIs. `fetch` and `node:child_process` work only after the person
 // allows this exact config in Hushrelay's Output pane; Hushrelay asks again whenever a
-// file changes. Docs: https://anoma.ly/hushrelay/docs/transforms
+// file changes. Docs: https://virtusrt.ai/hushrelay/docs/transforms
 
 type HeadersInit = Headers | readonly (readonly [string, string])[] | Readonly<Record<string, string>>
 

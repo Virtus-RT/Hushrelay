@@ -13,8 +13,8 @@ use serde_json::Value;
 use super::transport::ManifestCache;
 use crate::desktop::host::UpdateNotes;
 
-const URL: &str = "https://anoma.ly/hushrelay/files/dev-notes.json";
-const PAGE: &str = "https://anoma.ly/hushrelay/dev";
+const URL: &str = "https://virtusrt.ai/hushrelay/files/dev-notes.json";
+const PAGE: &str = "https://virtusrt.ai/hushrelay/dev";
 /// A stable release's notes, as the release workflow links them (`plan.sh`).
 const RELEASES: &str = "https://github.com/Virtus-RT/Hushrelay/releases/tag";
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(notes.items, ["Fix A", "Fix B", "Fix C"]);
         assert_eq!(
             notes.url,
-            "https://anoma.ly/hushrelay/dev?since=0.0.0-dev-8#0.0.0-dev-11"
+            "https://virtusrt.ai/hushrelay/dev?since=0.0.0-dev-8#0.0.0-dev-11"
         );
     }
 
@@ -141,7 +141,7 @@ mod tests {
         let from_stable = parse(NOTES, "3.1.1", "0.0.0-dev-9").unwrap();
         assert_eq!(
             from_stable.url,
-            "https://anoma.ly/hushrelay/dev#0.0.0-dev-9"
+            "https://virtusrt.ai/hushrelay/dev#0.0.0-dev-9"
         );
     }
 
@@ -156,7 +156,7 @@ mod tests {
     fn a_dev_build_opens_the_changelog_since_itself() {
         assert_eq!(
             release_notes_url("0.0.0-dev-12").as_deref(),
-            Some("https://anoma.ly/hushrelay/dev?since=0.0.0-dev-12")
+            Some("https://virtusrt.ai/hushrelay/dev?since=0.0.0-dev-12")
         );
     }
 

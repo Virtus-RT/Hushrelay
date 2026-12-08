@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test"
 import { type DevNotes, renderDevNotes } from "./dev-notes"
 
-const download = "/hex/download/dev"
+const download = "/hushrelay/download/dev"
 
 const notes: DevNotes = {
   schema: 1,
@@ -44,7 +44,7 @@ test("the newest version says there is nothing newer", () => {
   const html = renderDevNotes(notes, download, "0.0.0-dev-4")
   expect(sections(html)).toEqual([])
   expect(html).toContain("No changes since 0.0.0-dev-4, the newest dev build.")
-  expect(html).toContain('href="/hex/dev">Every dev build</a>')
+  expect(html).toContain('href="/hushrelay/dev">Every dev build</a>')
   expect(html).not.toContain("No dev build notes yet.")
 })
 
@@ -60,7 +60,7 @@ test("no version lists every build", () => {
 })
 
 test("the page links the stable changelog", () => {
-  expect(renderDevNotes(notes, download, null)).toContain('href="/hex/changelog">their own changelog</a>')
+  expect(renderDevNotes(notes, download, null)).toContain('href="/hushrelay/changelog">their own changelog</a>')
 })
 
 test("notes with no builds still say there are no notes", () => {

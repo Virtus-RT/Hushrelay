@@ -1478,7 +1478,7 @@ fn a_staged_dev_build_lists_its_first_changes_under_the_update() {
     if let Some(view) = &mut rt.state.view {
         view.update_notes = Some(crate::desktop::host::UpdateNotes {
             items: ["One", "Two", "Three", "Four"].map(String::from).to_vec(),
-            url: "https://anoma.ly/hushrelay/dev#0.0.0-dev-2".into(),
+            url: "https://virtusrt.ai/hushrelay/dev#0.0.0-dev-2".into(),
         });
     }
     refresh(&mut rt);

@@ -6,12 +6,12 @@ transcription, screen capture, and a read-only MCP server for agents. Every
 claim here matches what Hushrelay ships today; prerequisites and limits are stated
 where they apply.
 
-- Site: https://anoma.ly/hex/
+- Site: https://virtusrt.ai/hushrelay/
 - Source: https://github.com/Virtus-RT/Hushrelay (MIT)
-- Author: Anomaly, https://anoma.ly
-- Latest stable release notes: https://anoma.ly/hex/changelog
-- Agent index: https://anoma.ly/hex/llms.txt
-- Agent skill: https://anoma.ly/hex/skill.md
+- Author: Anomaly, https://virtusrt.ai
+- Latest stable release notes: https://virtusrt.ai/hushrelay/changelog
+- Agent index: https://virtusrt.ai/hushrelay/llms.txt
+- Agent skill: https://virtusrt.ai/hushrelay/skill.md
 
 ## The short answer
 
@@ -48,22 +48,22 @@ Mac:
 ```sh
 brew install --cask anomalyco/tap/hex
 # or download the DMG
-# https://anoma.ly/hex/download/macos-arm64-dmg
+# https://virtusrt.ai/hushrelay/download/macos-arm64-dmg
 ```
 
 Windows (x64; use windows-arm64-setup for ARM64):
 
 ```
-https://anoma.ly/hex/download/windows-x64-setup
+https://virtusrt.ai/hushrelay/download/windows-x64-setup
 ```
 
 Linux:
 
 ```sh
-curl -fsSL https://anoma.ly/hex/install-linux.sh | sh
+curl -fsSL https://virtusrt.ai/hushrelay/install-linux.sh | sh
 ```
 
-Linux packages and binaries are on https://anoma.ly/hex, including .deb, .rpm,
+Linux packages and binaries are on https://virtusrt.ai/hushrelay, including .deb, .rpm,
 Nix (`nix profile add github:Virtus-RT/Hushrelay`), and AUR (`yay -S hex-bin`).
 
 On macOS the `hushrelay` command lives inside the app. Homebrew links it; otherwise:
@@ -274,7 +274,7 @@ and local API. Removing the profile restores the person's own settings.
 
 Labs are features Hushrelay is trying out. Each is off until it is turned on in
 Settings › Labs or with `hushrelay labs on <id>`. They are listed, with one page
-each, at https://anoma.ly/hex/labs. Stable builds never list Dev-only labs.
+each, at https://virtusrt.ai/hushrelay/labs. Stable builds never list Dev-only labs.
 
 ## Mac
 
@@ -284,7 +284,7 @@ Option-Shift-V. Models: Parakeet, Whisper, Apple Speech, or a compatible GGUF
 file. Meetings records system audio through a Core Audio process tap, or
 ScreenCaptureKit with Screen Recording, and Apple Intelligence can write a
 title and short summary on the Mac. Hushrelay for iPhone is a keyboard on the App
-Store. Page: https://anoma.ly/hex/mac
+Store. Page: https://virtusrt.ai/hushrelay/mac
 
 ## Windows
 
@@ -294,7 +294,7 @@ left Alt to dictate; Paste Last is Ctrl+Alt+V. x64 transcribes on the GPU
 through Vulkan 1.2 when the driver has it, otherwise on the CPU; ARM64 on the
 CPU. Meetings records the call's outputs through WASAPI loopback. With Labs ›
 OpenCode in WSL on, Hushrelay uses an OpenCode running in WSL2. Page:
-https://anoma.ly/hex/windows
+https://virtusrt.ai/hushrelay/windows
 
 ## Linux
 
@@ -306,27 +306,27 @@ GlobalShortcuts portal, or from your own keybindings that run
 `hushrelay dictation start|stop|toggle`. On Hyprland and Omarchy, bind
 `ai.virtus.hushrelay:dictation`. Transcription runs on the GPU through Vulkan or on
 the CPU, and the window needs a Vulkan driver. Meetings records each output's
-PipeWire monitor. Page: https://anoma.ly/hex/linux
+PipeWire monitor. Page: https://virtusrt.ai/hushrelay/linux
 
 ## Compared with other dictation apps
 
 Each page compares Hushrelay with the other app's own public pages, read on
 November 28, 2026, and says when the other app may fit better.
 
-- Hushrelay vs Wispr Flow: https://anoma.ly/hex/vs-wispr-flow. Wispr Flow
+- Hushrelay vs Wispr Flow: https://virtusrt.ai/hushrelay/vs-wispr-flow. Wispr Flow
   transcribes in the cloud and needs an internet connection. Hushrelay transcribes
   on your computer and works offline. Wispr Flow has a free plan with limited
   dictation and a paid Pro plan, runs on Mac, Windows, iPhone, and Android, and
   has a no-bot Notetaker and a remote MCP server. Hushrelay is free, open source, and
   also runs on Linux.
-- Hushrelay vs Superwhisper: https://anoma.ly/hex/vs-superwhisper. Both run local
+- Hushrelay vs Superwhisper: https://virtusrt.ai/hushrelay/vs-superwhisper. Both run local
   models. Superwhisper is closed source and free with local Whisper models;
   Parakeet, cloud models, and AI modes are in Pro. Its Linux app is Wayland
   only, and its meetings, CLI, and MCP are Mac only. Hushrelay includes Parakeet for
   free, works on X11 and Wayland, and has meetings, the CLI, and `hushrelay mcp` on
   Mac, Windows, and Linux. Superwhisper runs on
   Intel Macs and macOS 14; Hushrelay needs Apple silicon and macOS 15.
-- Hushrelay vs Granola: https://anoma.ly/hex/vs-granola. Both record meetings
+- Hushrelay vs Granola: https://virtusrt.ai/hushrelay/vs-granola. Both record meetings
   from the microphone and system audio with no bot. Granola transcribes in
   the cloud, needs a live connection, deletes the audio after transcription,
   and stores notes and transcripts on AWS in the US. It runs on Mac (macOS
@@ -362,9 +362,9 @@ record, separate remote speakers, or send audio to a cloud service.
 
 ## Links
 
-- https://anoma.ly/hex/ · https://anoma.ly/hex/meetings/ · https://anoma.ly/hex/mcp
-- https://anoma.ly/hex/mac · https://anoma.ly/hex/windows · https://anoma.ly/hex/linux
-- https://anoma.ly/hex/vs-wispr-flow · https://anoma.ly/hex/vs-superwhisper · https://anoma.ly/hex/vs-granola
-- https://anoma.ly/hex/changelog · https://anoma.ly/hex/iphone · https://anoma.ly/hex/android
-- https://anoma.ly/hex/docs/transforms · https://anoma.ly/hex/docs/admin
+- https://virtusrt.ai/hushrelay/ · https://virtusrt.ai/hushrelay/meetings/ · https://virtusrt.ai/hushrelay/mcp
+- https://virtusrt.ai/hushrelay/mac · https://virtusrt.ai/hushrelay/windows · https://virtusrt.ai/hushrelay/linux
+- https://virtusrt.ai/hushrelay/vs-wispr-flow · https://virtusrt.ai/hushrelay/vs-superwhisper · https://virtusrt.ai/hushrelay/vs-granola
+- https://virtusrt.ai/hushrelay/changelog · https://virtusrt.ai/hushrelay/iphone · https://virtusrt.ai/hushrelay/android
+- https://virtusrt.ai/hushrelay/docs/transforms · https://virtusrt.ai/hushrelay/docs/admin
 - https://github.com/Virtus-RT/Hushrelay · https://github.com/Virtus-RT/Hushrelay/blob/dev/docs/transcript-cli.md

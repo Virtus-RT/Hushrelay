@@ -1,4 +1,4 @@
-// The crawlable half of /hex/meetings/. The showcase in public/meetings/ is
+// The crawlable half of /hushrelay/meetings/. The showcase in public/meetings/ is
 // imported as it ships (scripts/meetings/import.ts) and is mostly a show, so
 // the build (scripts/meetings/build.ts) adds this below it: how Hushrelay records a
 // meeting, where it runs, the CLI and MCP, and the questions, with a title,

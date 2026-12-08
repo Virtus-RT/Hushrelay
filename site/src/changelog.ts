@@ -1,8 +1,8 @@
-// Hushrelay's stable changelog at /hex/changelog: every release's notes, newest
+// Hushrelay's stable changelog at /hushrelay/changelog: every release's notes, newest
 // first. The notes are docs/releases/<X.Y.Z>.md, the files the Release
 // workflow publishes to GitHub, so nothing is copied by hand;
 // scripts/changelog.ts reads them and writes the page at build. Dev builds
-// have their own notes at /hex/dev (src/dev-notes.ts).
+// have their own notes at /hushrelay/dev (src/dev-notes.ts).
 import { CHANGELOG_PATH, DEV_NOTES_PATH } from "./base"
 import { escape, shell } from "./labs"
 

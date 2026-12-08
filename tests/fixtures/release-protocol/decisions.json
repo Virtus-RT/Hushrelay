@@ -219,7 +219,7 @@
         "version": "2.4.0",
         "distribution": "brew",
         "command": "brew upgrade --cask anomalyco/tap/example",
-        "notes_url": "https://anoma.ly/example/releases/2.4.0"
+        "notes_url": "https://virtusrt.ai/example/releases/2.4.0"
       }
     },
     {
@@ -261,7 +261,7 @@
         "version": "2.3.8",
         "distribution": "npm",
         "command": "npm install -g @example/cli@latest",
-        "notes_url": "https://anoma.ly/example/releases/2.4.0"
+        "notes_url": "https://virtusrt.ai/example/releases/2.4.0"
       }
     },
     {
@@ -340,7 +340,7 @@
         "reason": "update",
         "version": "2.4.0",
         "distribution": "unknown",
-        "notes_url": "https://anoma.ly/example/releases/2.4.0"
+        "notes_url": "https://virtusrt.ai/example/releases/2.4.0"
       }
     },
     {
@@ -428,7 +428,7 @@
         "version": "2.3.8",
         "distribution": "brew",
         "command": "brew upgrade --cask anomalyco/tap/example",
-        "notes_url": "https://anoma.ly/example/releases/2.3.8"
+        "notes_url": "https://virtusrt.ai/example/releases/2.3.8"
       }
     },
     {
@@ -573,7 +573,7 @@
         "version": "2.4.0",
         "distribution": "brew",
         "command": "brew upgrade --cask anomalyco/tap/example",
-        "notes_url": "https://anoma.ly/example/releases/2.4.0"
+        "notes_url": "https://virtusrt.ai/example/releases/2.4.0"
       }
     },
     {

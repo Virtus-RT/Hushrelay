@@ -285,7 +285,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "Local-first voice dictation (Linux beta)";
-    homepage = "https://anoma.ly/hushrelay/";
+    homepage = "https://virtusrt.ai/hushrelay/";
     license = lib.licenses.mit;
     mainProgram = "hushrelay";
     platforms = [

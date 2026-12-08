@@ -3,8 +3,8 @@
 # channel's notes, written without secrets by scripts/release-dev-notes.sh,
 # and publishes them as dev-notes.json on the one-commit `dev-notes` branch.
 # The site Worker serves that file at
-# https://anoma.ly/hushrelay/files/dev-notes.json and renders
-# https://anoma.ly/hushrelay/dev from it, so a new dev build shows without a site
+# https://virtusrt.ai/hushrelay/files/dev-notes.json and renders
+# https://virtusrt.ai/hushrelay/dev from it, so a new dev build shows without a site
 # deploy and no job needs a bucket credential.
 #
 # The file is untrusted data: the site renders it and the app shows it, so it
@@ -66,4 +66,4 @@ if [ -n "$existing" ]; then
 else
   gh api "repos/$repository/git/refs" --method POST -f ref="refs/heads/$branch" -f sha="$published" > /dev/null
 fi
-echo "Published the notes for $version: https://anoma.ly/hushrelay/dev#$version"
+echo "Published the notes for $version: https://virtusrt.ai/hushrelay/dev#$version"

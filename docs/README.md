@@ -34,4 +34,4 @@ Start with the document for your task.
 
 ## Releases
 
-`releases/` contains versioned release notes (`docs/releases/<X.Y.Z>.md`) that build `/hex/changelog` and gate stable releases. Preserve published release notes as historical records.
+`releases/` contains versioned release notes (`docs/releases/<X.Y.Z>.md`) that build `/hushrelay/changelog` and gate stable releases. Preserve published release notes as historical records.

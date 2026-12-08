@@ -1,8 +1,8 @@
-// The dev channel's changelog at /hex/dev: what each dev build changed, from
+// The dev channel's changelog at /hushrelay/dev: what each dev build changed, from
 // dev-notes.json on the Release workflow's dev-notes branch (see
 // scripts/release-dev-notes.sh and .github/release/publish-dev-notes.sh). The
 // worker fetches and renders it per request, so a new dev build shows without
-// a site deploy. Stable releases have their own page, /hex/changelog
+// a site deploy. Stable releases have their own page, /hushrelay/changelog
 // (src/changelog.ts).
 import { CHANGELOG_PATH } from "./base"
 
@@ -57,7 +57,7 @@ function since(notes: DevNotes, version: string | null): { builds: DevNotes["bui
   if (!version) return all
   const index = notes.builds.findIndex((build) => build.version === version)
   if (index < 0) return all
-  const every = ` <a href="/hex/dev">Every dev build</a>`
+  const every = ` <a href="/hushrelay/dev">Every dev build</a>`
   if (index === 0) {
     return {
       builds: [],
@@ -95,7 +95,7 @@ export function renderDevNotes(notes: DevNotes, downloadPath: string, sinceVersi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hushrelay dev builds</title>
 <meta name="description" content="What changed in each dev build of Hushrelay.">
-<link rel="icon" href="/hex/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/hushrelay/favicon.svg" type="image/svg+xml">
 <style>
 body { margin: 0; background: #070707; color: #e8e8e8; font: 15px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 48px 20px 80px; }
@@ -115,7 +115,7 @@ h2 a { text-decoration: none; }
 <body>
 <main>
 <h1>Hushrelay dev builds</h1>
-<p class="intro">What changed in each dev build. Dev builds update often and can break; <a href="/hex/">stable</a> is the safe choice. <a href="${escape(downloadPath)}">Download the latest Mac dev build</a>, or switch Settings › Update channel to Dev. Stable releases have <a href="${CHANGELOG_PATH}">their own changelog</a>.</p>
+<p class="intro">What changed in each dev build. Dev builds update often and can break; <a href="/hushrelay/">stable</a> is the safe choice. <a href="${escape(downloadPath)}">Download the latest Mac dev build</a>, or switch Settings › Update channel to Dev. Stable releases have <a href="${CHANGELOG_PATH}">their own changelog</a>.</p>
 ${shown.summary}
 ${builds || (notes.builds.length === 0 ? `<p class="quiet">No dev build notes yet.</p>` : "")}
 </main>

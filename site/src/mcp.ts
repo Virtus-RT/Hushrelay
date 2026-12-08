@@ -1,4 +1,4 @@
-// Hushrelay MCP at /hex/mcp: a static page for the local, read-only MCP server
+// Hushrelay MCP at /hushrelay/mcp: a static page for the local, read-only MCP server
 // (`hushrelay mcp`, src/meeting/mcp.rs), with where `hushrelay` lives on each OS and the
 // setup each client needs. The tool names here are the ones the server
 // advertises. Every word is in the HTML a crawler or agent fetches: the client
@@ -107,12 +107,12 @@ const OPENCODE_JSONLD = {
   "@type": "SoftwareApplication",
   name: "Hushrelay MCP",
   description: DESCRIPTION,
-  url: "https://anoma.ly/hex/mcp",
+  url: "https://virtusrt.ai/hushrelay/mcp",
   applicationCategory: "DeveloperApplication",
   operatingSystem: "macOS, Linux, Windows",
   softwareVersion: "__HUSHRELAY_VERSION__",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  isPartOf: { "@type": "SoftwareApplication", name: "Hushrelay", url: "https://anoma.ly/hex/" },
+  isPartOf: { "@type": "SoftwareApplication", name: "Hushrelay", url: "https://virtusrt.ai/hushrelay/" },
   sameAs: ["https://github.com/Virtus-RT/Hushrelay"],
   author: { "@type": "Person", name: "Kit Langton" },
 }

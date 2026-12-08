@@ -1,7 +1,7 @@
 # Managing Hushrelay in an organization
 
 Administrators can turn Hushrelay features off on managed Macs with a configuration
-profile. Served at https://anoma.ly/hex/docs/admin.
+profile. Served at https://virtusrt.ai/hushrelay/docs/admin.
 
 These keys are **macOS only**. Windows reads only `DisableUpdates` (a DWORD
 under `HKLM` or `HKCU\SOFTWARE\Policies\Anomaly\Hushrelay`), and Linux reads none.

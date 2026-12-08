@@ -51,10 +51,10 @@ x86_64 PCs need a 2013 or newer processor with AVX2 (Intel Haswell / AMD Excavat
 
 Download and run the installer for your PC:
 
-- x64: [`HushrelaySetup.exe`](https://anoma.ly/hex/download/windows-x64-setup)
-- ARM64: [`HushrelaySetup.exe`](https://anoma.ly/hex/download/windows-arm64-setup)
+- x64: [`HushrelaySetup.exe`](https://virtusrt.ai/hushrelay/download/windows-x64-setup)
+- ARM64: [`HushrelaySetup.exe`](https://virtusrt.ai/hushrelay/download/windows-arm64-setup)
 
-[anoma.ly/hex](https://anoma.ly/hex/) picks the right one. The
+[virtusrt.ai/hushrelay](https://virtusrt.ai/hushrelay/) picks the right one. The
 installer needs no administrator rights: it installs for the current user,
 adds Hushrelay to the Start menu, to **Settings › Apps** for uninstalling, and
 `hushrelay` to PATH for terminals, and opens Hushrelay, whose first run downloads a speech
@@ -77,7 +77,7 @@ The installer and the script below create the same managed layout, so either
 can replace the other. For a scripted install:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "iwr https://anoma.ly/hex/files/install-windows.ps1 -OutFile install-windows.ps1; ./install-windows.ps1"
+powershell -ExecutionPolicy Bypass -Command "iwr https://virtusrt.ai/hushrelay/files/install-windows.ps1 -OutFile install-windows.ps1; ./install-windows.ps1"
 ```
 
 Uninstall a script install with `install-windows.ps1 -Uninstall`.
@@ -370,7 +370,7 @@ current-user startup registry, UI Automation, and Windows capture APIs.
 | Release microphone while idle | Implemented; mutually exclusive with audio pre-roll, as documented in Settings |
 | Digital-silence recovery | Implemented; a dictation whose every sample is zero reopens the microphone, and that device's next opens try the other capture path (cpal's default format, or the direct WASAPI mix-format path) for the rest of the session (#3228) |
 | While-dictating audio control (mute other apps or pause media) | Implemented via WASAPI session volumes and GSMTC |
-| Signed automatic self-update for managed installs | Implemented for x64 and ARM64; the same ed25519 key and `https://anoma.ly/hex/files` origin as Linux, one feed per architecture, activating into a user-local versions directory. Checks 10 s after launch and every 6 h (or Check for updates); a staged update shows Restart to update in the tray menu and the window's sidebar footer, and the tray tooltip says an update is available. Source builds keep the GitHub release link (Download update); CI test builds never check |
+| Signed automatic self-update for managed installs | Implemented for x64 and ARM64; the same ed25519 key and `https://virtusrt.ai/hushrelay/files` origin as Linux, one feed per architecture, activating into a user-local versions directory. Checks 10 s after launch and every 6 h (or Check for updates); a staged update shows Restart to update in the tray menu and the window's sidebar footer, and the tray tooltip says an update is available. Source builds keep the GitHub release link (Download update); CI test builds never check |
 | Web-domain mode rules and browser context via UI Automation | Implemented; the page URL comes from the browser's UIA document element, bounded so a hung provider degrades to application-only context. Meeting detection reads the microphone-holding browser's own windows the same way (titles first, then document addresses, one read in flight within a 2 s deadline, never searching a page's content), so a Meet or Teams page is named by its site |
 | Meeting call detection and call site names | Implemented on the shared detector: Windows audio sessions and executables map to the macOS keys, and a browser's call page is read from its windows through UI Automation, with whole-window titles reduced to the page's (Edge's profile and other-tab count removed); not observed on a real Windows call |
 | Speaker names (Slack huddles, `meetings.speaker_names`) | Implemented, on by default when Meetings is enabled: while a meeting records a Slack desktop huddle, a helper thread searches Slack's windows (shown, minimized or hidden) through UI Automation for the huddle's tiles every half second, each window asked once through MSAA for its web tree, every look bounded to 400 ms and one look in flight; a late look is recorded as untrusted and names nothing. The tiles feed the shared Slack adapter and naming rules. With `meetings.speaker_names` off no reader starts and Slack is never asked for its tree; not yet observed on a real Windows huddle |

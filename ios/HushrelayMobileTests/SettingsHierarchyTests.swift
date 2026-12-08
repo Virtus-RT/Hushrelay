@@ -322,9 +322,9 @@ final class SettingsHierarchyTests: XCTestCase {
     }
 
     func testAppStoreReviewAndSiteLinksUseProductionURLs() {
-        XCTAssertEqual(HushrelayLinks.site.absoluteString, "https://anoma.ly/hex")
-        XCTAssertEqual(HushrelayLinks.privacyPolicy.absoluteString, "https://anoma.ly/hex/privacy")
-        XCTAssertEqual(HushrelayLinks.support.absoluteString, "https://anoma.ly/hex/iphone")
+        XCTAssertEqual(HushrelayLinks.site.absoluteString, "https://virtusrt.ai/hushrelay")
+        XCTAssertEqual(HushrelayLinks.privacyPolicy.absoluteString, "https://virtusrt.ai/hushrelay/privacy")
+        XCTAssertEqual(HushrelayLinks.support.absoluteString, "https://virtusrt.ai/hushrelay/iphone")
         XCTAssertEqual(
             HushrelayLinks.appStoreReview.absoluteString,
             "itms-apps://itunes.apple.com/app/id6836837368?action=write-review"

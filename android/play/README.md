@@ -1,6 +1,6 @@
 # Hushrelay keyboard on Google Play
 
-**Before submission:** the [public privacy policy](https://dev.anoma.ly/hex/privacy) currently returns HTTP 200 but explicitly covers only iPhone. Add the [Android policy text](policy/privacy-policy.txt) at that URL alongside the iPhone policy. The signed app already shows the Android text offline in Privacy → Privacy policy.
+**Before submission:** the [public privacy policy](https://dev.virtusrt.ai/hushrelay/privacy) currently returns HTTP 200 but explicitly covers only iPhone. Add the [Android policy text](policy/privacy-policy.txt) at that URL alongside the iPhone policy. The signed app already shows the Android text offline in Privacy → Privacy policy.
 
 ## Listing files
 

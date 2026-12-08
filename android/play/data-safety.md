@@ -32,6 +32,6 @@ Not collected: audio, typed text in other apps, transcripts, vocabulary, correct
 
 The microphone is used only when the person starts dictation. Audio is processed in memory and is never saved as a recording. Suggestions and corrections run on-device. Choosing to insert text into another app gives it the text; that app’s handling of it is separate.
 
-**Privacy policy URL:** https://dev.anoma.ly/hex/privacy
+**Privacy policy URL:** https://dev.virtusrt.ai/hushrelay/privacy
 
 **In-app text:** Settings → Privacy → Privacy policy, from [the Android policy](policy/privacy-policy.txt), which now has a “Feedback you send” section. The live page must say the same for Android before submission.

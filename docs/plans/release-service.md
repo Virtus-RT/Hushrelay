@@ -7,7 +7,7 @@ Contract between Hushrelay's release workflow (publishing) and Hushrelay's in-ap
 ## Names
 
 ```ts
-https://anoma.ly/release/hex/              the service (its dev stage, dev.anoma.ly/release, only tests the service)
+https://virtusrt.ai/release/hex/              the service (its dev stage, dev.virtusrt.ai/release, only tests the service)
 ├─ index.json                              download page and installers
 └─ desktop/<channel>.json                  the manifest the app polls; channels stable, beta, dev
    └─ release.targets
@@ -80,14 +80,14 @@ origin.
 
 ## Old clients (2.3.1 and earlier)
 
-`https://anoma.ly/hex/files/{linux-update.json,windows-update.json}` stay
-frozen at 2.3.1 in the `hex-production-files` bucket. `appcast.xml` is
+`https://virtusrt.ai/hushrelay/files/{linux-update.json,windows-update.json}` stay
+frozen at 2.3.1 in the `hushrelay-production-files` bucket. `appcast.xml` is
 `packaging/macos/legacy-appcast.xml`, served by the site build: one
-informational item pointing at https://anoma.ly/hex (see `docs/releasing.md`).
+informational item pointing at https://virtusrt.ai/hushrelay (see `docs/releasing.md`).
 
 ## Client
 
-`src/updater.rs` (all three OSes) polls `<origin>/hex/desktop/<channel>.json`
+`src/updater.rs` (all three OSes) polls `<origin>/hushrelay/desktop/<channel>.json`
 10 seconds after launch, hourly (the Dev channel every 10 minutes and when the window gains focus, at most once a minute), and on Check now, with `If-None-Match` and
 `User-Agent: hushrelay/<channel>/<version>` (the build's own channel and version,
 e.g. `hushrelay/dev/0.0.0-dev-171`, `hushrelay/stable/2.3.1`), which the service counts as
@@ -117,6 +117,6 @@ anything else               unknown        stable            Download update →
 
 Target URLs are absolute-path references (`/release/hushrelay/files/<sha256>/<name>`)
 resolved against the manifest URL (RFC 3986), so they keep the manifest's
-host (`anoma.ly` or `dev.anoma.ly`). Downloads resume into `<support>/updates/<sha256>/` and are
+host (`virtusrt.ai` or `dev.virtusrt.ai`). Downloads resume into `<support>/updates/<sha256>/` and are
 checked against `size` and `sha256` before any other use. The rollout bucket
 is `<support>/update-bucket`.

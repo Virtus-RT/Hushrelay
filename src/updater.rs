@@ -48,7 +48,7 @@ pub(crate) use presentation::{UpdateOffer, offer, offer_hold};
 
 const APP: &str = "hushrelay";
 const ARTIFACT: &str = "desktop";
-const ORIGIN: &str = "https://anoma.ly/release";
+const ORIGIN: &str = "https://virtusrt.ai/release";
 const STARTUP_DELAY: Duration = Duration::from_secs(10);
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// Dev builds land on every push to dev, so the Dev channel checks often.
@@ -905,7 +905,7 @@ fn check(
         } => Ok(Phase::Available(match command {
             Some(command) => Available::Command { command },
             None => Available::Download {
-                url: notes_url.unwrap_or_else(|| "https://anoma.ly/hushrelay".into()),
+                url: notes_url.unwrap_or_else(|| "https://virtusrt.ai/hushrelay".into()),
             },
         })),
         Decision::Install {
@@ -933,7 +933,7 @@ fn check(
                             .and_then(|target| protocol::resolve_url(&manifest_url, &target.url))
                             .or(manifest.release.notes_url)
                     })
-                    .unwrap_or_else(|| "https://anoma.ly/hushrelay".into());
+                    .unwrap_or_else(|| "https://virtusrt.ai/hushrelay".into());
                 return Ok(Phase::Available(Available::Download { url }));
             }
             let url = protocol::resolve_url(&manifest_url, &target.url)
@@ -1797,7 +1797,7 @@ mod tests {
     fn the_manifest_url_names_app_artifact_and_channel() {
         assert_eq!(
             manifest_url("stable"),
-            "https://anoma.ly/release/hushrelay/desktop/stable.json"
+            "https://virtusrt.ai/release/hushrelay/desktop/stable.json"
         );
     }
 }

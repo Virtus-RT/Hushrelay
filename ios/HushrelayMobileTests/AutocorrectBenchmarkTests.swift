@@ -453,8 +453,8 @@ final class AutocorrectBenchmarkTests: XCTestCase {
         }
 
         let urlShards = [
-            "user@example.com", "admin@anoma.ly", "docs@github.com", "team@swift.org", "ops@cloudflare.com",
-            "https://example.com", "https://github.com/org", "https://swift.org/blog", "https://anoma.ly/hex", "https://rust-lang.org",
+            "user@example.com", "admin@virtusrt.ai", "docs@github.com", "team@swift.org", "ops@cloudflare.com",
+            "https://example.com", "https://github.com/org", "https://swift.org/blog", "https://virtusrt.ai/hushrelay", "https://rust-lang.org",
         ]
         for pass in 0..<50 {
             let item = urlShards[pass % urlShards.count]

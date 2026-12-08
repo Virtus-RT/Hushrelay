@@ -2,7 +2,7 @@
 
 Transforms are JavaScript or TypeScript functions that change dictated text
 before Hushrelay pastes it. This page is written for coding agents; it is the whole
-API. Served at https://anoma.ly/hex/docs/transforms.
+API. Served at https://virtusrt.ai/hushrelay/docs/transforms.
 
 ## Where they live
 
@@ -188,7 +188,7 @@ own data folder.
 
 On a managed Mac, an organization can turn transforms off
 (`DisableTransforms`) or keep `fetch` on this computer with no programs
-(`RestrictTransformsToLoopback`); see https://anoma.ly/hex/docs/admin.
+(`RestrictTransformsToLoopback`); see https://virtusrt.ai/hushrelay/docs/admin.
 
 ## Timeouts, limits, and fallback
 

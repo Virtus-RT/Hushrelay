@@ -1,5 +1,5 @@
 // The files and commands the install switcher offers. scripts/release-data.ts
-// writes release-data.json at build time; file links name /hex/download/<target>,
+// writes release-data.json at build time; file links name /hushrelay/download/<target>,
 // which the Worker redirects to stable once it exists and to the newest dev
 // build until then.
 // `bun run check:downloads` fails unless every URL below serves a file.

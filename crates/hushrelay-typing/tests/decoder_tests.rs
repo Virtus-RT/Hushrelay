@@ -158,7 +158,7 @@ fn hushrelaytm_v3_real_english_repairs_splits_h1_policy_and_trap_protection() {
     // 5. Structural protection: `kubectl`, URLs, paths, emails, `@handles`, `#tags`, `snake_case`, `camelCase`, `ALL_CAPS`, digits
     for trap_sentence in [
         "run kubectl describe pod on the staging namespace",
-        "check https://anoma.ly/hex and /etc/resolv.conf today",
+        "check https://virtusrt.ai/hushrelay and /etc/resolv.conf today",
         "email support@example.com or ping @maintainer #release",
         "measure physFootprint and validMargin with beam_width",
         "emit canonical sorted JSON and SHA256 over HTTPS",

@@ -1,5 +1,5 @@
 // Writes the stable changelog into the built site: changelog.html
-// (/hex/changelog) from every docs/releases/<X.Y.Z>.md, newest first, its
+// (/hushrelay/changelog) from every docs/releases/<X.Y.Z>.md, newest first, its
 // social card (scripts/card.ts), and the page in the sitemap. The notes are
 // the files Release publishes, so a release's page entry is its notes file.
 //
@@ -17,7 +17,7 @@ const origin = canonicalOriginForMode(values.mode)
 const root = resolve(import.meta.dirname, "..")
 const assets = values.out ?? getWorkerAssetsDir(root)
 const notes = resolve(root, "../docs/releases")
-const site = (path: string) => join(assets, path.slice("/hex/".length))
+const site = (path: string) => join(assets, path.slice("/hushrelay/".length))
 
 const releases = releasesFrom(readdirSync(notes).map((name) => ({ name, text: readFileSync(join(notes, name), "utf8") })))
 if (releases.length === 0) throw new Error(`${notes} has no <X.Y.Z>.md release notes`)
@@ -29,6 +29,6 @@ writeFileSync(site(`${CHANGELOG_PATH}.html`), renderChangelog(releases, origin))
 writeFileSync(site(`${CHANGELOG_PATH}.png`), await card("Hushrelay", CARD.title, CARD.line, `${origin.replace("https://", "")}/changelog`))
 
 const sitemap = join(assets, "sitemap.xml")
-const url = `  <url><loc>${origin}${CHANGELOG_PATH.slice("/hex".length)}</loc></url>`
+const url = `  <url><loc>${origin}${CHANGELOG_PATH.slice("/hushrelay".length)}</loc></url>`
 writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", `${url}\n</urlset>`))
 console.log(`Changelog: ${releases.length} releases, newest ${releases[0].version}.`)

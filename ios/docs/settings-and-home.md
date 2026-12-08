@@ -14,13 +14,13 @@ Dictate, and four rows that each open a short page, then **iOS Settings ↗**
 [What's new](#whats-new)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
 [Send feedback](#send-feedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
-Linux** (the desktop app, at `https://anoma.ly/hex`), then **Acknowledgements**.
+Linux** (the desktop app, at `https://virtusrt.ai/hushrelay`), then **Acknowledgements**.
 After 10 completed dictations (counted silently in the App Group under
 `successful_dictation_count`), the container app invokes Apple's native StoreKit review
 prompt at most once per `CFBundleShortVersionString` on a calm Home open (never inside the
 keyboard extension, onboarding, a link handoff, or active dictation). Privacy policy (App Review
 5.1.1(i)) and Support open in Safari inside Hushrelay (`HushrelayLinks`, base URL
-`https://anoma.ly/hex`). Each row has a one-line description at most. While Home or its
+`https://virtusrt.ai/hushrelay`). Each row has a one-line description at most. While Home or its
 setup sheet shows (and Hushrelay is active), Home reads the setup state once a second
 (`KeyboardSetupMonitor.refresh`), as well as when Hushrelay comes to the foreground and when the
 keyboard reports Full Access, so a change made with Hushrelay still in front (the keyboard's Allow

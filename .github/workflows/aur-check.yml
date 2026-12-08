@@ -28,7 +28,7 @@ jobs:
         name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::604439173067:role/github/hex-release
+          role-to-assume: arn:aws:iam::640423781781:role/github/hushrelay-release
           role-session-name: hushrelay-${{ github.run_id }}
           role-duration-seconds: 900
           aws-region: us-east-1

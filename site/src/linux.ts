@@ -1,4 +1,4 @@
-// Hushrelay for Linux at /hex/linux: the install commands this build's release
+// Hushrelay for Linux at /hushrelay/linux: the install commands this build's release
 // offers (src/release.ts, passed in by scripts/pages.ts), how each desktop gets
 // its shortcut and paste, the requirements, and Meetings on PipeWire. Every
 // claim is checked against docs/linux.md.

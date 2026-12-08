@@ -1,7 +1,7 @@
 name: Windows installer
 
 # Builds and silently tests hushrelay-setup-<version>-windows-<x64|arm64>.exe
-# around the executables of the stable release on anoma.ly/release, so
+# around the executables of the stable release on virtusrt.ai/release, so
 # installer changes are tested on real Windows runners without a full
 # release. Before the first stable release on the service there is nothing to
 # wrap, and the run says so. Release builds and tests the installers for
@@ -31,7 +31,7 @@ jobs:
       - id: fetch
         name: Download the published Windows executables and check them against the manifest
         run: |
-          release=https://anoma.ly/release
+          release=https://virtusrt.ai/release
           manifest="$release/hushrelay/desktop/stable.json"
           if ! curl --fail --silent --show-error --proto '=https' "$manifest" -o manifest.json; then
             echo "::notice::$manifest has no stable Hushrelay release yet; nothing to test."

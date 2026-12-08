@@ -8,7 +8,7 @@ set -eu
 # every executable must carry its signature as the release's <target>-sig
 # file, over "ai.virtus.hushrelay.linux-artifact.v1\n<sha256>\n".
 signing_key=MCowBQYDK2VwAyEAv60C5iII/xRLXJ0hx+ecfBbGkEKZpDfYVzAwB81P99g=
-origin=${HUSHRELAY_RELEASE_BASE_URL:-https://anoma.ly/release}
+origin=${HUSHRELAY_RELEASE_BASE_URL:-https://virtusrt.ai/release}
 origin=${origin%/}
 # HUSHRELAY_INSTALL_CHANNEL=dev installs the newest dev build and keeps the
 # install on the Dev update channel; =stable requires the stable release.
@@ -573,5 +573,5 @@ printf 'Start in the background: %s start (quit with %s quit)\n' "$binary" "$bin
 if [ "${HUSHRELAY_INSTALL_SOURCE:-}" = 1 ]; then
   printf 'Uninstall: scripts/install-linux.sh uninstall (from the Hushrelay checkout)\n'
 else
-  printf 'Uninstall: curl -fsSL https://anoma.ly/hushrelay/files/install-linux.sh | sh -s -- uninstall\n'
+  printf 'Uninstall: curl -fsSL https://virtusrt.ai/hushrelay/files/install-linux.sh | sh -s -- uninstall\n'
 fi

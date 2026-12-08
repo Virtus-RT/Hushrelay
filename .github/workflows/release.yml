@@ -319,7 +319,7 @@ jobs:
         name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::604439173067:role/github/hex-release
+          role-to-assume: arn:aws:iam::640423781781:role/github/hushrelay-release
           role-session-name: hushrelay-${{ github.run_id }}
           role-duration-seconds: 900
           aws-region: us-east-1
@@ -333,8 +333,8 @@ jobs:
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
         run: |
           bash .github/release/with-secrets.sh \
-            APPLE_SIGNING_CERTIFICATE=shared/APPLE_SIGNING_CERTIFICATE \
-            APPLE_NOTARY_KEY=shared/APPLE_NOTARY_KEY \
+            APPLE_SIGNING_CERTIFICATE=hushrelay/release/apple-signing-certificate \
+            APPLE_NOTARY_KEY=hushrelay/release/apple-notary-key \
             -- bash .github/release/macos-credentials.sh "$RUNNER_TEMP/credentials"
       - name: Sign, notarize, and staple
         if: steps.credentials.outputs.available == 'true'
@@ -966,7 +966,7 @@ jobs:
 
   # Once the build is the dev channel's release, its notes replace
   # dev-notes.json on the one-commit `dev-notes` branch, which
-  # https://anoma.ly/hushrelay/files/dev-notes.json, https://anoma.ly/hushrelay/dev, and
+  # https://virtusrt.ai/hushrelay/files/dev-notes.json, https://virtusrt.ai/hushrelay/dev, and
   # the app's update item read. The job needs only the last commit's
   # GITHUB_TOKEN, so it runs outside the release environment and holds no
   # bucket credential.

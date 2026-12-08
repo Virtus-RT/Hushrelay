@@ -1,4 +1,4 @@
-// Hushrelay for Mac at /hex/mac: this build's DMG and Homebrew command
+// Hushrelay for Mac at /hushrelay/mac: this build's DMG and Homebrew command
 // (src/release.ts, passed in by scripts/pages.ts), the speech models, the
 // shortcut, Meetings, Annotate, and the iPhone keyboard. Every claim is checked
 // against docs/ and the iPhone page (src/iphone.ts).

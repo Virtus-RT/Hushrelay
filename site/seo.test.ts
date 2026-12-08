@@ -1,6 +1,6 @@
 // The site's search and agent surface: the below-the-fold page a crawler reads
 // without JavaScript, its structured data, the MCP page, the llms files, the
-// sitemap, and the header that keeps dev.anoma.ly out of the index.
+// sitemap, and the header that keeps dev.virtusrt.ai out of the index.
 import { expect, test } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import worker from "./worker"
@@ -98,23 +98,23 @@ test("the structured data is one graph with the app, site, video, and FAQ", () =
 })
 
 test("canonicals and the sitemap always name production, even in a dev build", () => {
-  expect(PRODUCTION_HOST).toBe("anoma.ly")
-  expect(originForMode("dev")).toBe("https://dev.anoma.ly/hex")
-  expect(canonicalOriginForMode("dev")).toBe("https://anoma.ly/hex")
-  expect(canonicalOriginForMode("production")).toBe("https://anoma.ly/hex")
+  expect(PRODUCTION_HOST).toBe("virtusrt.ai")
+  expect(originForMode("dev")).toBe("https://dev.virtusrt.ai/hushrelay")
+  expect(canonicalOriginForMode("dev")).toBe("https://virtusrt.ai/hushrelay")
+  expect(canonicalOriginForMode("production")).toBe("https://virtusrt.ai/hushrelay")
 })
 
 test("the landing page links the MCP page from the copy and every page from the footer", () => {
   expect(details.match(/href="\/hex\/mcp"/g)?.length).toBeGreaterThanOrEqual(2)
-  for (const href of ["/hex/changelog", "/hex/meetings/", "/hex/mcp", "/hex/iphone", "/hex/android", "https://github.com/Virtus-RT/Hushrelay", "/hex/llms.txt"]) {
+  for (const href of ["/hushrelay/changelog", "/hushrelay/meetings/", "/hushrelay/mcp", "/hushrelay/iphone", "/hushrelay/android", "https://github.com/Virtus-RT/Hushrelay", "/hushrelay/llms.txt"]) {
     expect(footer).toContain(`href="${href}"`)
   }
 })
 
 test("the MCP page is prerendered, complete, and truthful about the tools", () => {
-  const page = renderMcp("https://anoma.ly/hex")
+  const page = renderMcp("https://virtusrt.ai/hushrelay")
   expect(page).toContain("<title>Hushrelay MCP: meeting transcripts for your agent</title>")
-  expect(page).toContain('<link rel="canonical" href="https://anoma.ly/hex/mcp">')
+  expect(page).toContain('<link rel="canonical" href="https://virtusrt.ai/hushrelay/mcp">')
   expect(page).toContain('<meta name="description" content="hushrelay mcp is Hushrelay')
   expect(page).toContain("Your meetings, readable by your agent.")
   for (const tool of ["list_meetings", "search_transcripts", "get_transcript", "get_meeting_notes", "get_chapters"]) {
@@ -136,7 +136,7 @@ test("the MCP page is prerendered, complete, and truthful about the tools", () =
 })
 
 test("the MCP page says where hushrelay is on macOS, Windows, and Linux", () => {
-  const page = renderMcp("https://anoma.ly/hex")
+  const page = renderMcp("https://virtusrt.ai/hushrelay")
   for (const path of ["/Applications/Hushrelay.app/Contents/MacOS/hushrelay", "%APPDATA%\\hushrelay\\bin\\hushrelay.com", "~/.local/bin/hushrelay", "/usr/bin/hushrelay", "%APPDATA%\\Claude\\", "~/Library/Application Support/Claude/", "%USERPROFILE%"]) {
     expect([path, page.includes(path)]).toEqual([path, true])
   }
@@ -144,7 +144,7 @@ test("the MCP page says where hushrelay is on macOS, Windows, and Linux", () => 
 })
 
 test("the MCP page works without scripts: CSS tabs, and copy buttons only a script reveals", () => {
-  const page = renderMcp("https://anoma.ly/hex")
+  const page = renderMcp("https://virtusrt.ai/hushrelay")
   expect(page.match(/<input type="radio" name="client"/g)).toHaveLength(4)
   expect(page.match(/<input type="radio" name="client"[^>]* checked>/g)).toHaveLength(1)
   const buttons = page.match(/<button [^>]*>/g) ?? []
@@ -160,7 +160,7 @@ test("every agent file exists and points at every new page", () => {
   const index = read("./public/llms.txt")
   const full = read("./public/llms-full.txt")
   const skill = read("./public/skill.md")
-  for (const page of ["https://anoma.ly/hex/", "https://anoma.ly/hex/meetings/", "https://anoma.ly/hex/mcp", "https://anoma.ly/hex/changelog", "https://anoma.ly/hex/iphone", "https://anoma.ly/hex/android", "https://anoma.ly/hex/docs/transforms.md", "https://anoma.ly/hex/docs/admin.md", "https://anoma.ly/hex/llms-full.txt", "https://anoma.ly/hex/skill.md"]) {
+  for (const page of ["https://virtusrt.ai/hushrelay/", "https://virtusrt.ai/hushrelay/meetings/", "https://virtusrt.ai/hushrelay/mcp", "https://virtusrt.ai/hushrelay/changelog", "https://virtusrt.ai/hushrelay/iphone", "https://virtusrt.ai/hushrelay/android", "https://virtusrt.ai/hushrelay/docs/transforms.md", "https://virtusrt.ai/hushrelay/docs/admin.md", "https://virtusrt.ai/hushrelay/llms-full.txt", "https://virtusrt.ai/hushrelay/skill.md"]) {
     expect(index).toContain(page)
   }
   // Meetings ships in the sidebar on every desktop OS, not Mac-only or in Labs.
@@ -187,24 +187,24 @@ test("the sitemap names the new routes", () => {
 const environment = {
   ASSETS: { fetch: () => Promise.resolve(new Response("Not found", { status: 404 })) },
   FILES: { get: () => Promise.resolve(null), head: () => Promise.resolve(null) },
-  CANONICAL_HOST: "anoma.ly",
+  CANONICAL_HOST: "virtusrt.ai",
 } as unknown as Parameters<typeof worker.fetch>[1]
 
-test("dev.anoma.ly answers noindex on every response", async () => {
-  const dev = { ...(environment as object), CANONICAL_HOST: "dev.anoma.ly" } as unknown as Parameters<typeof worker.fetch>[1]
-  const page = await worker.fetch(new Request("https://dev.anoma.ly/hex/"), dev)
+test("dev.virtusrt.ai answers noindex on every response", async () => {
+  const dev = { ...(environment as object), CANONICAL_HOST: "dev.virtusrt.ai" } as unknown as Parameters<typeof worker.fetch>[1]
+  const page = await worker.fetch(new Request("https://dev.virtusrt.ai/hushrelay/"), dev)
   expect(page.headers.get("X-Robots-Tag")).toBe("noindex, nofollow")
-  const redirect = await worker.fetch(new Request("https://dev.anoma.ly/hex/meetings"), dev)
+  const redirect = await worker.fetch(new Request("https://dev.virtusrt.ai/hushrelay/meetings"), dev)
   expect(redirect.status).toBe(301)
   expect(redirect.headers.get("X-Robots-Tag")).toBe("noindex, nofollow")
-  const production = await worker.fetch(new Request("https://anoma.ly/hex/"), environment)
+  const production = await worker.fetch(new Request("https://virtusrt.ai/hushrelay/"), environment)
   expect(production.headers.get("X-Robots-Tag")).toBeNull()
 })
 
 test("markdown and text routes carry their charset", async () => {
-  const markdown = await worker.fetch(new Request("https://anoma.ly/hex/skill.md"), environment)
+  const markdown = await worker.fetch(new Request("https://virtusrt.ai/hushrelay/skill.md"), environment)
   expect(markdown.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8")
-  const text = await worker.fetch(new Request("https://anoma.ly/hex/llms-full.txt"), environment)
+  const text = await worker.fetch(new Request("https://virtusrt.ai/hushrelay/llms-full.txt"), environment)
   expect(text.headers.get("Content-Type")).toBe("text/plain; charset=utf-8")
-  expect(MCP_PATH).toBe("/hex/mcp")
+  expect(MCP_PATH).toBe("/hushrelay/mcp")
 })

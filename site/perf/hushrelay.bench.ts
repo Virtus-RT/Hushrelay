@@ -2,7 +2,7 @@ import { bench, web } from "@hona/strobe"
 
 // The landing page as a desktop visitor sees it: the prerendered page, then the show engine (WebGPU) takes over the
 // head once the browser is idle. data-live goes on the page once the engine has drawn the head.
-const url = "/hex/"
+const url = "/hushrelay/"
 const live = "main[data-live]"
 
 export default bench({
@@ -11,7 +11,7 @@ export default bench({
       viewport: { width: 1440, height: 900 },
       url,
       // Every block must be on the landing page, not an error page or another route.
-      expect: { title: "Hushrelay: voice dictation", url: "/hex/" },
+      expect: { title: "Hushrelay: voice dictation", url: "/hushrelay/" },
       prepare: ({ addInitScript }) =>
         addInitScript(() => {
           // The show's own frames: one swapchain texture per drawn frame, as count.frame.

@@ -34,7 +34,7 @@ fn main() {
         Ok(Some(hushrelay)) => hushrelay,
         _ => {
             eprintln!(
-                "hushrelay: couldn't find hushrelay.exe; reinstall Hushrelay from anoma.ly/hex"
+                "hushrelay: couldn't find hushrelay.exe; reinstall Hushrelay from virtusrt.ai/hushrelay"
             );
             std::process::exit(1);
         }

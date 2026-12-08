@@ -1,4 +1,4 @@
-// Writes the MCP page into the built site: mcp.html (/hex/mcp), its social
+// Writes the MCP page into the built site: mcp.html (/hushrelay/mcp), its social
 // card, and the page in the sitemap. The page is static: the copy, the setup,
 // the tool list, and its JSON-LD are all in the HTML before JavaScript runs.
 //
@@ -16,7 +16,7 @@ const { values } = parseArgs({ options: { mode: { type: "string" }, out: { type:
 const origin = canonicalOriginForMode(values.mode)
 const root = resolve(import.meta.dirname, "..")
 const assets = values.out ?? getWorkerAssetsDir(root)
-const site = (path: string) => join(assets, path.slice("/hex/".length))
+const site = (path: string) => join(assets, path.slice("/hushrelay/".length))
 
 writeFileSync(site(`${MCP_PATH}.html`), renderMcp(origin).replaceAll("__HUSHRELAY_VERSION__", data.version))
 writeFileSync(site(MCP_CARD_PATH), await card("Hushrelay MCP", "Your agent can read your meetings.", "Local transcripts, chapters, and notes over stdio. Read-only.", `${origin.replace("https://", "")}/mcp`))
@@ -25,6 +25,6 @@ writeFileSync(site(MCP_CARD_PATH), await card("Hushrelay MCP", "Your agent can r
 // so a rebuild never lists the same URL twice.
 const sitemap = join(assets, "sitemap.xml")
 const sitemapText = readFileSync(sitemap, "utf8")
-const loc = `<loc>${origin}${MCP_PATH.slice("/hex".length)}</loc>`
+const loc = `<loc>${origin}${MCP_PATH.slice("/hushrelay".length)}</loc>`
 if (!sitemapText.includes(loc)) writeFileSync(sitemap, sitemapText.replace("</urlset>", `  <url>${loc}</url>\n</urlset>`))
-console.log("MCP: /hex/mcp and its card.")
+console.log("MCP: /hushrelay/mcp and its card.")

@@ -15,10 +15,10 @@
 mode=$1
 case "$mode" in
   dev)
-    worker=hushrelay-dev-site host=dev.anoma.ly bucket=hushrelay-dev-files
+    worker=hushrelay-dev-site host=dev.virtusrt.ai bucket=hushrelay-dev-files
     ;;
   production)
-    worker=hushrelay-production-site host=anoma.ly bucket=hushrelay-production-files
+    worker=hushrelay-production-site host=virtusrt.ai bucket=hushrelay-production-files
     ;;
   *) die "Unknown site mode: $mode" ;;
 esac

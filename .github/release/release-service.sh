@@ -10,7 +10,7 @@
 #   release-service.sh publish <dist> <notes-url>   # upload every target, then the release
 #   release-service.sh distribution <kind> <version>  # a package manager now serves <version>
 #
-# RELEASE is https://anoma.ly/release; HUSHRELAY_VERSION the version; HUSHRELAY_RELEASE_CHANNEL
+# RELEASE is https://virtusrt.ai/release; HUSHRELAY_VERSION the version; HUSHRELAY_RELEASE_CHANNEL
 # the channel (default stable). `publish` writes <dist>/manifest.json. A rerun
 # of the channel's current version succeeds when it is exactly these files.
 set -eu
@@ -19,8 +19,8 @@ set -eu
 : "${HUSHRELAY_VERSION:?Set HUSHRELAY_VERSION}"
 channel=${HUSHRELAY_RELEASE_CHANNEL:-stable}
 case "$RELEASE" in
-  https://anoma.ly/release) ;;
-  *) echo "RELEASE must be https://anoma.ly/release." >&2; exit 1 ;;
+  https://virtusrt.ai/release) ;;
+  *) echo "RELEASE must be https://virtusrt.ai/release." >&2; exit 1 ;;
 esac
 
 temporary=$(mktemp -d)
@@ -30,10 +30,10 @@ client() { RELEASE=$RELEASE bash "$(dirname "$0")/release-client.sh" "$@"; }
 # The package managers that mirror Hushrelay, each as the service lists it.
 distributions='[
   {"kind": "aur", "package": "hushrelay-bin", "command": "yay -Syu hushrelay-bin"},
-  {"kind": "deb-x64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.deb https://anoma.ly/release/hushrelay/desktop/stable/linux-x64-deb && sudo apt install /tmp/hushrelay.deb"},
-  {"kind": "deb-arm64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.deb https://anoma.ly/release/hushrelay/desktop/stable/linux-arm64-deb && sudo apt install /tmp/hushrelay.deb"},
-  {"kind": "rpm-x64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.rpm https://anoma.ly/release/hushrelay/desktop/stable/linux-x64-rpm && sudo dnf install /tmp/hushrelay.rpm"},
-  {"kind": "rpm-arm64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.rpm https://anoma.ly/release/hushrelay/desktop/stable/linux-arm64-rpm && sudo dnf install /tmp/hushrelay.rpm"},
+  {"kind": "deb-x64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.deb https://virtusrt.ai/release/hushrelay/desktop/stable/linux-x64-deb && sudo apt install /tmp/hushrelay.deb"},
+  {"kind": "deb-arm64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.deb https://virtusrt.ai/release/hushrelay/desktop/stable/linux-arm64-deb && sudo apt install /tmp/hushrelay.deb"},
+  {"kind": "rpm-x64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.rpm https://virtusrt.ai/release/hushrelay/desktop/stable/linux-x64-rpm && sudo dnf install /tmp/hushrelay.rpm"},
+  {"kind": "rpm-arm64", "package": "hushrelay", "command": "curl -fLo /tmp/hushrelay.rpm https://virtusrt.ai/release/hushrelay/desktop/stable/linux-arm64-rpm && sudo dnf install /tmp/hushrelay.rpm"},
   {"kind": "brew", "cask": "anomalyco/tap/hushrelay", "command": "brew upgrade --cask anomalyco/tap/hushrelay"},
   {"kind": "nix", "attribute": "github:Virtus-RT/Hushrelay", "command": "nix profile upgrade hushrelay"}
 ]'

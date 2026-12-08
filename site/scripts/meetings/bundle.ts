@@ -1,4 +1,4 @@
-// The Meetings showcase (/hex/meetings/) is a standalone page built outside
+// The Meetings showcase (/hushrelay/meetings/) is a standalone page built outside
 // the site: plain HTML, ES modules, CSS, images, and a voice bank. It lives in
 // public/meetings/ exactly as the page loads it, plus its social card.
 // runtimeFiles walks the page's references from index.html (attributes, CSS

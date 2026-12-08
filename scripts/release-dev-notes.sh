@@ -4,8 +4,8 @@
 # internal-only changes. The Release workflow runs it without secrets; its
 # dev-notes job checks the result (.github/release/publish-dev-notes.sh) and
 # publishes it to the one-commit `dev-notes` branch, which the site serves at
-# https://anoma.ly/hushrelay/files/dev-notes.json and renders at
-# https://anoma.ly/hushrelay/dev; the app's update item reads the same file.
+# https://virtusrt.ai/hushrelay/files/dev-notes.json and renders at
+# https://virtusrt.ai/hushrelay/dev; the app's update item reads the same file.
 #
 #   release-dev-notes.sh <version> <commit> <out>
 #
@@ -18,8 +18,8 @@ version=${1:?Usage: release-dev-notes.sh <version> <commit> <out>}
 commit=${2:?Usage: release-dev-notes.sh <version> <commit> <out>}
 out=${3:?Usage: release-dev-notes.sh <version> <commit> <out>}
 repository=https://github.com/Virtus-RT/Hushrelay
-notes_url=${HUSHRELAY_DEV_NOTES_URL:-https://anoma.ly/hushrelay/files/dev-notes.json}
-manifest_url=${HUSHRELAY_DEV_MANIFEST_URL:-https://anoma.ly/release/hushrelay/desktop/dev.json}
+notes_url=${HUSHRELAY_DEV_NOTES_URL:-https://virtusrt.ai/hushrelay/files/dev-notes.json}
+manifest_url=${HUSHRELAY_DEV_MANIFEST_URL:-https://virtusrt.ai/release/hushrelay/desktop/dev.json}
 max_builds=40
 max_items=40
 max_bytes=200000

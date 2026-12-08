@@ -63,7 +63,7 @@ installers carry the signed engine and work with it on.
    replace a newer one: uninstall that first from Apps & Features (settings are
    kept). Or skip the installer and run the bare `hushrelay-<version>-windows-<arch>.exe` from any folder.
 3. The test build never self-updates. To return to the release, run the
-   release installer from <https://anoma.ly/hex>.
+   release installer from <https://virtusrt.ai/hushrelay>.
 
 ## Linux (x86_64 or ARM64)
 

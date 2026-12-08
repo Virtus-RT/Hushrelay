@@ -522,40 +522,40 @@ mod tests {
 
     #[test]
     fn target_urls_resolve_against_the_manifest() {
-        let manifest = "https://anoma.ly/release/hushrelay/desktop/stable.json";
+        let manifest = "https://virtusrt.ai/release/hushrelay/desktop/stable.json";
         assert_eq!(
             resolve_url(manifest, "/release/hushrelay/files/abc/Hushrelay.zip").as_deref(),
-            Some("https://anoma.ly/release/hushrelay/files/abc/Hushrelay.zip")
+            Some("https://virtusrt.ai/release/hushrelay/files/abc/Hushrelay.zip")
         );
         assert_eq!(
             resolve_url(
-                "https://dev.anoma.ly/release/hushrelay/desktop/dev.json",
+                "https://dev.virtusrt.ai/release/hushrelay/desktop/dev.json",
                 "/release/hushrelay/files/abc/Hushrelay.zip"
             )
             .as_deref(),
-            Some("https://dev.anoma.ly/release/hushrelay/files/abc/Hushrelay.zip")
+            Some("https://dev.virtusrt.ai/release/hushrelay/files/abc/Hushrelay.zip")
         );
         assert_eq!(
             resolve_url(manifest, "../files/abc/Hushrelay.zip").as_deref(),
-            Some("https://anoma.ly/release/hushrelay/files/abc/Hushrelay.zip")
+            Some("https://virtusrt.ai/release/hushrelay/files/abc/Hushrelay.zip")
         );
         assert_eq!(
             resolve_url(manifest, "files/abc/Hushrelay.zip").as_deref(),
-            Some("https://anoma.ly/release/hushrelay/desktop/files/abc/Hushrelay.zip")
+            Some("https://virtusrt.ai/release/hushrelay/desktop/files/abc/Hushrelay.zip")
         );
         assert_eq!(
             resolve_url(
                 manifest,
-                "https://anoma.ly/release/hushrelay/files/abc/Hushrelay.zip"
+                "https://virtusrt.ai/release/hushrelay/files/abc/Hushrelay.zip"
             )
             .as_deref(),
-            Some("https://anoma.ly/release/hushrelay/files/abc/Hushrelay.zip")
+            Some("https://virtusrt.ai/release/hushrelay/files/abc/Hushrelay.zip")
         );
         for elsewhere in [
             "https://example.com/a",
-            "https://anoma.ly.example.com/a",
-            "https://anoma.ly@example.com/a",
-            "https://anoma.ly/../x",
+            "https://virtusrt.ai.example.com/a",
+            "https://virtusrt.ai@example.com/a",
+            "https://virtusrt.ai/../x",
         ] {
             assert_eq!(resolve_url(manifest, elsewhere), None, "{elsewhere}");
         }

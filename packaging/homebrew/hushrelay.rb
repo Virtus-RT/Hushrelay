@@ -5,10 +5,10 @@ cask "hushrelay" do
   url "@URL@"
   name "Hushrelay"
   desc "Local voice dictation"
-  homepage "https://anoma.ly/hushrelay/"
+  homepage "https://virtusrt.ai/hushrelay/"
 
   livecheck do
-    url "https://anoma.ly/release/hushrelay/desktop/stable.json"
+    url "https://virtusrt.ai/release/hushrelay/desktop/stable.json"
     strategy :json do |json|
       json.dig("release", "version")
     end

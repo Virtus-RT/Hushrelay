@@ -35,7 +35,7 @@ pub const DOWNLOAD_TARGET: &str = "windows-arm64-setup";
 /// The common name of the certificate Azure Artifact Signing issues to
 /// Anomaly (as on OpenCode's signed Windows builds); updates signed by
 /// anyone else are refused.
-pub const AUTHENTICODE_SIGNER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
+pub const AUTHENTICODE_SIGNER: &str = "Anomaly Innovations, Inc https://virtusrt.ai/";
 /// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Anomaly\Hushrelay`, value `DisableUpdates`.
 const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Hushrelay";
 /// The Apps & Features entry that packaging/windows/hushrelay.iss registers.
@@ -69,13 +69,13 @@ impl Ineligible {
     fn message(self) -> &'static str {
         match self {
             Self::NotInstalled => {
-                "This copy of Hushrelay can't update itself because the Hushrelay installer didn't install it. Install Hushrelay from anoma.ly/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because the Hushrelay installer didn't install it. Install Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
             }
             Self::OutsideProfile => {
-                "This copy of Hushrelay can't update itself because it's installed outside your user folder. Reinstall Hushrelay from anoma.ly/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because it's installed outside your user folder. Reinstall Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
             }
             Self::Receipt => {
-                "This copy of Hushrelay can't update itself because its install record is from another installer. Reinstall Hushrelay from anoma.ly/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because its install record is from another installer. Reinstall Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
             }
         }
     }

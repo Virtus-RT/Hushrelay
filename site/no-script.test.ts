@@ -49,6 +49,6 @@ test("mobile platform lands on the mobile tab with iOS and Android links", async
   expect(rendered).toContain('id="install-tab-mobile"')
   expect(rendered).toContain('id="install-panel-mobile"')
   expect(rendered).toContain('id="install-plain-mobile"')
-  expect(rendered).toContain('href="/hex/ios"')
-  expect(rendered).toContain('href="/hex/android"')
+  expect(rendered).toContain('href="/hushrelay/ios"')
+  expect(rendered).toContain('href="/hushrelay/android"')
 })

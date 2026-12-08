@@ -1,4 +1,4 @@
-// The Meetings showcase at /hex/meetings/: a standalone page imported with
+// The Meetings showcase at /hushrelay/meetings/: a standalone page imported with
 // `bun run import:meetings`. It must load only files it ships, carry no
 // session ids, fit Workers static assets, and live at its trailing-slash
 // address so its relative paths resolve.
@@ -33,20 +33,20 @@ test("the committed page carries no session id or social tags of its own", () =>
 })
 
 test("the build writes the canonical address and the card for its origin", () => {
-  const head = meetingsHead("https://anoma.ly/hex")
-  expect(head).toContain('<link rel="canonical" href="https://anoma.ly/hex/meetings/">')
-  expect(head).toContain('<meta property="og:image" content="https://anoma.ly/hex/meetings/og-meetings.png">')
+  const head = meetingsHead("https://virtusrt.ai/hushrelay")
+  expect(head).toContain('<link rel="canonical" href="https://virtusrt.ai/hushrelay/meetings/">')
+  expect(head).toContain('<meta property="og:image" content="https://virtusrt.ai/hushrelay/meetings/og-meetings.png">')
   expect(head).toContain('<meta name="twitter:card" content="summary_large_image">')
   expect(head).toContain('<meta property="og:title" content="Hushrelay Meetings">')
   // A fresh bundle's own tags give way to the build's.
   expect(stripHead(html.replace("</head>", head + "</head>"))).toBe(html)
 })
 
-test("/hex/meetings redirects to its trailing-slash address", async () => {
-  const env = { CANONICAL_HOST: "anoma.ly" } as unknown as Parameters<typeof worker.fetch>[1]
-  const response = await worker.fetch(new Request("https://anoma.ly/hex/meetings?x=1"), env)
+test("/hushrelay/meetings redirects to its trailing-slash address", async () => {
+  const env = { CANONICAL_HOST: "virtusrt.ai" } as unknown as Parameters<typeof worker.fetch>[1]
+  const response = await worker.fetch(new Request("https://virtusrt.ai/hushrelay/meetings?x=1"), env)
   expect(response.status).toBe(301)
-  expect(response.headers.get("Location")).toBe("https://anoma.ly/hex/meetings/?x=1")
+  expect(response.headers.get("Location")).toBe("https://virtusrt.ai/hushrelay/meetings/?x=1")
 })
 
 test("the landing page links Meetings in the header and the footer", () => {

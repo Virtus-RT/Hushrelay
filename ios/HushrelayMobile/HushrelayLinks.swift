@@ -3,7 +3,7 @@ import UIKit
 
 /// Hushrelay's web pages for the iPhone app.
 enum HushrelayLinks {
-    static let site = URL(string: "https://anoma.ly/hex")!
+    static let site = URL(string: "https://virtusrt.ai/hushrelay")!
     static let privacyPolicy = site.appending(path: "privacy")
     static let support = site.appending(path: "iphone")
     static let appStoreReview = URL(string: "itms-apps://itunes.apple.com/app/id6836837368?action=write-review")!

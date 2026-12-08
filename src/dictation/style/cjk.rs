@@ -563,11 +563,11 @@ mod tests {
     fn protected_spans_and_chinese_counters_stay_intact() {
         assert_eq!(
             format(
-                "打开https://anoma.ly/hushrelay?tab=1, 检查src/main.rs的第10行!",
+                "打开https://virtusrt.ai/hushrelay?tab=1, 检查src/main.rs的第10行!",
                 ChineseScript::Simplified,
                 true
             ),
-            "打开 https://anoma.ly/hushrelay?tab=1，检查 src/main.rs 的第10行！"
+            "打开 https://virtusrt.ai/hushrelay?tab=1，检查 src/main.rs 的第10行！"
         );
         assert_eq!(
             format(
@@ -579,11 +579,11 @@ mod tests {
         );
         assert_eq!(
             format(
-                "发邮件给dev@anoma.ly确认C++和C#的--locked构建`Cargo.toml`",
+                "发邮件给dev@virtusrt.ai确认C++和C#的--locked构建`Cargo.toml`",
                 ChineseScript::Simplified,
                 true
             ),
-            "发邮件给 dev@anoma.ly 确认 C++ 和 C# 的 --locked 构建 `Cargo.toml`"
+            "发邮件给 dev@virtusrt.ai 确认 C++ 和 C# 的 --locked 构建 `Cargo.toml`"
         );
         assert_eq!(
             format("监听4096端口有3个PR", ChineseScript::Simplified, true),
@@ -627,7 +627,7 @@ mod tests {
 
     #[test]
     fn warm_cjk_formatting_stays_sub_millisecond() {
-        let sample = "我们需要优化 https://anoma.ly/hushrelay 的 src/main.rs 第10行和 v1.2.3 的 PR merge 延迟 15%.";
+        let sample = "我们需要优化 https://virtusrt.ai/hushrelay 的 src/main.rs 第10行和 v1.2.3 的 PR merge 延迟 15%.";
         for script in ChineseScript::ALL {
             let _ = format(sample, script, true);
         }

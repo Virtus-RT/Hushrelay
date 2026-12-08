@@ -1,6 +1,6 @@
-// Hushrelay for iPhone on the web: /hex/iphone (what it is and how to set it up,
-// and the App Store listing's support URL) and /hex/privacy (the iPhone app's
-// privacy policy, its privacy policy URL), and Hushrelay for Android: /hex/android
+// Hushrelay for iPhone on the web: /hushrelay/iphone (what it is and how to set it up,
+// and the App Store listing's support URL) and /hushrelay/privacy (the iPhone app's
+// privacy policy, its privacy policy URL), and Hushrelay for Android: /hushrelay/android
 // (Hushrelay Preview, the build outside Google Play: its download, how to install
 // it, and how it updates). scripts/iphone.ts writes them and
 // their social cards at build, in the Labs pages' look (src/labs.ts).
@@ -124,7 +124,7 @@ export function renderIphone(origin: string): string {
 }
 
 export function renderAndroid(origin: string): string {
-  const address = `${origin.replace("https://", "")}${ANDROID_PATH.slice("/hex".length)}`
+  const address = `${origin.replace("https://", "")}${ANDROID_PATH.slice("/hushrelay".length)}`
   const body = `<p class="eyebrow">Hushrelay for Android</p>
 <h1>A keyboard you talk to</h1>
 <p class="summary">Dictate right inside the keyboard, in any app. Free, private, and on your phone.</p>

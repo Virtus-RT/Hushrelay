@@ -35,6 +35,6 @@ if git diff --cached --quiet; then
   echo "The AUR already has $package $version." >&2
   exit 0
 fi
-git -c user.name='Hushrelay release' -c user.email='hushrelay@anoma.ly' commit -qm "Update to $version"
+git -c user.name='Hushrelay release' -c user.email='hushrelay@virtusrt.ai' commit -qm "Update to $version"
 git push -q origin HEAD:master
 echo "https://aur.archlinux.org/packages/$package"

@@ -231,7 +231,7 @@ there is no stable release yet; set `HUSHRELAY_INSTALL_CHANNEL=stable` or `=dev`
 choose:
 
 ```sh
-curl -fsSL https://anoma.ly/hex/files/install-linux.sh | sh
+curl -fsSL https://virtusrt.ai/hushrelay/files/install-linux.sh | sh
 ```
 
 If a runtime library is missing, the installer names the packages to install
@@ -246,7 +246,7 @@ sudo pacman -S --needed alsa-lib curl jq \
   libxkbcommon libxkbcommon-x11 libx11 libxcb openblas openssl util-linux \
   vulkan-icd-loader wl-clipboard wtype xxd
 curl --proto '=https' --tlsv1.2 -fsSLO \
-  https://anoma.ly/hex/files/install-linux.sh
+  https://virtusrt.ai/hushrelay/files/install-linux.sh
 less install-linux.sh
 sh install-linux.sh
 ~/.local/bin/hushrelay model install
@@ -286,7 +286,7 @@ too, in `hicolor/scalable/apps`, because packages don't ship it.
 Remove the application while preserving logs and settings with:
 
 ```sh
-curl -fsSL https://anoma.ly/hex/files/install-linux.sh | sh -s -- uninstall
+curl -fsSL https://virtusrt.ai/hushrelay/files/install-linux.sh | sh -s -- uninstall
 ```
 
 or, with a saved copy of the installer, `sh install-linux.sh uninstall`.
@@ -309,7 +309,7 @@ rm -f ~/.config/systemd/user/hushrelay.service ~/.local/bin/hushrelay \
   ~/.local/share/applications/hushrelay.desktop ~/.config/autostart/HUSHRELAY.desktop
 systemctl --user daemon-reload
 rm -rf ~/.local/share/voice-control   # optional: 2.3.1's settings, logs, and models
-curl -fsSL https://anoma.ly/hex/files/install-linux.sh | sh
+curl -fsSL https://virtusrt.ai/hushrelay/files/install-linux.sh | sh
 ~/.local/bin/hushrelay model install
 ~/.local/bin/hushrelay
 ```
@@ -321,7 +321,7 @@ On Hyprland, bind the shortcut in your config as described in
 
 The `hushrelay` package installs `/usr/bin/hushrelay`, the desktop entry, and the systemd
 user unit `hushrelay.service` (the same files as the AUR package below). Download
-it for your architecture from <https://anoma.ly/hex/download/linux-x64-deb>
+it for your architecture from <https://virtusrt.ai/hushrelay/download/linux-x64-deb>
 (`linux-arm64-deb`, `linux-x64-rpm`, `linux-arm64-rpm`), then:
 
 ```sh

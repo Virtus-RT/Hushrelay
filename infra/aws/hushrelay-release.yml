@@ -1,0 +1,191 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Hushrelay macOS release. Two secrets under one customer managed key, and one GitHub OIDC role that reads only
+  those two secrets during the release job on the dev branch.
+
+Metadata:
+  com.aws.cloudformation.Context:
+    why: >-
+      The release workflow signs, notarizes and staples Hushrelay.app. It reads the Developer ID certificate and the
+      App Store Connect notary key from Secrets Manager through OIDC, never from a GitHub secret, so the repository can
+      go private and use any runner.
+    must:
+      - The role trusts one repository by environment subject, repository id and the dev ref, with StringEquals only.
+      - The role reads only the two Apple secrets, and decrypts only through Secrets Manager for those secret ARNs.
+      - Each secret denies GetSecretValue to every principal except the release role. No stack resource holds a value.
+      - The values are put once by the owner, from a file, never printed (see docs/releasing.md).
+
+Parameters:
+  GitSha:
+    Type: String
+    Description: Full git commit sha of the template. Stored as the git_sha tag.
+    AllowedPattern: "^[0-9a-f]{40}$"
+  GitHubOidcProviderArn:
+    Type: String
+    Description: ARN of the existing GitHub OIDC provider in this account.
+    AllowedPattern: "^arn:aws:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
+    Default: arn:aws:iam::640423781781:oidc-provider/token.actions.githubusercontent.com
+  GitHubRepository:
+    Type: String
+    Default: Virtus-RT/Hushrelay
+    AllowedPattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+  GitHubRepositoryId:
+    Type: String
+    Description: The immutable numeric id of the repository (it survives a change to private).
+    Default: "1488941241"
+    AllowedPattern: "^[0-9]+$"
+  ReleaseEnvironment:
+    Type: String
+    Description: The GitHub environment that the sign jobs name.
+    Default: release
+    AllowedPattern: "^[A-Za-z0-9_.-]+$"
+
+Resources:
+  ReleaseKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: Encrypts the Hushrelay release signing secrets.
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountAdministers
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+          - Sid: ReleaseRoleDecryptsThroughSecretsManager
+            Effect: Allow
+            # Named by aws:PrincipalArn, not GetAtt: the role names the secrets and the secrets name this key.
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: kms:Decrypt
+            Resource: "*"
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
+              ArnEquals:
+                aws:PrincipalArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/github/hushrelay-release
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  ReleaseKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/hushrelay-release
+      TargetKeyId: !Ref ReleaseKey
+
+  AppleSigningCertificateSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/apple-signing-certificate
+      Description: Developer ID Application certificate as a base64 .p12 with no password. The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  AppleNotaryKeySecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/apple-notary-key
+      Description: App Store Connect API key (.p8, PEM or base64) for notarytool. The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  AppleSigningCertificateSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref AppleSigningCertificateSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  AppleNotaryKeySecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref AppleNotaryKeySecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  ReleaseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /github/
+      RoleName: hushrelay-release
+      Description: GitHub Actions role of the Hushrelay release jobs on dev. It reads the two Apple secrets only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${ReleaseEnvironment}
+                token.actions.githubusercontent.com:repository_id: !Ref GitHubRepositoryId
+                token.actions.githubusercontent.com:ref: refs/heads/dev
+      Policies:
+        - PolicyName: hushrelay-release
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadTheAppleSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref AppleSigningCertificateSecret
+                  - !Ref AppleNotaryKeySecret
+              # Secrets Manager decrypts with the encryption context SecretARN = the secret ARN.
+              - Sid: DecryptTheAppleSecretsThroughSecretsManager
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt ReleaseKey.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
+                  StringLike:
+                    kms:EncryptionContext:SecretARN: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:hushrelay/release/apple-*
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+Outputs:
+  ReleaseRoleArn:
+    Value: !GetAtt ReleaseRole.Arn
+  AppleSigningCertificateSecretArn:
+    Value: !Ref AppleSigningCertificateSecret
+  AppleNotaryKeySecretArn:
+    Value: !Ref AppleNotaryKeySecret
