@@ -72,6 +72,7 @@ pub(crate) fn set_device(device: TranscriptionDevice) {
 /// Settings › Speech engine as this process applied it, or as saved when it
 /// never loaded settings (`hushrelay model import`), so a gate that depends on it
 /// reads the person's choice. A test starts from Auto.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn chosen_device() -> TranscriptionDevice {
     if DEVICE_SET.load(Ordering::Relaxed) || cfg!(test) {
         device()
