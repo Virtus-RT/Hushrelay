@@ -2475,7 +2475,7 @@ mod tests {
         ))
         .unwrap()
         .len();
-        let filler = "c".repeat(STATE_BYTES - base - 450);
+        let filler = "c".repeat(STATE_BYTES - base - 460);
         let (tight, bytes) = size(&json!({"text": filler}));
         assert!(bytes <= STATE_BYTES, "{bytes}");
         let windows = tight["state"]["screen"]["nearby_windows"]

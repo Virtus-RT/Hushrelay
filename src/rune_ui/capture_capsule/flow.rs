@@ -2954,11 +2954,11 @@ mod tests {
                 search: true
             })
         );
-        for typed in ["h", "e", "x"] {
+        for typed in ["h", "u", "s"] {
             flow.input(Input::Type(typed.into()), 1.0);
         }
         let (query, list) = done(&flow, 1.0).open.unwrap();
-        assert_eq!(query.text, "hushrelay");
+        assert_eq!(query.text, "hus");
         assert_eq!(query.range(), (3, 3), "the caret follows what was typed");
         assert_eq!(list.title, "All sessions");
         assert_eq!(

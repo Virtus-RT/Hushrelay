@@ -685,7 +685,7 @@ mod tests {
         );
         let base = temp("marker");
         let page = Page {
-            file: base.join("hushrelay/stills/a.png"),
+            file: base.join("demo/stills/a.png"),
             root: base.clone(),
         };
         touch(&page.file, "");
@@ -693,10 +693,10 @@ mod tests {
         // A marker in the root itself would claim everything published there.
         touch(&base.join(".opencode-session"), "ses_root\n");
         assert_eq!(marker(&page), None);
-        touch(&base.join("hushrelay/.opencode-session"), "ses_hushrelay\n");
-        assert_eq!(marker(&page).map(|m| m.0), Some("ses_hushrelay".into()));
+        touch(&base.join("demo/.opencode-session"), "ses_demo\n");
+        assert_eq!(marker(&page).map(|m| m.0), Some("ses_demo".into()));
         let html = Page {
-            file: base.join("hushrelay/index.html"),
+            file: base.join("demo/index.html"),
             root: base.clone(),
         };
         touch(

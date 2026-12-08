@@ -1388,7 +1388,7 @@ mod tests {
         for bundle_id in [
             "ai.virtus.hushrelay",
             "ai.virtus.hushrelay.test",
-            "COM.KITLANGTON.HUSHRELAY2",
+            "COM.KITLANGTON.HEX2",
             "com.kitlangton.Hex",
             "com.kitlangton.Hex.debug",
         ] {
