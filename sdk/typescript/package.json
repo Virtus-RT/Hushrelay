@@ -1,6 +1,6 @@
 {
   "name": "@kitlangton/hushrelay",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "TypeScript client for the HUSHRELAY local transcription service",
   "license": "MIT",
   "type": "module",
