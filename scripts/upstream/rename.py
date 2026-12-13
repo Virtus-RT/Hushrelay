@@ -58,7 +58,7 @@ PROTECTED = [
     r"is_ascii_hexdigit",
     r"(?<![A-Za-z])(?:is[Hh]ex|hex)Digit[A-Za-z]*",
     # A test title sized to the 80-character cap in src/meeting/export_name.rs: a longer word moves the cut.
-    r"(?<=artifacts feature, )hex(?= word fixer)",
+    r"(?<=artifacts feature, )hex(?= word)",
     r"(?<![A-Za-z])term-hex-\d",
     r"(?<![A-Za-z])hex::",
     r"(?<!self)\.hex\(",
