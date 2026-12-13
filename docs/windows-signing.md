@@ -1,7 +1,15 @@
 # Windows Authenticode signing
 
-Windows releases are Authenticode-signed with Anomaly's Azure Artifact Signing
-(formerly Trusted Signing) account from GitHub Actions. Signing is separate
+> **Status: unsigned by policy.** Hushrelay's Windows builds are not
+> Authenticode-signed, and Release publishes no Windows targets on any
+> channel. The Azure Artifact Signing path below is archived and
+> unconfigured: the `release` environment sets none of the `AZURE_*`
+> variables, so `sign-windows` writes "No Windows targets" to the run summary
+> and the engine and installer signing passes do nothing. This page describes
+> how that path works if an Azure account is ever set up.
+
+The archived path Authenticode-signs Windows releases with an Azure Artifact
+Signing (formerly Trusted Signing) account from GitHub Actions. Signing is separate
 from the release service: Authenticode is what Windows and SmartScreen check,
 and Hushrelay's updater checks it again (with the manifest's SHA-256) before
 installing an update.
@@ -71,8 +79,10 @@ Setup.exe (signed after compile)
 
 ## Configuration
 
-The workflow uses OpenCode's names. In Virtus-RT/Hushrelay, these are `release`
-environment secrets:
+The workflow uses OpenCode's names. In Virtus-RT/Hushrelay, these would be
+`release` environment variables (`vars.AZURE_*`; not secrets, because
+`azure/login` signs in with OIDC). None is set today, which is what keeps
+Windows unsigned:
 
 - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`: the Entra app
   or managed identity that GitHub OIDC signs in as.

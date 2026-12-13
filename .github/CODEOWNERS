@@ -1,3 +1,17 @@
-# Release workflows and their locked scripts (.github/release/) hold the
-# release secrets; changing them needs @slashdevcorpse. See docs/releasing.md.
+# The release boundary in AGENTS.md: CI and release workflows, their locked
+# scripts (.github/release/), updater trust, entitlements, release and signing
+# scripts, and the release secrets stack. Changing them needs @slashdevcorpse.
+# .github/agent-policy/check.ts (OWNER_PATHS) holds agent patches to the same
+# list. See docs/releasing.md.
 /.github/ @slashdevcorpse
+/src/updater* @slashdevcorpse
+/app/update-requirement.txt @slashdevcorpse
+*.entitlements @slashdevcorpse
+/scripts/release* @slashdevcorpse
+/scripts/publish* @slashdevcorpse
+/scripts/sign* @slashdevcorpse
+/scripts/notarize* @slashdevcorpse
+/scripts/macos-signing* @slashdevcorpse
+/scripts/validate-app* @slashdevcorpse
+/scripts/check-ca-roots* @slashdevcorpse
+/infra/aws/hushrelay-release.yml @slashdevcorpse

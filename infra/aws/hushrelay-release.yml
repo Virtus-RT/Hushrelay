@@ -6,12 +6,14 @@ Description: >-
 Metadata:
   com.aws.cloudformation.Context:
     why: >-
-      The release workflow signs, notarizes and staples Hushrelay.app. It reads the Developer ID certificate and the
-      App Store Connect notary key from Secrets Manager through OIDC, never from a GitHub secret, so the repository can
-      go private and use any runner.
+      The release workflow signs, notarizes and staples Hushrelay.app, and ships the iOS, Android Play and Cloudflare
+      parts. It reads the six hushrelay/release/* secrets (apple-signing-certificate, apple-notary-key,
+      apple-distribution-certificate, google-play-service-account, google-play-upload-keystore,
+      cloudflare-deploy-token) from Secrets Manager through OIDC as role/github/hushrelay-release, never from a GitHub
+      secret, so the repository can go private and use any runner. Windows is unsigned by policy and has no secret here.
     must:
       - The role trusts one repository by environment subject, repository id and the dev ref, with StringEquals only.
-      - The role reads only the two Apple secrets, and decrypts only through Secrets Manager for those secret ARNs.
+      - The role reads only the six hushrelay/release/* secrets, and decrypts only through Secrets Manager for them.
       - Each secret denies GetSecretValue to every principal except the release role. No stack resource holds a value.
       - The values are put once by the owner, from a file, never printed (see docs/releasing.md).
 

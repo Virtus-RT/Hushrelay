@@ -356,8 +356,9 @@ jobs:
 
   # Authenticode-signs both architectures' hushrelay.exe and hushrelay.com through Azure
   # Artifact Signing.
-  # Without the Azure values every channel, stable included, goes on without
-  # Windows (Azure signing is archived until an Azure account exists).
+  # Windows is unsigned by policy: the release environment sets no AZURE_*
+  # variables, so every channel, stable included, goes on without Windows
+  # (this archived Azure path stays unconfigured; docs/windows-signing.md).
   sign-windows:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
@@ -623,7 +624,8 @@ jobs:
   # ---- Publish: release environment; only .github/release/ is checked out ----
 
   # The only job that publishes to the release service; its OIDC token is the
-  # credential. Publishes every signed platform (stable requires them all).
+  # credential. Publishes every signed platform (stable requires macOS; Windows
+  # is unsigned by policy and never published).
   publish:
     needs: [plan, build, sign-macos, verify-macos, sign-windows, installers, sign-windows-installers, onboarding, check-linux, check-macos, check-windows]
     if: >-

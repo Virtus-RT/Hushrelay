@@ -3,9 +3,9 @@ name: hushrelay-agent-policy
 # Deterministic gate for pull requests opened by the automated issue pipeline
 # (head branch agent/*). It runs the base branch's .github/agent-policy/check.ts
 # on the diff, so a patch cannot change its own policy. Patches touching
-# Dax-only paths always fail; flagged patches pass only after the pipeline's
-# strict reviewer approved them (label agent-strict-review). Other pull
-# requests pass immediately.
+# paths owned by @slashdevcorpse (.github/CODEOWNERS) always fail; flagged
+# patches pass only after the pipeline's strict reviewer approved them (label
+# agent-strict-review). Other pull requests pass immediately.
 on:
   pull_request:
     branches: [dev]
@@ -40,6 +40,6 @@ jobs:
           bun .github/agent-policy/check.ts "$RUNNER_TEMP/patch.diff"
           code=$?
           set -e
-          if [ "$code" -eq 2 ]; then echo "::error::Touches Dax-only paths."; exit 1; fi
+          if [ "$code" -eq 2 ]; then echo "::error::Touches paths owned by @slashdevcorpse; needs their review."; exit 1; fi
           if [ "$code" -eq 1 ] && [ "$STRICT_APPROVED" != true ]; then echo "::error::Flagged; needs the strict reviewer's approval."; exit 1; fi
           [ "$code" -le 1 ]

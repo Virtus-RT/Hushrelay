@@ -2,15 +2,17 @@
 //
 //   bun check.ts <patch-file>      (or the diff on stdin)
 //
-// Prints {"verdict": "clean" | "flagged" | "dax", "findings": [...]} and exits 0, 1 or 2.
-// "flagged" patches need the strict reviewer; "dax" patches need Dax and are never auto-merged.
+// Prints {"verdict": "clean" | "flagged" | "owner", "findings": [...]} and exits 0, 1 or 2.
+// "flagged" patches need the strict reviewer; "owner" patches need @slashdevcorpse (the
+// release boundary in AGENTS.md and .github/CODEOWNERS) and are never auto-merged.
 
-type Finding = { tier: "flagged" | "dax"; rule: string; file: string; line?: number }
+type Finding = { tier: "flagged" | "owner"; rule: string; file: string; line?: number }
 
-const DAX_PATHS: [RegExp, string][] = [
+const OWNER_PATHS: [RegExp, string][] = [
   [/^\.github\//, "CI, release or ownership config"],
   [/(^|\/)CODEOWNERS$/, "code ownership"],
-  [/^scripts\/(release|publish|notarize|macos-signing|validate-app|check-ca-roots)/, "release or signing script"],
+  [/^scripts\/(release|publish|sign|notarize|macos-signing|validate-app|check-ca-roots)/, "release or signing script"],
+  [/^infra\/aws\/hushrelay-release\.yml$/, "release secrets and OIDC role"],
   [/^src\/updater(\.rs|\/)/, "updater trust"],
   [/^app\/update-requirement\.txt$/, "updater trust"],
   [/\.entitlements$/, "signing entitlements"],
@@ -59,7 +61,7 @@ export function check(diff: string) {
   const classify = (path: string) => {
     if (!path || path === "/dev/null") return
     files.add(path)
-    for (const [re, rule] of DAX_PATHS) if (re.test(path)) add({ tier: "dax", rule, file: path })
+    for (const [re, rule] of OWNER_PATHS) if (re.test(path)) add({ tier: "owner", rule, file: path })
     for (const [re, rule] of FLAGGED_PATHS) if (re.test(path)) add({ tier: "flagged", rule, file: path })
   }
 
@@ -106,7 +108,7 @@ export function check(diff: string) {
   if (files.size > MAX_FILES) add({ tier: "flagged", rule: `size: ${files.size} files > ${MAX_FILES}`, file: "*" })
   if (!files.size) add({ tier: "flagged", rule: "empty or unparseable patch", file: "*" })
 
-  const verdict = findings.some((f) => f.tier === "dax") ? "dax" : findings.length ? "flagged" : "clean"
+  const verdict = findings.some((f) => f.tier === "owner") ? "owner" : findings.length ? "flagged" : "clean"
   return { verdict, changed_lines: changed, files: [...files].sort(), findings } as const
 }
 
