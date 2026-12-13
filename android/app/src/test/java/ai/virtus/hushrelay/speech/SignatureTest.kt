@@ -43,12 +43,9 @@ class SignatureTest {
     }
     @Test fun aSignatureThatEndsALineOfProseIsStillAppended() {
         val signature = "Hushrelay"
-        assertEquals("I love Hushrelay
-Hushrelay", Signature.append("I love Hushrelay", signature, true))
-        assertEquals("we ship friday, Hushrelay
-Hushrelay", Signature.append("we ship friday, Hushrelay", signature, true))
-        assertEquals("Hushrelay is the best
-Hushrelay", Signature.append("Hushrelay is the best", signature, true))
+        assertEquals("I love Hushrelay\nHushrelay", Signature.append("I love Hushrelay", signature, true))
+        assertEquals("we ship friday, Hushrelay\nHushrelay", Signature.append("we ship friday, Hushrelay", signature, true))
+        assertEquals("Hushrelay is the best\nHushrelay", Signature.append("Hushrelay is the best", signature, true))
     }
     @Test fun aSignatureAfterALineBreakIsLeftAlone() {
         for (text in listOf("we ship friday\nSent from Hushrelay", "we ship friday\n  Sent from Hushrelay",
