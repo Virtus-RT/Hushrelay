@@ -204,7 +204,7 @@ struct OnboardingFailure: View {
 /// The lock line under Setting up Hushrelay and the permissions.
 struct OnboardingPrivacyLine: View {
     var body: some View {
-        Label("Dictation is on this iPhone by default.", systemImage: "lock")
+        Label("Your voice never leaves this iPhone.", systemImage: "lock")
             .font(.subheadline)
             .foregroundStyle(HushrelayTheme.textMuted)
             .multilineTextAlignment(.center)

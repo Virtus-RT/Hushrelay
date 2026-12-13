@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.example.hushrelay</string>
+		<string>group.ai.virtus.hushrelay.mobile</string>
 	</array>
 </dict>
 </plist>

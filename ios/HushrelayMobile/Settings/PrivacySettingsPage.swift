@@ -1,29 +1,5 @@
 import SwiftUI
 
-extension AstraProvider {
-    var dictationTitle: String {
-        self == .legacy ? String(localized: "Astra dictation") : String(localized: "Remote dictation")
-    }
-
-    var diagnosticsTitle: String {
-        self == .legacy ? String(localized: "Astra diagnostics") : String(localized: "Dictation diagnostics")
-    }
-}
-
-extension AstraDictation {
-    static let workDisclosure = String(localized: "Hushrelay can send up to 60 seconds of audio. Each call to your provider includes your relay’s work profile, even before Stop if you use phrase transcription. Hushrelay may indicate a message, search or post. App names and surrounding text stay private. The relay or provider may keep audio, text and profile details. Incognito stays on this iPhone.")
-
-    var streamDisclosure: String {
-        let limit = usesWorkContext ? 60 : 30
-        return String(localized: "Your server receives up to \(limit) seconds as you speak, even if you cancel. Only finished recordings go to \(provider.name). The relay or provider may keep audio or text. Incognito stays on this iPhone.")
-    }
-
-    var phraseDisclosure: String {
-        let limit = usesWorkContext ? 60 : 30
-        return String(localized: "Your server can send phrases to \(provider.name) before you stop, even if you cancel or go over \(limit) seconds. Each recording can use up to three calls. The relay or provider may keep audio or text. Incognito stays on this iPhone.")
-    }
-}
-
 /// Settings › Privacy: what Hushrelay keeps about how you type, all of it on this iPhone, and
 /// under Advanced the typing logs you can record to export.
 struct PrivacySettingsPage: View {
@@ -33,21 +9,12 @@ struct PrivacySettingsPage: View {
     @State private var showTypingLogs = false
     @State private var confirmingTypingLogs = SettingsSnapshotFixture.confirmsTypingLogs
 
-    private var astraPrivacy: String {
-        let lab = AstraDictation()
-        if lab.transcribesPhrases { return lab.phraseDisclosure }
-        if lab.streamsAudio { return lab.streamDisclosure }
-        return lab.isEnabled
-            ? String(localized: "On in Labs. Short dictations, including auto-start and shortcuts, go through your private server to \(lab.provider.name). Incognito stays on this iPhone.")
-            : String(localized: "Off in Labs. Dictation stays on this iPhone.")
-    }
-
     var body: some View {
         SettingsPageScaffold(title: "Privacy") {
             HStack(spacing: 7) {
                 Image(systemName: "lock.fill")
                     .font(.caption.weight(.medium))
-                Text("Typing data stays on this iPhone")
+                Text("Everything stays on this iPhone")
                     .font(.subheadline)
             }
             .foregroundStyle(HushrelayTheme.textMuted)
@@ -111,33 +78,10 @@ struct PrivacySettingsPage: View {
                 }
             }
 
-            if AstraDictation.endpoint != nil {
-                SettingsSectionHeader(title: AstraDictation().selectedProvider == .legacy ? "Astra dictation" : "Remote dictation")
-                if AstraDictation().usesWorkContext {
-                    Text(AstraDictation.workDisclosure)
-                        .font(.footnote)
-                        .foregroundStyle(HushrelayTheme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16)
-                }
-                if AstraDictation().isEnabled {
-                    Text(AstraDiagnosticsView.disclosure)
-                        .font(.footnote)
-                        .foregroundStyle(HushrelayTheme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16)
-                }
-                Text(astraPrivacy)
-                    .font(.footnote)
-                    .foregroundStyle(HushrelayTheme.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 16)
-            }
-
             // What Send feedback sends, and when (FeedbackForm; the website's policy says the same).
             if Feedback.isAvailable {
                 SettingsSectionHeader(title: "Feedback")
-                Text("Feedback is sent only when you tap Send. It excludes dictations, typing and learned words.")
+                Text("Hushrelay sends nothing unless you tap Send in Send feedback. The form lists exactly what goes with it. Your dictations, what you type and what Hushrelay learned are never included.")
                     .font(.footnote)
                     .foregroundStyle(HushrelayTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)

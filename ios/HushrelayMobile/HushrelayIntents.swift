@@ -7,7 +7,7 @@ import Foundation
 nonisolated struct DictateWithHushrelayIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Dictate with Hushrelay"
     static let description = IntentDescription(
-        "Press once to record, again to transcribe and copy the text."
+        "Press once to record, again to transcribe on device and copy the text."
     )
 
     init() {}

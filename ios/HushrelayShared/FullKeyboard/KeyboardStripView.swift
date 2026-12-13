@@ -85,11 +85,9 @@ final class KeyboardStripView: UIView {
 
     private let statusLabel = UILabel()
     private let undoChip = UIButton(type: .custom)
-    private let routeButton = AstraBadgeButton(type: .system)
     private let slotButtons: [SlotButton] = [SlotButton(), SlotButton(), SlotButton()]
     private var currentSuggestions: [KeyboardSuggestion] = []
     private var showsUndo = false
-    private var astraResult: AstraStatus?
     private var statusText: String?
     private var clipboard: KeyboardClipboardOffer?
     private var showsClipboardHistory = false
@@ -210,8 +208,6 @@ final class KeyboardStripView: UIView {
         clipboardHistoryButton.addTarget(self, action: #selector(handleOpenClipboardHistory), for: .touchUpInside)
         addSubview(clipboardHistoryButton)
         addSubview(undoChip)
-        routeButton.isHidden = true
-        addSubview(routeButton)
 
         var next = UIButton.Configuration.plain()
         next.image = UIImage(
@@ -265,20 +261,15 @@ final class KeyboardStripView: UIView {
         clipboard: KeyboardClipboardOffer? = nil,
         fullAccessHint: Bool = false,
         notice: KeyboardStripNotice? = nil,
-        showsClipboardHistory: Bool = false,
-        astraResult: AstraStatus? = nil
+        showsClipboardHistory: Bool = false
     ) {
         let changed = suggestions != currentSuggestions || showsUndo != self.showsUndo
             || statusText != self.statusText || clipboard != self.clipboard
             || fullAccessHint != showsFullAccessHint || notice != self.notice
-            || showsClipboardHistory != self.showsClipboardHistory || astraResult != self.astraResult
+            || showsClipboardHistory != self.showsClipboardHistory
         guard changed else { return }
         currentSuggestions = suggestions
         self.showsUndo = showsUndo
-        if self.astraResult != astraResult {
-            self.astraResult = astraResult
-            routeButton.status = astraResult
-        }
         self.statusText = statusText
         self.clipboard = clipboard
         self.showsClipboardHistory = showsClipboardHistory
@@ -292,7 +283,6 @@ final class KeyboardStripView: UIView {
         if let noticeView { show(noticeView, notice != nil && !fullAccessHint) }
         let showsHint = fullAccessHint || notice != nil
         show(undoChip, showsUndo && !showsHint)
-        show(routeButton, showsUndo && !showsHint && astraResult != nil)
         let showsClipboard = showsClipboard
         var paste = pasteControl.configuration
         let pasteTitle = clipboard == .dictation ? String(localized: "Paste dictation") : String(localized: "Paste")
@@ -464,7 +454,6 @@ final class KeyboardStripView: UIView {
 
     private func applyPalette() {
         statusLabel.textColor = palette.textMuted
-        routeButton.tintColor = palette.stripText
         var paste = pasteControl.configuration
         paste?.baseForegroundColor = palette.stripText
         pasteControl.configuration = paste
@@ -499,14 +488,9 @@ final class KeyboardStripView: UIView {
         let chipH = min(34, max(18, min(bounds.height - 2 * pillInset, chipHeight ?? .infinity)))
         // On the keyboard's middle, as Paste and Next keyboard, kept inside the strip.
         let midX = barMidX ?? bounds.width / 2
-        var chipSize = undoChip.sizeThatFits(CGSize(width: bounds.width, height: chipH))
-        let iconWidth = astraResult == nil ? 0 : min(bounds.width * 0.25, 44)
-        chipSize.width = min(bounds.width - iconWidth, chipSize.width)
-        let groupWidth = iconWidth + chipSize.width
-        let x = max(0, min(bounds.width - groupWidth, midX - groupWidth / 2))
-        place(routeButton, CGRect(x: x, y: 0, width: iconWidth, height: bounds.height))
+        let chipSize = undoChip.sizeThatFits(CGSize(width: bounds.width, height: chipH))
         place(undoChip, CGRect(
-            x: x + iconWidth,
+            x: max(0, min(bounds.width - chipSize.width, midX - chipSize.width / 2)),
             y: max(0, midY - chipH / 2),
             width: chipSize.width,
             height: chipH

@@ -14,6 +14,6 @@ struct HushrelayDictationControl: ControlWidget {
             }
         }
         .displayName("Dictate with Hushrelay")
-        .description("Starts or finishes dictation and copies the text.")
+        .description("Starts or finishes on-device dictation and copies the text.")
     }
 }

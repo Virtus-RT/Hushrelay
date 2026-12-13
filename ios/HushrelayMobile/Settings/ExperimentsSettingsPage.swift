@@ -9,20 +9,6 @@ struct ExperimentsSettingsPage: View {
     @State private var revision = 0
     @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
-    @State private var showingDiagnostics = false
-    @State private var choosingProvider = false
-    @State private var checkingAstra = false
-    @State private var astraUnavailable = false
-    @State private var confirmingAstra = false
-    @State private var confirmingStream = false
-    @State private var checkingStream = false
-    @State private var streamUnavailable = false
-    @State private var confirmingPhrases = false
-    @State private var checkingPhrases = false
-    @State private var phrasesUnavailable = false
-    @State private var confirmingWork = false
-    @State private var checkingWork = false
-    @State private var workUnavailable = false
     @State private var confirmingTouchReset = false
     @State private var signatureDraft = SignatureSettings().signedText
 
@@ -56,45 +42,6 @@ struct ExperimentsSettingsPage: View {
         return AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil)
     }
 
-    private var astraEnabled: Bool {
-        _ = revision
-        return AstraDictation().isEnabled
-    }
-
-    private var selectedProvider: AstraProvider? {
-        _ = revision
-        return AstraDictation().selectedProvider
-    }
-
-    private var provider: AstraProvider { selectedProvider ?? .legacy }
-
-    private var providerRow: some View {
-        Button { choosingProvider = true } label: {
-            HStack(spacing: 12) {
-                SettingsRowLabel(title: String(localized: "Provider"))
-                Spacer(minLength: 8)
-                Text(verbatim: selectedProvider?.name ?? String(localized: "Choose a provider"))
-                    .foregroundStyle(HushrelayTheme.textMuted)
-                    .multilineTextAlignment(.trailing)
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(HushrelayTheme.textMuted)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(minHeight: 54)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(checkingAstra || checkingStream || checkingPhrases || checkingWork)
-        .sheet(isPresented: $choosingProvider) {
-            DictationProviderPicker(current: selectedProvider) { selection in
-                AstraDictation().selectProvider(selection)
-                revision += 1
-            }
-        }
-    }
-
     private var suggestionBlocksOn: Bool {
         _ = revision
         return SuggestionBlockSettings().isEnabled
@@ -103,6 +50,12 @@ struct ExperimentsSettingsPage: View {
     private var keyboardThemesOn: Bool {
         _ = revision
         return FullKeyboardSettings().keyboardThemesEnabled
+    }
+
+    /// The 14-language speech model's switch, as it stands.
+    private var cohereNanoOn: Bool {
+        _ = revision
+        return CohereNanoSettings().isEnabled
     }
 
     var body: some View {
@@ -123,117 +76,11 @@ struct ExperimentsSettingsPage: View {
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: suggestionBlocksOn)
+        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
             refreshAdaptiveTouchStatus()
             revision += 1
-        }
-    }
-
-    private var workRow: some View {
-        SettingsToggleRow(
-            title: String(localized: "Work context"),
-            detail: checkingWork ? String(localized: "Checking the work profile…")
-                : String(localized: "Use your relay’s names, projects and technical terms. Dictate for up to 60 seconds."),
-            isOn: toggleBinding({ AstraDictation().usesWorkContext }, { on in
-                if on { confirmingWork = true } else { AstraDictation().usesWorkContext = false }
-            })
-        )
-        .disabled(checkingWork || checkingStream || checkingPhrases)
-        .task(id: checkingWork) {
-            guard checkingWork else { return }
-            let lab = AstraDictation()
-            let ready = await lab.ready(streaming: lab.streamsAudio, phrases: lab.transcribesPhrases, context: true)
-            guard !Task.isCancelled else { return }
-            checkingWork = false
-            if ready && lab.isEnabled {
-                lab.usesWorkContext = true
-                revision += 1
-            } else {
-                workUnavailable = true
-            }
-        }
-        .alert("Share your work profile with \(provider.name)?", isPresented: $confirmingWork) {
-            Button("Cancel", role: .cancel) {}
-            Button("Turn On") { checkingWork = true }
-        } message: {
-            Text(AstraDictation.workDisclosure)
-        }
-        .alert("Work context unavailable", isPresented: $workUnavailable) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Check Tailscale and the work profile on your relay. Dictation still works without a profile.")
-        }
-    }
-
-    private var streamRow: some View {
-        SettingsToggleRow(
-            title: String(localized: "Stream while speaking"),
-            detail: checkingStream ? String(localized: "Checking the private server…")
-                : String(localized: "Upload audio to your private server as you speak."),
-            isOn: toggleBinding({ AstraDictation().streamsAudio }, { on in
-                if on { confirmingStream = true } else { AstraDictation().streamsAudio = false }
-            })
-        )
-        .disabled(checkingStream || checkingPhrases || checkingWork)
-        .task(id: checkingStream) {
-            guard checkingStream else { return }
-            let ready = await AstraDictation().ready(streaming: true)
-            guard !Task.isCancelled else { return }
-            checkingStream = false
-            if ready {
-                AstraDictation().streamsAudio = true
-                revision += 1
-            } else {
-                streamUnavailable = true
-            }
-        }
-        .alert("Stream to your private server?", isPresented: $confirmingStream) {
-            Button("Cancel", role: .cancel) {}
-            Button("Turn On") { checkingStream = true }
-        } message: {
-            Text(AstraDictation().streamDisclosure)
-        }
-        .alert("Streaming unavailable", isPresented: $streamUnavailable) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Check Tailscale and your relay version. Hushrelay will still try after you stop.")
-        }
-    }
-
-    private var phraseRow: some View {
-        SettingsToggleRow(
-            title: String(localized: "Transcribe during pauses"),
-            detail: checkingPhrases ? String(localized: "Checking the private server…")
-                : String(localized: "Transcribe completed phrases while you speak. You get one transcript after you stop."),
-            isOn: toggleBinding({ AstraDictation().transcribesPhrases }, { on in
-                if on { confirmingPhrases = true } else { AstraDictation().transcribesPhrases = false }
-            })
-        )
-        .disabled(checkingPhrases || checkingWork)
-        .task(id: checkingPhrases) {
-            guard checkingPhrases else { return }
-            let lab = AstraDictation()
-            let ready = await lab.ready(phrases: true)
-            guard !Task.isCancelled else { return }
-            checkingPhrases = false
-            if ready && lab.streamsAudio {
-                lab.transcribesPhrases = true
-                revision += 1
-            } else {
-                phrasesUnavailable = true
-            }
-        }
-        .alert("Send phrases to \(provider.name) before you stop?", isPresented: $confirmingPhrases) {
-            Button("Cancel", role: .cancel) {}
-            Button("Turn On") { checkingPhrases = true }
-        } message: {
-            Text(AstraDictation().phraseDisclosure)
-        }
-        .alert("Phrase transcription unavailable", isPresented: $phrasesUnavailable) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Check Tailscale and your relay version. Hushrelay will still try after you stop.")
         }
     }
 
@@ -242,62 +89,8 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Dictation")
 
         SettingsCard {
-            if AstraDictation.endpoint != nil {
-                providerRow
-                SettingsDivider()
-            }
-            if let provider = selectedProvider {
-                SettingsToggleRow(
-                    title: provider.dictationTitle,
-                    detail: checkingAstra ? String(localized: "Checking the private server…") : String(localized: "Prefer this provider for short dictations, including auto-start. Tap the cloud or phone icon to see which engine ran."),
-                    isOn: toggleBinding({ AstraDictation().isEnabled }, { on in
-                        if on { confirmingAstra = true } else { AstraDictation().isEnabled = false }
-                    })
-                )
-                .disabled(checkingAstra || checkingStream || checkingPhrases || checkingWork)
-                .task(id: checkingAstra) {
-                    guard checkingAstra else { return }
-                    let ready = await AstraDictation().ready()
-                    guard !Task.isCancelled else { return }
-                    checkingAstra = false
-                    if ready {
-                        AstraDictation().isEnabled = true
-                        revision += 1
-                    } else {
-                        astraUnavailable = true
-                    }
-                }
-                .alert("Can’t reach your private server", isPresented: $astraUnavailable) {
-                    Button("OK", role: .cancel) {}
-                } message: {
-                    Text("Check Tailscale and choose an available provider. Dictation is still on this iPhone.")
-                }
-                .alert("Send dictation audio to \(provider.name)?", isPresented: $confirmingAstra) {
-                    Button("Cancel", role: .cancel) {}
-                    Button("Turn On") { checkingAstra = true }
-                } message: {
-                    Text("Dictations up to 30 seconds, including auto-start and shortcuts, go through your relay to \(provider.name). The relay or provider may keep audio or text, even on failure. Hushrelay shares timing and outcome with the relay. Incognito stays on this iPhone.")
-                }
-                SettingsDivider()
-                if astraEnabled {
-                    if provider.context {
-                        workRow
-                        SettingsDivider()
-                    }
-                    streamRow
-                    SettingsDivider()
-                    if AstraDictation().streamsAudio {
-                        phraseRow
-                        SettingsDivider()
-                    }
-                    Button { showingDiagnostics = true } label: {
-                        SettingsLinkLabel(title: provider.diagnosticsTitle)
-                    }
-                    .buttonStyle(.plain)
-                    .sheet(isPresented: $showingDiagnostics) { AstraDiagnosticsView() }
-                    SettingsDivider()
-                }
-            }
+            whileDictatingRow
+            SettingsDivider()
 
             SettingsToggleRow(
                 title: String(localized: "Show what goes in"),

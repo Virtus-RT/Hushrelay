@@ -12,7 +12,7 @@ capture, audio and the Action Button. The keyboard's own keys are in
 **Status:** Internal TestFlight app (`HushrelayMobile`), custom keyboard extension
 (`HushrelayKeyboard`), and Live Activity + Control Center widget extension
 (`HushrelayWidgets`). The containing app records a generation-scoped temporary WAV,
-and by default transcribes on-device with Apple Speech on iOS 26+ (`SpeechTranscriber`, or
+transcribes on-device with Apple Speech on iOS 26+ (`SpeechTranscriber`, or
 `DictationTranscriber` for the languages it lacks, such as Norwegian, Danish,
 Swedish and Hebrew) or FluidAudio Parakeet V2 (iOS 18+, English). Before iOS 26,
 every other language, and English on 3 GB iPhones (iPhone XR, SE 2nd generation)
@@ -40,166 +40,12 @@ than starting needs (`os_proc_available_memory`: 32 MB for the first
 dictation, 24 MB once the capture web view is loaded) Dictate and the Hushrelay key
 say "Not enough memory to dictate here" in one line with **Open Hushrelay** and ✕
 instead, and nothing opens unless Open Hushrelay is tapped (`KeyboardDictationBlock`);
-Dictate works again by itself once there is room. Audio stays on the iPhone by default. From iOS 26 Hushrelay
+Dictate works again by itself once there is room. Audio never leaves the iPhone. From iOS 26 Hushrelay
 never asks for Speech Recognition access: that permission covers `SFSpeechRecognizer`,
 which Hushrelay uses only before iOS 26, and `SpeechAnalyzer` runs without it in the app and
 the keyboard alike (a TestFlight tester who turned it off dictated, iOS 27.0.1, build 51).
 Before iOS 26 Hushrelay asks for it as it gets `SFSpeechRecognizer` ready (setup, or Set up),
 never at a launch by itself.
-
-## Astra dictation
-
-Astra is the original remote route. A build with a configured relay also
-offers **Settings › Labs › Dictation › Provider**. Open it to request the
-[available providers](../relay/providers.md) from that relay. The list contains names,
-opaque route IDs and a flag for prompt support. The private relay owns all
-service URLs, credentials and models. The app has no provider key.
-
-Choose a provider, then turn on **Remote dictation** (**Astra dictation**
-on the original route). It starts off. Confirmation triggers a readiness
-check with no audio. If the check fails, the switch stays off. Turn it
-off to keep later dictations on the phone. Changing providers turns it off
-and clears the other switches, recent diagnostics and handoff permission.
-A warm keyboard session, shortcut or recording in progress cannot move
-to a newly selected provider. Hushrelay never retries through another provider.
-Earlier uploads cannot be recalled.
-
-Hushrelay prefers the enabled provider for clips from 0.3 to 30 seconds in the app,
-the keyboard, keyboard auto-start, warm sessions, Shortcuts and the Action
-Button. Hushrelay keeps the local recognizer ready for fallback. The [route
-icon](keyboard.md#where-dictation-ran) shows which engine supplied the words.
-The phone sends mono 16 kHz PCM16 samples and the selected style.
-
-- **Send after stop** is the default when remote dictation is enabled. The phone waits until
-  you finish, then sends one recording to your relay.
-- **Stream while speaking** has its own confirmation and audio-free relay check.
-  It starts off, including on upgrade. It overlaps transfer to the relay with
-  recording. A cloud with an up arrow appears when uploading starts. If you stop
-  before any samples are available, Hushrelay uses the original whole recording path.
-  With this switch alone the relay waits for Stop before calling the provider.
-- **Transcribe during pauses** appears when streaming is on. It starts off and
-  requires separate confirmation and a relay capability check. Turning off
-  streaming or remote dictation clears it. A filled cloud with an up arrow means that
-  phrases may go to the provider while you speak.
-
-With phrase transcription on, the relay looks for sustained quiet after
-speech. It sends up to two pieces to the provider during capture, one at a time.
-On Stop it can send a final piece while the previous one is still running.
-If only quiet remains it can return work already done. With no suitable
-pause it sends one clip at Stop. Each piece has its own context, so a cut
-can change punctuation or recognition. The relay joins the pieces in order
-and returns one transcript. The final words may still take a few seconds.
-
-Both streaming modes send the remaining samples, a final style byte and
-a SHA-256 digest of the finished recording and style on Stop. The relay
-requires a matching digest to release any result. Phrase mode also sends
-the style at the start. Switching into or out of Verbatim during a phrase
-stream uses the local engine for that recording.
-
-If you cancel, lose permission or exceed the selected time limit, the relay
-may have received audio. **In phrase mode the provider may also have received
-it.** Cancelling discards the result but cannot recall those requests. The
-relay accepts one recording at a time and six starts per minute. A timeout,
-empty piece or relay error uses the complete local recording without a retry.
-
-Hushrelay inserts one final transcript. On prompt-capable routes Plain asks for
-punctuation and Verbatim asks for `[pause]` and `[laughs]`. Audio-only routes
-use the provider’s own transcription defaults. Existing local correction, style and translation
-steps still apply. The iPhone supplies [Live words](#while-the-keyboard-records-live-words-settings--dictation-ios-26)
-where available. Hushrelay sends no typed words, local vocabulary or partial text.
-
-Incognito, protected fields, missing Full Access and recovered recordings stay
-local. The keyboard rechecks the visible field and access at stop and while
-uploading. If iOS omits a field ID, Hushrelay requires one uninterrupted keyboard
-appearance and stable input traits. If an ID arrives later, it binds to that
-field. A different or lost ID ends eligibility for the recording.
-
-During a warm upload the keyboard confirms the job after each batch of
-samples is read. If confirmation stalls before the first request, Hushrelay waits for
-a permitted stop to send one whole clip. If the upload already started, it
-ends without retrying. Commands with no permission cannot authorize audio.
-
-Opening Hushrelay from the keyboard requires a fresh one-use permit from a named
-field in the App Group. A URL alone cannot grant it. This path waits for
-Done in the foreground app or a stop from the original field. Only a
-per-job digest is used to match the field on return.
-
-### Work context
-
-In **Settings › Labs › Dictation**, enable a provider that supports prompts,
-then turn on **Work context**. Audio-only entries hide this switch. Hushrelay checks for a profile on your relay without sending
-audio. The switch starts off and turning off remote dictation clears it. You can use
-it independently of streaming and phrase transcription.
-
-The relay gives the selected provider a short reference for your work, projects, fleet
-names and vocabulary. It uses the same profile for every piece of one
-dictation. The aim is to resolve names that sound alike while preserving
-ordinary speech. A question stays a question. The model can still make
-mistakes. Update the profile on the server when projects change.
-
-On eligible keyboards a Send key, search field or social keyboard can
-suggest a message, search or post. Hushrelay uses a general profile elsewhere.
-It never looks up the host app or sends the contents of the field. Typing
-context, local corrections and the glossary on your phone stay local.
-
-Work context extends the audio limit to 60 seconds. Tap Stop before the
-recorder times out. An automatic cutoff cannot stand in for a confirmed
-stop. Every opted-in model call includes the profile, which the proxy or
-provider may retain. In phrase mode this can happen while you speak.
-Disabling Work context during a recording discards the remote result but
-cannot recall audio or hints already sent. The next recording uses the
-usual 30-second limit.
-
-### Diagnostics
-
-**Settings › Labs › Dictation diagnostics** (**Astra diagnostics** on the
-original route) shows the provider and has an audio-free **Check relay**
-button. This verifies phone access and the enabled upload protocol. It
-doesn't run the speech model. The latest 20 eligible attempts stay in the
-App Group until replaced, cleared on the phone or remote dictation is turned off.
-Each records the build, how capture started, whether iOS supplied a field ID,
-requested and actual upload modes, outcome, HTTP status, clip length, time
-from stop to engine decision and time to final text. A fresh random number
-links the phone and relay events for a single attempt.
-
-When Work context is on, **Check relay** also checks the profile. After
-a remote result, **Work context used** confirms the relay included its
-profile. **Work context unavailable** means you still got a remote
-transcript, but the relay could not confirm a profile. The phone stores
-only that outcome. Neither the profile nor the field category appears in
-the reports.
-
-In **Phrase mode**, the breakdown shows the number of provider calls, how many
-started before Stop and how many milliseconds of model work overlapped
-the upload. Zero early calls means no qualifying pause reached the relay
-in time. **Total after stop** includes the remaining wait and local processing.
-The phone displays the relay's counts locally without sending them back.
-
-Hushrelay sends one best-effort metadata report to the private relay separately
-from audio. A report failure has no effect on dictation. No report contains
-audio, text, field identifiers, device or app names, URLs or error messages.
-Disabled, private, revoked and cancelled jobs produce no phone report. The
-relay can still record timing for requests it already received. Its journal
-retention is independent of the phone. Typing logs are unnecessary.
-
-### Private build configuration
-
-Follow the [relay setup and verification guide](../relay/README.md) to run your own server.
-
-The relay processes samples in memory. A proxy may save recordings or transcripts
-in logs and temporary files, including error messages that quote input. Proxy
-retention varies by installation. Deleting the iPhone capture does not remove
-server copies. The personal setup uses a phone allowlist and explicitly accepts
-proxy logging. To require local-only speech, leave the Lab off.
-
-Provide the ignored
-`ios/HushrelayShared/HushrelayDictationRelay.plist` to XcodeGen. Its only entry is a string
-`Endpoint` containing the relay's HTTPS tailnet URL ending in `/v1/dictate`. Both
-the app and extension need this resource. It contains no key or other credentials.
-Omit it to hide the Lab and disable the entire path. Run `AstraProviderTests`, `AstraDictationTests`,
-`AstraRoutingTests`, `AstraStreamTests` and `DictationStateMachineTests`
-with synthetic audio. The standalone Mac smoke test in `ios/scripts` is separate
-from the app and uses synthesized speech only.
 
 ## Warm session (`Off`, `5m`, `15m`, `1h`)
 

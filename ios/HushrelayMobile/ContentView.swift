@@ -416,10 +416,50 @@ struct ContentView: View {
                 }
             }
 
-            // Hushrelay is a self-built fork of Hushrelay: upstream Hushrelay's privacy policy, support page, App Store
-            // rating and desktop links describe another app, so only feedback and the licence
-            // notices stay.
+            // The privacy policy link App Review 5.1.1(i) asks for, with support and the
+            // licence notices.
             SettingsCard {
+                Button {
+                    SafariSheet.present(HushrelayLinks.privacyPolicy)
+                } label: {
+                    SettingsLinkLabel(title: String(localized: "Privacy policy"), icon: "hand.raised", trailingIcon: "arrow.up.right")
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider(leading: 50)
+
+                Button {
+                    SafariSheet.present(HushrelayLinks.support)
+                } label: {
+                    SettingsLinkLabel(title: String(localized: "Support"), icon: "questionmark.circle", trailingIcon: "arrow.up.right")
+                }
+                .buttonStyle(.plain)
+
+                // Absent in a build without a report key (FeedbackRow).
+                FeedbackRow(screen: "Home", dictation: dictation, divider: true)
+
+                SettingsDivider(leading: 50)
+
+                Button {
+                    openURL(HushrelayLinks.appStoreReview)
+                } label: {
+                    SettingsLinkLabel(title: String(localized: "Rate Hushrelay on the App Store"), icon: "star", trailingIcon: "arrow.up.right")
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider(leading: 50)
+
+                // Desktop Hushrelay, beside the App Store row, so iPhone users find the Mac,
+                // Windows and Linux app and its Meetings.
+                Button {
+                    openURL(HushrelayLinks.site)
+                } label: {
+                    SettingsLinkLabel(title: String(localized: "Hushrelay for Mac, Windows & Linux"), icon: "desktopcomputer", trailingIcon: "arrow.up.right")
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider(leading: 50)
+
                 Button {
                     showAcknowledgements = true
                 } label: {
@@ -429,9 +469,6 @@ struct ContentView: View {
                 .sheet(isPresented: $showAcknowledgements) {
                     AcknowledgementsView()
                 }
-
-                // Absent in a build without a report key (FeedbackRow).
-                FeedbackRow(screen: "Home", dictation: dictation, divider: true)
             }
         }
     }
@@ -474,7 +511,6 @@ struct ContentView: View {
 
             Spacer()
 
-            if let status = dictation.astraStatus { AstraBadge(status: status, tint: HushrelayTheme.textBase) }
             ZStack(alignment: .trailing) {
                 SetupStatusRow(stepsLeft: setupStepsLeft) {
                     showSetup = true
@@ -575,7 +611,7 @@ struct ContentView: View {
 
                 Button {
                     withAnimation(HushrelayMotion.stageAnimation(reduceMotion: reduceMotion)) {
-                        dictation.finishFromApp()
+                        dictation.finishRecording()
                     }
                 } label: {
                     Text("Done")
@@ -666,7 +702,6 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 6) {
-                if let status = dictation.transcriptStatus { AstraBadge(status: status, tint: HushrelayTheme.textBase) }
                 Spacer()
 
                 Button(dictation.copied ? String(localized: "Copied") : String(localized: "Copy")) {
@@ -742,9 +777,6 @@ struct ContentView: View {
 
                         Spacer()
 
-                        if let route = dictation.astraStatus {
-                            AstraBadge(status: route, tint: HushrelayTheme.textBase)
-                        }
                         Button("Settings") {
                             openedFromKeyboard = false
                         }
@@ -822,7 +854,7 @@ struct ContentView: View {
 
                                     Button {
                                         withAnimation(HushrelayMotion.stageAnimation(reduceMotion: reduceMotion)) {
-                                            dictation.finishFromApp()
+                                            dictation.finishRecording()
                                         }
                                     } label: {
                                         Text("Done")

@@ -812,13 +812,9 @@ struct KeyboardSurfaceView: View {
             HStack(spacing: 6) {
                 HushrelayStatusDot(color: HushrelayTheme.danger, size: 6.5)
                 KeyboardRecordingClockText(clock: model.clock, color: p.textBase)
-                if let status = model.activeAstraStatus {
-                    AstraBadge(status: status, tint: p.textBase)
-                }
             }
             .hushrelayTrayReveal(slot == .recording, reduceMotion: reduceMotion, offsetY: 2)
 
-            if case .route(let status) = slot { AstraBadge(status: status, tint: p.textBase) }
             Group {
                 if let messageSlot {
                     HStack(spacing: 6) {

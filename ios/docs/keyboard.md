@@ -39,38 +39,6 @@ still nothing opens Hushrelay unless Open Hushrelay is tapped. Without Full Acce
 shows the Full Access hint instead of the menu, so the row isn't offered there. The dictation
 bar has no such menu: its styles and languages are trays of chips.
 
-## Where dictation ran
-
-In **Settings › Labs › Dictation › Provider**, choose an engine, then enable
-[Remote dictation or Astra dictation](dictation.md#astra-dictation) for
-ordinary text fields, including **Auto-start** and warm sessions. Tap the icon
-beside the waveform or clock for the current route or the reason for fallback.
-
-| Icon | Meaning |
-| --- | --- |
-| Cloud outline | Hushrelay plans to send the recording when you stop. |
-| Cloud outline with up arrow | Audio is uploading to your private relay as you speak. |
-| Filled cloud with up arrow | Transcribe during pauses is on. The relay can send phrases to the selected provider while you speak. |
-| Filled cloud | Hushrelay is waiting for the provider. |
-| Cloud with a checkmark | The selected provider supplied the transcript. |
-| Phone | The iPhone handled recognition. Tap for the reason, such as Incognito or the time limit. |
-| Slashed cloud | A remote attempt failed. The phone took over. |
-
-The result stays for four seconds in the dictation bar or next to **Undo
-dictation**. The icon and Undo have separate tap targets. VoiceOver reads the
-outcome. Any live preview comes from the iPhone. To see one on supported
-in-keyboard recordings, choose **Settings › Dictation › Live words › In bar**.
-Open **Settings › Labs › Dictation diagnostics** (**Astra diagnostics** on the
-original route) for recent timings or to check
-the relay without recording. In phrase mode, **Started before stop** shows
-how many pieces the relay actually sent early. Typing logs can stay off.
-
-[Work context](dictation.md#work-context) is a separate Labs switch for
-providers that support prompts. It lets the relay supply names and project details and raises the 30-second
-limit to 60 seconds. A keyboard can hint at a message, search or post.
-It sends no app name or text from the field. **Work context used** in
-diagnostics confirms the profile accompanied the transcription.
-
 ## Auto-start
 
 Settings › Keyboard › Auto-start (`FullKeyboardSettings.dictationBarAutoStart`)

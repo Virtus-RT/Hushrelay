@@ -71,29 +71,18 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in five groups: **Dictation**: While dictating, Two-language dictation, Show what goes in,
-  Live words from the speech model, Voice isolation and Clean up with Apple Intelligence;
-  **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
-  empty appending nothing; on, every normal dictation in the app and in the keyboard ends with
-  it on a line of its own, and one it already ends with is not added twice);
-  **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
-  Korean keyboard (두벌식), Swipe typing in more languages (on until turned off) and German spatial autocorrect
-  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Keyboard
-  layout**: Comma and period keys, Punctuation on the period key, Dvorak
-  punctuation keys, Quick accents, ABC under the
-  emoji key, Key colors (its Color menu below the switch while it's on) and Join the
-  keyboard when unfolded (only on a foldable iPhone, `FullKeyboardView.isFoldable`);
-  **Typing**: Smart context autocorrect (on until turned off on 6 GB+ iPhones, where the app
-  auto-downloads its typing model over Wi-Fi; below it while it is on, or while its model is
-  on the iPhone: where the model stands and Download, Cancel, Try again or Remove; greyed,
-  with "Needs an iPhone with 6 GB of memory", where it can't run), Adaptive touch (on until
-  turned off; below it while it is on, its status, Shift key targets — on until turned off —
-  and Reset touch learning), Two-thumb selection, Trackpad haptics (on until turned off),
-  Steadier key haptics (on until turned off), Delete swiped words letter by letter, Hide word
-  suggestions, Emoji shortcodes and Learn each language separately. Six Labs switches are on
-  until turned off for new/unset users while preserving any explicit stored off choice:
-  Adaptive touch, Shift key targets, Smart context autocorrect, Swipe typing in more
-  languages, Trackpad haptics, and Steadier key haptics.
+- **Labs**, in four groups: **Dictation**: While dictating, Show what goes in, Live words from the speech model,
+  Voice isolation, Clean up with Apple Intelligence and the 14-language speech model (its download status below
+  the switch while it's on or installed); **Output**: Signature (below the switch while it's on, its one line, at
+  most 200 characters, empty appending nothing; on, every normal dictation in the app and in the keyboard ends
+  with it on a line of its own, and one it already ends with is not added twice); **Keys**: Comma and period
+  keys, No comma key, Emoji favourites, Hold space to dictate, Numbers on row 1, Punctuation on the period key
+  and Key colors (its Color menu below the switch while it's on); **Typing**: Learn where I tap (Adaptive touch;
+  on until turned off; below it while it is on, its status and Reset touch learning), Two-thumb selection, Steadier
+  key haptics, Pull down to undo autocorrect, Emoji shortcodes and Don't suggest words (the saved words below the
+  switch, each with an ✕). Dictation always runs on the iPhone, with Apple Speech or Parakeet. The other Labs
+  switches of earlier builds are retired (`RetiredLabs`): promoted ones are on for everyone, the rest are off, and
+  Settings no longer lists them. Clipboard history lives in Settings › Keyboard.
   Last, **Send feedback**, for testers to say how an experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard

@@ -142,7 +142,6 @@ final class KeyboardViewModel: ObservableObject {
         case starting
         case recording
         case message(String, isFailure: Bool)
-        case route(AstraStatus)
         case translationNote(TranslationFailure)
         /// A dictation tap couldn't dictate here: why, with Open Hushrelay and ✕.
         case dictationBlock(KeyboardDictationBlock)
@@ -204,7 +203,6 @@ final class KeyboardViewModel: ObservableObject {
         case .recording:
             return .recording
         case .transcribing:
-            if let activeAstraStatus { return .route(activeAstraStatus) }
             return .none
         case .failed:
             if let dictationBlock { return .dictationBlock(dictationBlock) }
@@ -216,7 +214,6 @@ final class KeyboardViewModel: ObservableObject {
             if let translationNote { return .translationNote(translationNote) }
             if let statusMessage { return .message(statusMessage, isFailure: false) }
             if let stoppedNote { return .message("\(stoppedNote.title). \(stoppedNote.detail)", isFailure: false) }
-            if let astraResult { return .route(astraResult) }
             return isWarmAvailable ? .warm : .none
         }
     }
@@ -319,20 +316,6 @@ final class KeyboardViewModel: ObservableObject {
     /// The last dictation went in as spoken while Translate what I say was on: both keyboards
     /// say so for a few seconds, with the fix, which opens Hushrelay's Settings.
     @Published var translationNote: TranslationFailure?
-    @Published private(set) var activeAstraStatus: AstraStatus?
-    @Published private(set) var astraResult: AstraStatus?
-    private var astraResultTask: Task<Void, Never>?
-
-    func showAstraResult(_ status: AstraStatus?) {
-        astraResultTask?.cancel()
-        if astraResult != status { astraResult = status }
-        guard let status else { return }
-        UIAccessibility.post(notification: .announcement, argument: status.label)
-        astraResultTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { self?.astraResult = nil }
-        }
-    }
     /// Translate what I say's target whether it is on or off, for the keyboards' Translate to
     /// <language> switch; nil hides the switch (no Apple translation before iOS 26).
     @Published var translationLanguage: String?
@@ -493,11 +476,6 @@ final class KeyboardViewModel: ObservableObject {
         let newSnapshot = newSnapshot.droppingOrphanedJob(at: now).droppingStaleMessage(at: now)
         currentTimestamp = now
         currentSnapshot = newSnapshot
-        let active = newFullAccess ? newSnapshot.activeAstraStatus : nil
-        if activeAstraStatus != active { activeAstraStatus = active }
-        if astraResult != nil, !newFullAccess || newSnapshot.state == .starting || newSnapshot.state == .recording {
-            showAstraResult(nil)
-        }
         liveLoudnessDB = newSnapshot.state == .recording ? newSnapshot.effectiveLoudnessDB : -62.0
 
         if clearPending {

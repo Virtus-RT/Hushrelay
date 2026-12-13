@@ -134,6 +134,8 @@ struct HushrelayMobileApp: App {
                 dictation.appBecameActive()
                 // Settings › Dictation › Speech model in keyboard: picks its download up.
                 dictation.startKeyboardParakeetDownloadIfWanted()
+                // Settings › Labs › 14-language speech model: downloads on Wi-Fi when opted in.
+                CohereNanoDownload.shared.startAutomaticallyIfNeeded()
             }
         }
         #endif
