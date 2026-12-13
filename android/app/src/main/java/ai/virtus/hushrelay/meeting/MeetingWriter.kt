@@ -93,38 +93,38 @@ internal object MeetingWriter {
         }
 
         val json = StringBuilder(4096 + total.toInt() * 2)
-        json.append("{\n  \"format\": ").append(quote(MeetingFormat.FORMAT)).append(",\n  \"version\": 1,\n")
-        json.append("  \"madeBy\": {\"app\": ").append(quote(MeetingFormat.APP))
-        json.append(", \"version\": ").append(quote(version))
-        json.append("},\n  \"id\": ").append(quote(meeting.id)).append(",\n")
-        json.append("  \"title\": ").append(quote(title)).append(",\n")
+        json.append("{\n  \"format\": ").append(jsonQuote(MeetingFormat.FORMAT)).append(",\n  \"version\": 1,\n")
+        json.append("  \"madeBy\": {\"app\": ").append(jsonQuote(MeetingFormat.APP))
+        json.append(", \"version\": ").append(jsonQuote(version))
+        json.append("},\n  \"id\": ").append(jsonQuote(meeting.id)).append(",\n")
+        json.append("  \"title\": ").append(jsonQuote(title)).append(",\n")
         json.append("  \"start\": {\"utcMs\": ").append(meeting.start.utcMs).append(", \"offsetSeconds\": ").append(meeting.start.offsetSeconds)
-        if (zone != null) json.append(", \"timeZone\": ").append(quote(zone))
+        if (zone != null) json.append(", \"timeZone\": ").append(jsonQuote(zone))
         json.append("},\n  \"durationMs\": ").append(duration).append(",\n")
-        val device = listOfNotNull(kind?.let { "\"kind\": ${quote(it)}" }, model?.let { "\"model\": ${quote(it)}" }, os?.let { "\"os\": ${quote(it)}" })
+        val device = listOfNotNull(kind?.let { "\"kind\": ${jsonQuote(it)}" }, model?.let { "\"model\": ${jsonQuote(it)}" }, os?.let { "\"os\": ${jsonQuote(it)}" })
         json.append("  \"device\": {").append(device.joinToString(", ")).append("},\n")
-        if (callApp != null) json.append("  \"callApp\": ").append(quote(callApp)).append(",\n")
-        json.append("  \"cleanup\": {\"method\": ").append(quote(cleanup)).append("},\n")
+        if (callApp != null) json.append("  \"callApp\": ").append(jsonQuote(callApp)).append(",\n")
+        json.append("  \"cleanup\": {\"method\": ").append(jsonQuote(cleanup)).append("},\n")
         if (speakers.isNotEmpty()) {
-            json.append("  \"speakers\": [").append(speakers.joinToString(", ") { "{\"id\": ${quote(it.id)}, \"name\": ${quote(it.name)}}" }).append("],\n")
+            json.append("  \"speakers\": [").append(speakers.joinToString(", ") { "{\"id\": ${jsonQuote(it.id)}, \"name\": ${jsonQuote(it.name)}}" }).append("],\n")
         }
         json.append("  \"segments\": [")
         segments.forEachIndexed { i, s ->
             json.append(if (i == 0) "\n" else ",\n").append("    {\"startMs\": ").append(s.startMs).append(", \"endMs\": ").append(s.endMs)
-                .append(", \"source\": ").append(quote(s.source)).append(", \"text\": ").append(quote(s.text))
-                .append(", \"cleaned\": ").append(quote(s.cleaned))
-            if (s.speaker != null) json.append(", \"speaker\": ").append(quote(s.speaker))
+                .append(", \"source\": ").append(jsonQuote(s.source)).append(", \"text\": ").append(jsonQuote(s.text))
+                .append(", \"cleaned\": ").append(jsonQuote(s.cleaned))
+            if (s.speaker != null) json.append(", \"speaker\": ").append(jsonQuote(s.speaker))
             json.append('}')
         }
         json.append(if (segments.isEmpty()) "],\n" else "\n  ],\n")
-        json.append("  \"summarizer\": {\"engine\": ").append(quote(engine))
-        if (summarizerModel != null) json.append(", \"model\": ").append(quote(summarizerModel))
+        json.append("  \"summarizer\": {\"engine\": ").append(jsonQuote(engine))
+        if (summarizerModel != null) json.append(", \"model\": ").append(jsonQuote(summarizerModel))
         json.append("},\n")
         if (effective != null) appendSummary(json, effective)
         json.append("  \"chapters\": [")
         chapters.forEachIndexed { i, c ->
-            json.append(if (i == 0) "\n" else ",\n").append("    {\"title\": ").append(quote(c.title)).append(", \"summary\": ")
-                .append(quote(c.summary)).append(", \"startMs\": ").append(c.startMs).append('}')
+            json.append(if (i == 0) "\n" else ",\n").append("    {\"title\": ").append(jsonQuote(c.title)).append(", \"summary\": ")
+                .append(jsonQuote(c.summary)).append(", \"startMs\": ").append(c.startMs).append('}')
         }
         json.append(if (chapters.isEmpty()) "]" else "\n  ]")
         if (meeting.chaptersRefined && chapters.isNotEmpty()) json.append(",\n  \"chaptersRefined\": true")
@@ -169,26 +169,27 @@ internal object MeetingWriter {
     }
 
     private fun appendSummary(json: StringBuilder, summary: MeetingSummary) {
-        json.append("  \"summary\": {\n    \"text\": ").append(quote(summary.text)).append(",\n    \"decisions\": [")
-            .append(summary.decisions.joinToString(", ") { quote(it) }).append("],\n    \"nextSteps\": [")
+        json.append("  \"summary\": {\n    \"text\": ").append(jsonQuote(summary.text)).append(",\n    \"decisions\": [")
+            .append(summary.decisions.joinToString(", ") { jsonQuote(it) }).append("],\n    \"nextSteps\": [")
             .append(summary.nextSteps.joinToString(", ") { step ->
-                "{\"text\": ${quote(step.text)}" + (step.owner?.let { ", \"owner\": ${quote(it)}" } ?: "") + "}"
+                "{\"text\": ${jsonQuote(step.text)}" + (step.owner?.let { ", \"owner\": ${jsonQuote(it)}" } ?: "") + "}"
             }).append(']')
         if (summary.generatedAtMs != null) json.append(",\n    \"generatedAtMs\": ").append(summary.generatedAtMs)
         if (summary.excerpted != null) json.append(",\n    \"excerpted\": ").append(summary.excerpted)
         json.append("\n  },\n")
     }
+}
 
-    private fun quote(text: String): String {
-        val out = StringBuilder(text.length + 2).append('"')
-        for (c in text) when {
-            c == '"' -> out.append("\\\"")
-            c == '\\' -> out.append("\\\\")
-            c == '\n' -> out.append("\\n")
-            c == '\t' -> out.append("\\t")
-            c < ' ' -> out.append("\\u").append("%04x".format(Locale.ROOT, c.code))
-            else -> out.append(c)
-        }
-        return out.append('"').toString()
+/** A JSON string literal: quotes, backslash and control characters escaped, everything else (non-ASCII too) as itself. */
+internal fun jsonQuote(text: String): String {
+    val out = StringBuilder(text.length + 2).append('"')
+    for (c in text) when {
+        c == '"' -> out.append("\\\"")
+        c == '\\' -> out.append("\\\\")
+        c == '\n' -> out.append("\\n")
+        c == '\t' -> out.append("\\t")
+        c < ' ' -> out.append("\\u").append("%04x".format(Locale.ROOT, c.code))
+        else -> out.append(c)
     }
+    return out.append('"').toString()
 }

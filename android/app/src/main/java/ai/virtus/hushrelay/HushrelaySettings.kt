@@ -54,6 +54,7 @@ import ai.virtus.hushrelay.typing.AdaptiveTouchModel
 import ai.virtus.hushrelay.typing.AdaptiveTouchStore
 import ai.virtus.hushrelay.typing.TypingPreferences
 import ai.virtus.hushrelay.updates.Updates
+import ai.virtus.hushrelay.meeting.MeetingsActivity
 import ai.virtus.hushrelay.words.ImportedWordsRows
 import ai.virtus.hushrelay.words.WordReplacementsPage
 import ai.virtus.hushrelay.words.WordsFilePage
@@ -376,7 +377,9 @@ internal fun HushrelaySettings(setup: Setup, speech: SpeechPreferences, typing: 
                             }
                         }
                         Card {
-                            Entry(stringResource(R.string.home_keyboard_settings), value = "↗", action = systemSettings)
+                            Entry(stringResource(R.string.meetings_title), stringResource(R.string.meetings_entry_detail),
+                                action = { context.startActivity(Intent(context, MeetingsActivity::class.java)) })
+                            Rule(); Entry(stringResource(R.string.home_keyboard_settings), value = "↗", action = systemSettings)
                             Rule(); Entry(stringResource(R.string.home_run_setup), action = { setupPage(1) })
                             if (Feedback.available) { Rule(); Entry(stringResource(R.string.feedback_send_feedback), action = ::sendFeedback) }
                         }

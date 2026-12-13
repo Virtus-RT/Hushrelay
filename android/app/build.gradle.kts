@@ -252,5 +252,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // The keyboard's emoji panel (Apache 2.0): categories, recents and skin tones, all kept on the device.
     implementation("androidx.emoji2:emoji2-emojipicker:1.7.0")
+    // Gemini Nano through AICore, for the meeting summary (Meetings › on-device summary, foreground only): the model is the
+    // system's, shared by the apps on the phone, and no text leaves the device.
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.mlkit:genai-common:1.0.0")
     testImplementation("junit:junit:4.13.2")
 }
