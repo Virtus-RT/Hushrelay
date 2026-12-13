@@ -20,19 +20,19 @@ nonisolated struct HushrelayMeetingSkip: Hashable, Sendable {
 }
 
 /// The instant Record was pressed: Unix milliseconds, and the offset from UTC in force then.
-nonisolated struct HushrelayMeetingStart: Equatable, Sendable {
+nonisolated struct HushrelayMeetingStart: Equatable, Sendable, Codable {
     var utcMs: Int
     var offsetSeconds: Int
     var timeZone: String?
 }
 
-nonisolated struct HushrelayMeetingMadeBy: Equatable, Sendable {
+nonisolated struct HushrelayMeetingMadeBy: Equatable, Sendable, Codable {
     var app: String?
     var version: String?
 }
 
-nonisolated struct HushrelayMeetingDevice: Equatable, Sendable {
-    nonisolated enum Kind: String, Sendable, CaseIterable {
+nonisolated struct HushrelayMeetingDevice: Equatable, Sendable, Codable {
+    nonisolated enum Kind: String, Sendable, CaseIterable, Codable {
         case mac, windows, linux, iphone, ipad, android
     }
 
@@ -41,20 +41,20 @@ nonisolated struct HushrelayMeetingDevice: Equatable, Sendable {
     var os: String?
 }
 
-nonisolated enum HushrelayMeetingCleanup: String, Sendable {
+nonisolated enum HushrelayMeetingCleanup: String, Sendable, Codable {
     case rules, none, unknown
 }
 
-nonisolated struct HushrelayMeetingSpeaker: Equatable, Sendable {
+nonisolated struct HushrelayMeetingSpeaker: Equatable, Sendable, Codable {
     var id: String
     var name: String
 }
 
-nonisolated enum HushrelayMeetingSource: String, Sendable, CaseIterable {
+nonisolated enum HushrelayMeetingSource: String, Sendable, Codable, CaseIterable {
     case microphone, system, room
 }
 
-nonisolated struct HushrelayMeetingSegment: Equatable, Sendable {
+nonisolated struct HushrelayMeetingSegment: Equatable, Sendable, Codable {
     var startMs: Int
     var endMs: Int
     var source: HushrelayMeetingSource
@@ -65,21 +65,21 @@ nonisolated struct HushrelayMeetingSegment: Equatable, Sendable {
     var speaker: String?
 }
 
-nonisolated enum HushrelayMeetingEngine: String, Sendable, CaseIterable {
+nonisolated enum HushrelayMeetingEngine: String, Sendable, Codable, CaseIterable {
     case appleFoundationModels, geminiNano, opencode, none, unknown
 }
 
-nonisolated struct HushrelayMeetingSummarizer: Equatable, Sendable {
+nonisolated struct HushrelayMeetingSummarizer: Equatable, Sendable, Codable {
     var engine: HushrelayMeetingEngine
     var model: String?
 }
 
-nonisolated struct HushrelayMeetingNextStep: Equatable, Sendable {
+nonisolated struct HushrelayMeetingNextStep: Equatable, Sendable, Codable {
     var text: String
     var owner: String?
 }
 
-nonisolated struct HushrelayMeetingSummary: Equatable, Sendable {
+nonisolated struct HushrelayMeetingSummary: Equatable, Sendable, Codable {
     var text = ""
     var decisions: [String] = []
     var nextSteps: [HushrelayMeetingNextStep] = []
@@ -87,14 +87,14 @@ nonisolated struct HushrelayMeetingSummary: Equatable, Sendable {
     var excerpted: Bool?
 }
 
-nonisolated struct HushrelayMeetingChapter: Equatable, Sendable {
+nonisolated struct HushrelayMeetingChapter: Equatable, Sendable, Codable {
     var title: String
     var summary = ""
     var startMs: Int
 }
 
 /// One meeting as the file carries it: what a reader returns and a writer takes.
-nonisolated struct HushrelayMeeting: Equatable, Sendable {
+nonisolated struct HushrelayMeeting: Equatable, Sendable, Codable {
     var id: String
     var title: String?
     var start: HushrelayMeetingStart

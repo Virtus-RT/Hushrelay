@@ -2,14 +2,14 @@
 
 Part of [Hushrelay for iPhone](../README.md).
 
-Home's single screen and the four Settings pages, the Labs list,
+Home's single screen and the five Settings pages, the Labs list,
 and every `--snap-state` scene the app and the keyboard render.
 
 ## Settings (`ContentView`, `HushrelayMobile/Settings/`)
 
 Home fits one screen: the
 Hushrelay header (with "Ready" or "Finish setup ›" on the right, swapping with the recording and warm-mic pills),
-Dictate, and four rows that each open a short page, then **iOS Settings ↗**
+Dictate, and five rows that each open a short page, then **iOS Settings ↗**
 (Hushrelay's page in iOS Settings), **Run setup again** and **What's new** (see
 [What's new](#whats-new-hexmobilewhatsnew)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
@@ -30,7 +30,7 @@ card opens Settings › Dictation at Speech model in keyboard; the page opened f
 list starts at the top.
 
 In a wide window (a regular width: the iPhone Duo unfolded, an iPad) Home is two columns
-from the top: the header, Dictate, its transcript and model cards on the left; the four pages
+from the top: the header, Dictate, its transcript and model cards on the left; the five pages
 and every link below them on the right. The Settings pages keep one column, 680 pt wide,
 each page's title lined up with its cards' leading edge. An iPhone (compact width) keeps its
 500 pt column everywhere. The pages, one file each in `HushrelayMobile/Settings/`
@@ -71,6 +71,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
+- **Meetings** (on by default; recording starts only on an explicit **Record** press): Record and Stop with the
+  time it has run, the list of meetings on this iPhone, and a meeting's summary, decisions and next steps,
+  chapters, cleaned or as-heard transcript, and **Export meeting file**. See [`meetings.md`](meetings.md).
 - **Labs**, in four groups: **Dictation**: While dictating, Show what goes in, Live words from the speech model,
   Voice isolation, Clean up with Apple Intelligence and the 14-language speech model (its download status below
   the switch while it's on or installed); **Output**: Signature (below the switch while it's on, its one line, at
@@ -88,7 +91,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard
 added, Full Access not confirmed yet), `setup-sheet`, `setup-sheet-microphone`
 (before iOS has asked for the microphone), and
-`settings-<dictation|keyboard|privacy|experiments>[-on][-end]`, and
+`settings-<dictation|keyboard|privacy|meetings|experiments>[-on][-end]`, and
 `model-card-<waiting|downloading|ready>` (Home's speech model card, with English
 dictation and no keyboard limit, so nothing downloads),
 `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›

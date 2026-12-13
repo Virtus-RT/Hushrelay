@@ -80,6 +80,17 @@ targets:
                 - hushrelaywords
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
+          # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
+          # through the share sheet. Opening one is not built yet, so there is no document type.
+          - UTTypeIdentifier: ai.virtus.hushrelay.meeting
+            UTTypeDescription: Hushrelay meeting file
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hushrelaymeeting
+              public.mime-type:
+                - application/vnd.anomaly.hushrelay-meeting+json
         NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         NSSupportsLiveActivities: true
@@ -276,6 +287,17 @@ targets:
                 - hushrelaywords
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
+          # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
+          # through the share sheet. Opening one is not built yet, so there is no document type.
+          - UTTypeIdentifier: ai.virtus.hushrelay.meeting
+            UTTypeDescription: Hushrelay meeting file
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hushrelaymeeting
+              public.mime-type:
+                - application/vnd.anomaly.hushrelay-meeting+json
         NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         NSSupportsLiveActivities: true
