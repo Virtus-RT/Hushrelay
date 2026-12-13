@@ -117,12 +117,27 @@ nonisolated enum MeetingVoices {
     }
 
     /// The meeting as a file carries it: a line keeps its speaker only when that speaker has a confirmed
-    /// name, so an anonymous voice never reaches the file (version 1 has no place for one).
+    /// name, and a next-step owner keeps only a confirmed name (never a reserved or anonymous label like
+    /// "You" or "Speaker 2"), so an anonymous voice never reaches the file (version 1 has no place for one).
     static func exportable(_ meeting: HushrelayMeeting) -> HushrelayMeeting {
         var meeting = meeting
         let named = Set(meeting.speakers.map(\.id))
         for index in meeting.segments.indices where meeting.segments[index].speaker.map({ !named.contains($0) }) ?? false {
             meeting.segments[index].speaker = nil
+        }
+        if var summary = meeting.summary {
+            let confirmedNames = meeting.speakers.map(\.name)
+            for index in summary.nextSteps.indices {
+                guard let owner = summary.nextSteps[index].owner else { continue }
+                if let exact = confirmedNames.first(where: { $0 == owner }) {
+                    summary.nextSteps[index].owner = exact
+                } else if let prefix = confirmedNames.first(where: { owner.hasPrefix("\($0) (") }) {
+                    summary.nextSteps[index].owner = prefix
+                } else if HushrelayMeetingSpeakerName.parse(owner) == nil {
+                    summary.nextSteps[index].owner = nil
+                }
+            }
+            meeting.summary = summary
         }
         return meeting
     }
