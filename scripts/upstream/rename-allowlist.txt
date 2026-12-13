@@ -1,0 +1,44 @@
+# Residual hex/jex strings that stay on purpose. Format, one per line:
+#   <glob>                 allow the whole path
+#   <glob><TAB><regex>     allow lines in matching paths where the regex matches
+# `rename.py --check` prints everything else. Keep each entry narrow and say why.
+
+# Installers and tests that clean up what earlier Hex-named installs left behind.
+.github/release/install-linux.sh
+scripts/test-install-linux-release.sh
+scripts/install-app.sh	(?i)hex
+docs/releasing.md	(?i)hex
+docs/downloads.md	(?i)hex
+docs/plans/release-service.md	(?i)release/hex/
+docs/linux.md	hex
+docs/perf.md	anomaly-hex-identity
+
+# Hex's own published names: SDK package, npm scope, Homebrew cask, release channel, models.
+docs/README.md	@kitlangton/hex
+docs/specs/local-transcription-service.md	hex
+docs/streams.md	hex_
+site/public/llms.txt	@kitlangton/hex
+site/intent.test.ts	hex
+site/seo.test.ts	hex
+site/worker.ts	hex-voice-dictation-keyboard
+.github/workflows/release-typescript.yml	@kitlangton/hex
+.github/workflows/release.yml	hex
+.github/workflows/release-ios.yml	Hex Internal
+.github/workflows/deploy.yml	hex-<mode>
+Cargo.toml	branch hex/
+src/microphone_activity.rs	(?i)com\.kitlangton\.hex2
+
+# Android keystore variable names and README paths for the upload key.
+android/app/build.gradle.kts	HEX_ANDROID
+android/README.md	(?i)hex
+
+# Fixtures and prose where "hex" is a word, a test input, or a magic number.
+android/app/src/main/java/ai/virtus/hushrelay/typing/TypingWord.kt	shorthand
+android/app/src/test/java/ai/virtus/hushrelay/words/HushrelayWordsCasesTest.kt	hex-words-crosscheck
+ios/HushrelayMobileTests/AutocorrectEngineTests.swift	"hex"
+macos/HushrelayMicrophoneDriver/HushrelayMicrophoneDriver.c	HEXM
+tools/typing-lm/eval-suites/false-correction-traps-en.jsonl	hex
+site/src/shout/cards.js	hex-ci
+
+# Third-party lock files name npm packages that contain "hex".
+site/bun.lock

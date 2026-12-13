@@ -1,0 +1,303 @@
+# Hushrelay's delta from vendor/hex (renamed) to dev
+# upstream vendor commit 8031e33a278940a6b9f0d643f7dca78c184084f8
+# upstream source commit 7736c0df33b93770abafb91aa322b92cd5975477
+# ours     e4d9327084cab7da1d7d90e5e88e0a5e674da810
+identical files: 2757
+formatting-only differences (rustfmt rewrapping, reordered `use` lines): 106
+binary files that differ: 6
+files with real differences: 170 (1500 tokens)
+only in upstream: 0
+only in ours: 1
+
+## Only in upstream (we deleted or never took them)
+
+## Only in ours (Hushrelay-owned files and later Hex work we carry)
+infra/aws/hushrelay-release.yml
+
+## Binary files that differ
+tests/golden/capture-capsule-permission-dark.png
+tests/golden/capture-capsule-permission-light.png
+tests/golden/capture-capsule-permission-restart-dark.png
+tests/golden/capture-capsule-permission-restart-light.png
+tests/golden/capture-capsule-sent-dark.png
+tests/golden/capture-capsule-sent-light.png
+
+## Real differences, by tokens changed
+   490 .github/release/install-linux.sh
+   292 docs/releasing.md
+   206 scripts/test-install-linux-release.sh
+    92 .github/workflows/release.yml
+    20 src/rune_ui/onboarding_kit/first_run.rs
+    19 .github/workflows/deploy.yml
+    18 scripts/install-app.sh
+    17 scripts/check
+    16 Cargo.lock
+    16 src/app_settings/persistence.rs
+    16 src/transcription/local_transcriber.rs
+    15 src/control/cli/transcribe.rs
+    11 scripts/sounds/synth.py
+     7 ios/scripts/build-typing-model.py
+     6 android/README.md
+     6 android/app/src/test/java/ai/virtus/hushrelay/speech/SignatureTest.kt
+     6 src/control/host.rs
+     6 src/local_api/discovery.rs
+     5 crates/router/src/routing/served.rs
+     5 src/windows/login_item.rs
+     4 .github/release/release-service.sh
+     4 .github/workflows/check-macos.yml
+     4 .github/workflows/compile.yml
+     4 .github/workflows/test-builds.yml
+     4 docs/specs/local-transcription-service.md
+     4 server.json
+     4 site/bun.lock
+     4 src/labs/card.rs
+     4 src/linux/airpods/mod.rs
+     4 src/linux/login_item.rs
+     4 src/linux/service.rs
+     3 .github/workflows/release-ios.yml
+     3 docs/downloads.md
+     3 src/control/cli/launch.rs
+     3 src/control/cli/prepare.rs
+     3 src/dictation/cleanup/model.rs
+     3 src/rune_ui/capture_capsule/flow.rs
+     3 src/rune_ui/fun.rs
+     3 src/rune_ui/settings.rs
+     3 src/rune_ui/sidebar.rs
+     2 .github/release/push-aur.sh
+     2 android/app/build.gradle.kts
+     2 android/app/proguard-rules.pro
+     2 android/app/src/test/java/ai/virtus/hushrelay/keyboard/StripTextTest.kt
+     2 android/scripts/preview-release.sh
+     2 crates/router/src/routing/jev.rs
+     2 docs/specs/hushrelay-words.md
+     2 ios/docs/typing-logs.md
+     2 scripts/prepare-service-app.sh
+     2 scripts/release-aur.sh
+     2 scripts/test-app-identity.sh
+     2 site/src/iphone.ts
+     2 site/src/shout/cards.js
+     2 src/apple_speech.rs
+     2 src/audio/open.rs
+     2 src/audio/open/tests.rs
+     2 src/capture_host.rs
+     2 src/control/transcript_cli_tests.rs
+     2 src/desktop/onboarding.rs
+     2 src/linux/app.rs
+     2 src/linux/portal.rs
+     2 src/macos_rune/control.rs
+     2 src/rune_ui/lists.rs
+     2 src/rune_ui/onboarding_kit/game/certificate.rs
+     2 src/rune_ui/onboarding_kit/typing.rs
+     2 src/rune_ui/tests/panes.rs
+     2 src/screenshots/toolbar.rs
+     2 src/suppression/dictation_key.rs
+     2 src/updater/legacy.rs
+     2 src/windows/app.rs
+     1 .github/release/cloudflare-token.sh
+     1 .github/release/push-homebrew.sh
+     1 .github/workflows/aur-check.yml
+     1 .github/workflows/release-typescript.yml
+     1 Cargo.toml
+     1 android/app/src/main/assets/licenses/transcribe.cpp.txt
+     1 android/app/src/main/cpp/CMakeLists.txt
+     1 android/app/src/main/cpp/hushrelayspeech.cpp
+     1 android/app/src/main/java/ai/virtus/hushrelay/diagnostics/Diagnostics.kt
+     1 android/app/src/main/java/ai/virtus/hushrelay/speech/Parakeet.kt
+     1 android/app/src/main/java/ai/virtus/hushrelay/speech/Whisper.kt
+     1 android/app/src/main/java/ai/virtus/hushrelay/typing/TypingWord.kt
+     1 android/app/src/test/java/ai/virtus/hushrelay/keyboard/ClipboardHistoryTest.kt
+     1 android/app/src/test/java/ai/virtus/hushrelay/words/HushrelayWordsCasesTest.kt
+     1 android/play/README.md
+     1 crates/hushrelay-typing/src/decoder/std_support.rs
+     1 crates/hushrelay-typing/src/ffi.rs
+     1 crates/router/src/config.rs
+     1 docs/README.md
+     1 docs/linux.md
+     1 docs/perf.md
+     1 docs/plans/release-service.md
+     1 docs/streams.md
+     1 ios/HushrelayMobile/CleanupV3/CleanupV3ModelStore.swift
+     1 ios/HushrelayMobileTests/AutocorrectEngineTests.swift
+     1 ios/HushrelayMobileTests/CleanupV3Tests.swift
+     1 ios/HushrelayMobileTests/KeyboardThemeTests.swift
+     1 ios/HushrelayMobileTests/TranscriptCleanupTests.swift
+     1 ios/HushrelayShared/FullKeyboard/TypingDecoder.swift
+     1 ios/HushrelayShared/TypingLog/TypingLogger.swift
+     1 ios/docs/keyboard-research.md
+     1 ios/docs/keyboard.md
+     1 macos/HushrelayMicrophoneDriver/HushrelayMicrophoneDriver.c
+     1 packaging/aur/PKGBUILD
+     1 packaging/legacy-downloads/wrangler.jsonc
+     1 packaging/linux/nfpm.yaml
+     1 perf/overlays.md
+     1 perf/screenshot-png/README.md
+     1 scripts/build-service-app.sh
+     1 scripts/file-size-exceptions.txt
+     1 scripts/release-homebrew.sh
+     1 site/intent.test.ts
+     1 site/public/llms.txt
+     1 site/seo.test.ts
+     1 site/worker.ts
+     1 src/agent_install.rs
+     1 src/app_settings/microphone_key.rs
+     1 src/apple_intelligence.rs
+     1 src/audio/call_input.rs
+     1 src/audio/hushrelay_microphone.rs
+     1 src/control/cli.rs
+     1 src/desktop/i18n/agents.rs
+     1 src/desktop/i18n/hungarian.rs
+     1 src/desktop/opencode_catalog.rs
+     1 src/dictation/cleanup/tagger.rs
+     1 src/keyboard.rs
+     1 src/linux.rs
+     1 src/linux/tray.rs
+     1 src/local_api.rs
+     1 src/macos_rune/tests.rs
+     1 src/meeting.rs
+     1 src/meeting/import.rs
+     1 src/meeting/speakers/tests.rs
+     1 src/meeting/tests.rs
+     1 src/microphone_activity.rs
+     1 src/paste/macos.rs
+     1 src/paste/recent.rs
+     1 src/personal_commands.rs
+     1 src/recognition/capture_actions.rs
+     1 src/rune_hud/tests.rs
+     1 src/rune_ui/capture_capsule/feed.rs
+     1 src/rune_ui/capture_capsule/flow/words.rs
+     1 src/rune_ui/capture_capsule/picker/unified.rs
+     1 src/rune_ui/drop_transcribe.rs
+     1 src/rune_ui/history/unified/proof.rs
+     1 src/rune_ui/labs/store.rs
+     1 src/rune_ui/meeting_capsules/call_ended.rs
+     1 src/rune_ui/meeting_capsules/panel.rs
+     1 src/rune_ui/onboarding_kit/permissions.rs
+     1 src/rune_ui/onboarding_kit/pill.rs
+     1 src/rune_ui/onboarding_kit/scene_script.rs
+     1 src/rune_ui/onboarding_kit/stories/motion_gate.rs
+     1 src/rune_ui/onboarding_kit/versus.rs
+     1 src/rune_ui/onboarding_kit/versus/stage_fx.rs
+     1 src/rune_ui/picker.rs
+     1 src/rune_ui/platform_settings.rs
+     1 src/rune_ui/scenes.rs
+     1 src/rune_ui/scrawl.rs
+     1 src/rune_ui/screenshot_thumbnail/editor/clip.rs
+     1 src/screenshots/take.rs
+     1 src/suppression/secure_input.rs
+     1 src/suppression/tests.rs
+     1 src/transcription/app_model_switching.rs
+     1 src/transcription/cpu_floor.rs
+     1 src/transcription/engine.rs
+     1 src/transcription/keyboard_model_switching.rs
+     1 src/updater/transport.rs
+     1 src/windows/input/activity.rs
+     1 src/windows/input/chord.rs
+     1 tools/typing-lm/eval-suites/false-correction-traps-en.jsonl
+
+## Formatting-only differences
+crates/capture/src/agent_context.rs
+crates/capture/src/audio.rs
+crates/capture/src/capture/linux.rs
+crates/capture/src/handoff.rs
+crates/capture/src/helper.rs
+crates/capture/src/pipeline.rs
+crates/capture/src/slim_zip.rs
+crates/capture/src/speech_model.rs
+crates/console/src/main.rs
+crates/hushrelay-typing/src/decoder/policy.rs
+crates/router/src/opencode/remote.rs
+crates/router/src/routing/look.rs
+crates/router/src/routing/look/terminal.rs
+crates/router/src/routing/policy.rs
+crates/router/src/routing/undo.rs
+src/accessibility/probe/cli/tests.rs
+src/app_paths.rs
+src/app_settings.rs
+src/app_settings/capture.rs
+src/audio/fixture.rs
+src/audio/input_format.rs
+src/calendar.rs
+src/capture_host/outcomes.rs
+src/capture_host/replay.rs
+src/capture_host/wav_file.rs
+src/capture_host/words/rolling.rs
+src/capture_host/words/rolling/tests.rs
+src/control/cli/embedded.rs
+src/control/cli/local_models.rs
+src/control/settings/access.rs
+src/control/settings/hotkeys.rs
+src/desktop/opencode_service/wsl.rs
+src/dictation/corpus_tests.rs
+src/dictation/correction_watch.rs
+src/dictation/diagnostics.rs
+src/dictation/modes/output.rs
+src/dictation/text_replacements.rs
+src/dictation/vocabulary.rs
+src/durable.rs
+src/history/annotations.rs
+src/history/playback.rs
+src/history/timeline.rs
+src/history/worker_tests.rs
+src/linux/dictation/shortcuts.rs
+src/linux/gnome_shortcuts.rs
+src/linux/gsettings.rs
+src/linux/icons.rs
+src/linux/input.rs
+src/linux/input/activity.rs
+src/linux/input/x11.rs
+src/linux/paste.rs
+src/linux/remote_desktop.rs
+src/local_api/developer.rs
+src/macos_rune/status_item.rs
+src/main.rs
+src/meeting/audio_writer.rs
+src/meeting/linux.rs
+src/meeting/mcp.rs
+src/meeting/notes.rs
+src/meeting/query_tests.rs
+src/meeting/recovery.rs
+src/meeting/seen_calls.rs
+src/meeting/speakers/naming/scale_tests.rs
+src/meeting/speakers/naming/tests.rs
+src/meeting/speakers/reader/tests.rs
+src/meeting/speakers/voiceprints/tests.rs
+src/meeting/speakers/watch/tests.rs
+src/meeting/sweep.rs
+src/meeting/transcript/rolling.rs
+src/meeting/watcher.rs
+src/meeting/windows/process_loopback.rs
+src/microphone_activity/linux.rs
+src/net/proxy.rs
+src/parakeet.rs
+src/paste/return_to_app.rs
+src/personal_commands/script.rs
+src/rune_hud/painter.rs
+src/rune_ui/capture_capsule/picker.rs
+src/rune_ui/deep_link.rs
+src/rune_ui/found.rs
+src/rune_ui/icons.rs
+src/rune_ui/meeting_capsules.rs
+src/rune_ui/onboarding_kit.rs
+src/rune_ui/onboarding_kit/sfx.rs
+src/rune_ui/onboarding_kit/stories.rs
+src/rune_ui/practice.rs
+src/rune_ui/snap_isolation.rs
+src/rune_ui/tests.rs
+src/rune_ui/tests/onboarding_check.rs
+src/rune_ui/windows_host.rs
+src/screenshots/history.rs
+src/screenshots/recording.rs
+src/screenshots/save.rs
+src/transcription/benchmark.rs
+src/transcription/custom_models.rs
+src/transcription/engine/pause_casing.rs
+src/transcription/file_transcript.rs
+src/updater.rs
+src/updater/linux.rs
+src/updater/macos.rs
+src/updater/notes.rs
+src/updater/protocol.rs
+src/updater/staging.rs
+src/updater/windows.rs
+src/voice_remote/tests.rs
+tests/meetings_mcp.rs

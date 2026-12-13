@@ -1,0 +1,17 @@
+# Paths dropped from joelhooks/jex when it is imported into vendor/jex (fnmatch globs on the
+# upstream path, before renaming). A path that Hex also has takes Hex's version instead, so the
+# tree stays a Hex tree plus Jex's keyboard work. Hushrelay does not ship Jex's relay or brand.
+
+# Astra relay and the provider picker that talks to it.
+ios/relay/*
+ios/HEXShared/Astra*.swift
+ios/HEXMobile/Settings/AstraDiagnosticsView.swift
+ios/HEXMobile/Settings/DictationProviderPicker.swift
+ios/HEXMobileTests/Astra*Tests.swift
+ios/scripts/check-astra-audio.swift
+
+# Jex brand: its README and principles, its fork-maintenance skills, its name check.
+README.md
+PRINCIPLES.md
+skills/jex-*
+ios/scripts/check-jex-name.py
