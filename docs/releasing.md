@@ -58,21 +58,31 @@ Release (push to dev: dev channel; workflow_dispatch on dev: channel check | dev
                             dev-notes.json on the dev-notes branch (publish-dev-notes.sh)
 ```
 
-Without a platform's signing values, dev and check runs go on without that
-platform (the summary says so); stable fails. To deploy the site after a
-stable release, run **Deploy** (`deploy.yml`) from `production`.
+Without the macOS signing values, dev and check runs go on without macOS (the
+summary says so); stable fails. Windows is the exception: it is unsigned by
+policy (below), and every channel, stable included, goes on without Windows
+targets. To deploy the site after a stable release, run **Deploy**
+(`deploy.yml`) from `production`.
 
 ### Signing values (`release` environment)
 
-- macOS: secret `shared/APPLE_SIGNING_CERTIFICATE` (base64 `.p12`, no password,
-  with the Developer ID Application identity for team `YG8TW2523B`), secret
-  `shared/APPLE_NOTARY_KEY` (the App Store Connect API `.p8`), and variables
-  `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID`. `macos-credentials.sh`
-  imports them into a throwaway keychain and prints nothing secret.
-- Windows: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`,
-  `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT_NAME`,
-  `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE`, with a federated credential for
-  `repo:Virtus-RT/Hushrelay:environment:release` (docs/windows-signing.md).
+- macOS: AWS Secrets Manager secrets `hushrelay/release/apple-signing-certificate`
+  (base64 `.p12`, no password, with the Developer ID Application identity for
+  team `YG8TW2523B`) and `hushrelay/release/apple-notary-key` (the App Store
+  Connect API `.p8`), read through `role/github/hushrelay-release` (see
+  [Secrets](#secrets)), and environment variables `APPLE_NOTARY_KEY_ID` and
+  `APPLE_NOTARY_ISSUER_ID`. `macos-credentials.sh` imports them into a
+  throwaway keychain and prints nothing secret.
+- Windows: **unsigned by policy.** The archived Azure Artifact Signing path
+  (`sign-windows`, `sign-windows-engine`, `sign-windows-installers`) stays in
+  `release.yml` but is unconfigured: the `release` environment sets none of
+  the `AZURE_*` variables (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+  `AZURE_SUBSCRIPTION_ID`, `AZURE_TRUSTED_SIGNING_ENDPOINT`,
+  `AZURE_TRUSTED_SIGNING_ACCOUNT_NAME`,
+  `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE`), so each run skips Windows
+  signing, publishes no Windows targets, and says "No Windows targets" in its
+  summary. Turning it on needs an Azure account and the setup in
+  [`windows-signing.md`](windows-signing.md).
 
 ### Release tags
 
@@ -82,7 +92,12 @@ that job only, no environment).
 
 ### Who can change the boundary
 
-`.github/CODEOWNERS` names @slashdevcorpse for `/.github/`. GitHub has no push rulesets
+`.github/CODEOWNERS` names @slashdevcorpse for the whole boundary in `AGENTS.md`:
+`/.github/`, `/src/updater*`, `/app/update-requirement.txt`, `*.entitlements`, the
+release and signing scripts (`/scripts/release*`, `publish*`, `sign*`, `notarize*`,
+`macos-signing*`, `validate-app*`, `check-ca-roots*`), and
+`/infra/aws/hushrelay-release.yml`. `.github/agent-policy/check.ts` (`OWNER_PATHS`)
+fails agent pull requests that touch the same paths. GitHub has no push rulesets
 (file-path restrictions) for public repositories, so the lock is the branch
 ruleset "release boundary (.github needs @slashdevcorpse)" on `dev` and `production`:
 pull requests only, with code-owner review, and @slashdevcorpse as the one bypass actor.
@@ -105,7 +120,8 @@ reviewer; its deployment policy admits only the `dev` branch. The Release
 planner sends pushes to the dev channel; stable requires an explicit dispatch.
 The registry reserves beta for future use. No key or secret publishes:
 only the `publish`, `record-aur`, and `record-brew` jobs present an OIDC
-token, and the Windows signing jobs one for Azure.
+token, and the Windows signing jobs would present one for Azure (unconfigured:
+Windows is unsigned by policy).
 
 The site deploy does not use `release`: it runs in the environment of the
 site it deploys, so dev pushes never hold a token that can write the
@@ -177,8 +193,8 @@ secrets; the `homebrew` job pushes that verified file with the tap deploy key
   2026-10-27, carried the new client to installs whose older client took only
   higher versions; every build since is `0.0.0-dev-<run>`. It publishes only signed builds, because the
   updater checks signatures: until `release` has the Apple secrets it has
-  no macOS targets, and until Azure Artifact Signing works there it has no
-  Windows targets (the run summary says so); Linux needs no signing. It
+  no macOS targets, and while Windows stays unsigned by policy (no `AZURE_*`
+  variables) it has no Windows targets (the run summary says so); Linux needs no signing. It
   publishes only the release: no GitHub release, AUR, Homebrew, Nix record,
   or site deploy. Publishing a dev build is not a release: it leaves
   `production` and the stable channel alone. Installs on
@@ -392,8 +408,9 @@ app (new updater, and on macOS a new bundle ID), so:
   (`scripts/validate-app.sh` enforces it).
 - **Windows signer:** the updater accepts only a Valid Authenticode signature
   whose signer is `AUTHENTICODE_SIGNER` in `src/updater/windows.rs` (OpenCode's
-  Artifact Signing subject). Check the first Azure-signed Hushrelay build's subject
-  against it before a stable release; unsigned builds never update.
+  Artifact Signing subject). Windows is unsigned by policy today, so no
+  Windows build publishes or updates; if Azure signing is ever configured,
+  check the first Azure-signed build's subject against it before a stable release.
 - **Linux and Windows:** the feeds stay at 2.3.1; the site and README tell
   users to reinstall. `HUSHRELAY_RELEASE_SIGNING_KEY` (the ed25519 key 2.3.1's
   feeds were signed with) now signs every Linux executable Release publishes
@@ -442,11 +459,40 @@ the release service compile `https://dl.hushrelay.dev/release`.
 
 ## Secrets
 
-Release secrets live in AWS Secrets Manager (account `anomaly-secrets`), managed from
-[anomalyco/secrets](https://github.com/anomalyco/secrets). Jobs in the `release` environment
-(limited to the `dev` branch, with no required reviewer) assume `role/github/hushrelay-release` with
-GitHub OIDC and fetch only what they use. That role can read `hushrelay/release/*` and the shared Apple, AUR and Homebrew
-secrets. Set a value with `bun set hushrelay release <NAME>` in that repo.
+Release secrets live in AWS Secrets Manager in account `640423781781`, `us-east-1`. The
+CloudFormation stack `hushrelay-release` (`infra/aws/hushrelay-release.yml`) owns them, their
+customer managed KMS key (`alias/hushrelay-release`, rotation on, `Retain`), and the OIDC role
+`arn:aws:iam::640423781781:role/github/hushrelay-release`. Jobs in the `release` environment
+(limited to the `dev` branch, with no required reviewer) assume that role with GitHub OIDC and
+fetch only what they use. Its trust policy admits only `repo:Virtus-RT/Hushrelay:environment:release`
+on `refs/heads/dev` (repository id `1488941241`, audience `sts.amazonaws.com`); its one inline
+policy allows `secretsmanager:GetSecretValue` on the six secrets below and `kms:Decrypt` on the key
+through Secrets Manager only. Each secret's resource policy denies every other principal. The
+owner puts each value from a file (see [Release secrets (AWS)](#release-secrets-aws)).
+
+| Secret (`hushrelay/release/…`) | Use |
+| --- | --- |
+| `apple-signing-certificate` | Developer ID Application certificate, base64 `.p12`, no password (team `YG8TW2523B`); `sign-macos` |
+| `apple-notary-key` | App Store Connect API key `.p8` for notarytool and TestFlight uploads; `sign-macos` (with vars `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`) |
+| `apple-distribution-certificate` | Apple Distribution certificate, base64 `.p12`, for iOS and App Store builds |
+| `google-play-service-account` | Google Play Developer API service account JSON for AAB uploads |
+| `google-play-upload-keystore` | Android Play App Signing upload keystore (base64 JKS and key properties JSON) |
+| `cloudflare-deploy-token` | scoped Cloudflare API token for the `hushrelay.dev` site, release service and R2 deploys |
+
+Other values the release reads:
+
+| Value | Use |
+| --- | --- |
+| (none) | publishing to the release service: the job's GitHub OIDC token |
+| vars `AZURE_*` | Authenticode (docs/windows-signing.md); none are set, so Windows is unsigned by policy |
+| `hex/release/RELEASE_SIGNING_KEY` | ed25519 PEM; signs each Linux executable (`<target>-sig`), public key `.github/release/linux-signing.pub` and `src/updater/linux.rs` |
+| `shared/AUR_SSH_KEY` | pushes `hex-bin`; one key for every Anomaly AUR package (`github-actions-hex-aur`) |
+| `shared/HOMEBREW_TAP_DEPLOY_KEY` | pushes `Casks/hex.rb`; one deploy key on `anomalyco/homebrew-tap` for every app (`anomaly-release`) |
+| `SPARKLE_ED_PRIVATE_KEY` | old 2.3.1 appcast key; unused, kept for old clients |
+
+The last four (`hex/release/*`, `shared/*`) are not in the `hushrelay-release` stack, and the
+deployed role's policy does not grant them: the Linux signing, AUR and Homebrew steps cannot read
+them until they move into `hushrelay/release/*` through the stack.
 
 Credentials are step-scoped. `configure-aws-credentials` runs with
 `output-env-credentials: false`, so the 15-minute AWS session is only a step output, passed
@@ -456,17 +502,6 @@ script that uses them. Nothing goes to `$GITHUB_ENV`, so no other step of the jo
 notarytool, Azure signing, the release service) holds the AWS session or a secret. The Azure
 signing action runs with `cache-dependencies: false`: the Actions cache is shared with build
 jobs that run repository code.
-
-| Secret | Use |
-| --- | --- |
-| (none) | publishing to the release service: the job's GitHub OIDC token |
-| `hushrelay/release/CLOUDFLARE_API_TOKEN` | legacy `hex-site-deploy` token; see Hosting for retirement |
-| `shared/AUR_SSH_KEY` | pushes `hex-bin`; one key for every Anomaly AUR package (`github-actions-hex-aur`) |
-| `shared/HOMEBREW_TAP_DEPLOY_KEY` | pushes `Casks/hex.rb`; one deploy key on `anomalyco/homebrew-tap` for every app (`anomaly-release`) |
-| vars `AZURE_*` | Authenticode (docs/windows-signing.md); not secrets, `azure/login` uses OIDC |
-| `shared/APPLE_SIGNING_CERTIFICATE`, `shared/APPLE_NOTARY_KEY`, vars `APPLE_NOTARY_*` | macOS signing and notarization (team `YG8TW2523B`) |
-| `hushrelay/release/RELEASE_SIGNING_KEY` | ed25519 PEM; signs each Linux executable (`<target>-sig`), public key `.github/release/linux-signing.pub` and `src/updater/linux.rs` |
-| `SPARKLE_ED_PRIVATE_KEY` | old 2.3.1 appcast key; unused, kept for old clients |
 
 `dev` and `production` hold no secrets. Their roles,
 `role/github/hushrelay-dev` and `role/github/hushrelay-production`, can read only their own
@@ -521,18 +556,22 @@ AppImage: the bare executable already runs without installing, and Hushrelay's
 systemd user unit and updater want a stable executable path that an AppImage
 does not have.
 
-## Apple signing secrets (AWS)
+## Release secrets (AWS)
 
-`infra/aws/hushrelay-release.yml` creates the KMS key, the secrets `hushrelay/release/apple-signing-certificate`
-(base64 `.p12`, no password) and `hushrelay/release/apple-notary-key` (`.p8`), and the OIDC role
-`role/github/hushrelay-release` that only the `release` environment on `dev` can assume. Deploy it with the owner's
-root `aws login` session, then put each value from a file (never on the command line or in chat):
+`infra/aws/hushrelay-release.yml` creates the KMS key, the six `hushrelay/release/*` secrets listed in
+[Secrets](#secrets), and the OIDC role `role/github/hushrelay-release` that only the `release`
+environment on `dev` can assume. The stack is deployed (`CREATE_COMPLETE`). To change it, deploy with
+the owner's root `aws login` session, then put each value from a file (never on the command line or in chat):
 
 ```sh
 aws cloudformation deploy --region us-east-1 --stack-name hushrelay-release --template-file infra/aws/hushrelay-release.yml \
   --capabilities CAPABILITY_NAMED_IAM --parameter-overrides GitSha=$(git rev-parse HEAD)
 aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/apple-signing-certificate --secret-string file://cert.b64
 aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/apple-notary-key --secret-string file://AuthKey.p8
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/apple-distribution-certificate --secret-string file://dist.b64
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/google-play-service-account --secret-string file://play-service-account.json
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/google-play-upload-keystore --secret-string file://upload-keystore.json
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/cloudflare-deploy-token --secret-string file://cloudflare-token.txt
 ```
 
 Then set the repository environment variables `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID` (not secret) on `release`.
