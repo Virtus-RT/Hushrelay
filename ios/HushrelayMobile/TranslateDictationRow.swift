@@ -54,7 +54,7 @@ struct TranslateDictationRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(isOn: Binding(get: { enabled }, set: turn)) {
+            Toggle(isOn: Binding(get: { enabled }, set: { turn($0) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Translate what I say")
                         .font(.body)

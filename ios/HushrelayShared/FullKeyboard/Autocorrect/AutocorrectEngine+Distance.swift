@@ -121,6 +121,12 @@ extension AutocorrectEngine {
                 return 0.15 + 0.05 * Double(missed.count - 1)
             }
         }
+        // German: ä, ö and ü typed as ae, oe and ue ("koennen" -> "können"), as cheap as a
+        // missing accent, a little more for each further one, so a guess one letter off
+        // ("kennen") never outranks it.
+        if language == .german, let spelled = Self.umlautsAsDigraphs(target), spelled == source {
+            return 0.15 + 0.05 * Double(target.filter { "äöü".contains($0) }.count - 1)
+        }
         let ds = s.count - t.count
         guard abs(ds) <= 1 else { return nil }
 
@@ -208,5 +214,22 @@ extension AutocorrectEngine {
         let dx = pa.1 - pb.1
         let dy = pa.0 - pb.0
         return (dx * dx + dy * dy).squareRoot() <= 1.6
+    }
+}
+
+// MARK: - Hushrelay: the neural language model's context
+
+@MainActor
+extension AutocorrectEngine {
+    /// The sentence before the word being typed, for the decoder's neural scoring, when it
+    /// ends in `previous` (the word right before, which the decoder pairs with): English only,
+    /// and nil after a comma or other mark, where `previous` is nil but the sentence isn't new.
+    func neuralContext(before: String, previous: String?, model: TypingDecoderModel) -> TypingDecoder.NeuralContext? {
+        guard let contextLM, model.language == "en" else { return nil }
+        // At a sentence's start the neural model knows no more than the word list's counts, and
+        // its taste for rare words there turned names into words ("Ziri" into "ziti").
+        let words = ContextLanguageModel.sentenceWords(before, dropsLast: true)
+        guard !words.isEmpty, words.last?.lowercased() == previous else { return nil }
+        return TypingDecoder.NeuralContext(model: contextLM, words: words, previousIndex: previous.flatMap { model.index(of: $0) })
     }
 }

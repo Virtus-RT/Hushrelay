@@ -86,7 +86,7 @@ final class KeyboardViewController: UIInputViewController {
     private lazy var barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticStrength))
     private var barCoreHaptics: CoreHapticsKeyTickDriver?
     /// Settings › Labs › Steadier key haptics as of the last bridge sync.
-    private var usesCoreHapticsKeyTicks = true
+    private var usesCoreHapticsKeyTicks = false
     /// Settings › Keyboard › Strength as of the last bridge sync.
     private var hapticStrength = KeyHapticStrength.light {
         didSet {
@@ -142,6 +142,7 @@ final class KeyboardViewController: UIInputViewController {
         reportFullAccess(force: true)
         // Before any typing log starts: the keyboard may update before Hushrelay is opened.
         TypingLogSettings().turnOffOnce()
+        RetiredLabs.applyOnce()
         KeyboardLocalDictation.allowHapticsWhileRecording()
         _ = Self.hostLeaveObserver
         configureView()
@@ -325,15 +326,17 @@ final class KeyboardViewController: UIInputViewController {
     private static let barHeight: CGFloat = 146
 
     /// On an iPad, iPadOS adds its shortcut bar (undo, redo, paste, and the app's own buttons)
-    /// to a custom keyboard. Mostly it sits above the keyboard, but some apps draw it over the
-    /// keyboard's top instead: in Notes on an iPad mini (iPadOS 26.6, TestFlight) its buttons
+    /// to a custom keyboard. It sits above the keyboard, but on iPadOS 26 some apps drew it over
+    /// the keyboard's top instead: in Notes on an iPad mini (iPadOS 26.6, TestFlight) its buttons
     /// reached about 40 pt down and covered the bar's top row and its language and style trays.
-    /// The keyboard can't tell which an app does, so on an iPad the bar keeps that strip clear.
+    /// The keyboard can't tell which an app does, so on iPadOS 26 the bar keeps that strip clear
+    /// (`KeyboardMetrics.padKeepsShortcutBarClear`); iPadOS 27 draws the bar above the keyboard.
     /// A floating keyboard is iPhone-wide and has no shortcut bar; before the first layout
     /// (no width yet) the keyboard is taken to be docked, as it mostly is.
     private var barTopInset: CGFloat {
         let width = view.bounds.width
-        return UIDevice.current.userInterfaceIdiom == .pad && (width == 0 || width >= 500) ? 44 : 0
+        let docked = width == 0 || width >= 500
+        return UIDevice.current.userInterfaceIdiom == .pad && docked && KeyboardMetrics.padKeepsShortcutBarClear ? 44 : 0
     }
 
     /// Keeps the dictation bar's top inset, and with it the keyboard's height, right for the
@@ -380,6 +383,8 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
         fullKeyboard?.engine.commitHangulIfHostMoved()
+        // The host following the space bar's cursor (`SpaceCursor`), if it says so here first.
+        _ = fullKeyboard?.engine.spaceCursorHostChanged()
     }
 
     // MARK: - Record typing logs
@@ -532,7 +537,7 @@ final class KeyboardViewController: UIInputViewController {
     /// Dictations are followed only while Learn how I type is on, in text and web search
     /// fields that allow autocorrect.
     private var learnsFromDictation: Bool {
-        guard TypingJournalSettings().isEnabled,
+        guard TypingJournalSettings().isEnabled, !KeyboardIncognito.isOn(),
               case .keys(let kind, _) = KeyboardFieldRouting.route(for: textDocumentProxy.keyboardType)
         else { return false }
         return TypingJournal.allows(field: kind, target: documentTarget)
@@ -704,6 +709,12 @@ final class KeyboardViewController: UIInputViewController {
         localDictation.onPhaseChange = { [weak self] in
             guard let self, self.isShown, !self.isSyncingFromBridge else { return }
             self.syncFromBridge(animated: true)
+        }
+        localDictation.onCaptureUnavailable = { [weak self] in
+            guard let self else { return }
+            // Lockdown Mode: the tap says why, with Open Hushrelay, and the next one goes to Hushrelay.
+            self.syncLocalDictationAvailability(access: self.dictationAccess(now: Date().timeIntervalSince1970))
+            self.viewModel.showDictationBlock(.webCapture)
         }
         liveTyping.attach(viewModel.liveText)
         liveTyping.mayType = { [weak self] in self?.fullKeyboard?.engine.hasPendingSelectionDictation != true }
@@ -1160,13 +1171,23 @@ final class KeyboardViewController: UIInputViewController {
         fullKeyboard?.applyPendingSelectionDictation()
         // Type as I speak's words come out first: the text goes in where and as it would without them.
         let context = liveTyping.handOver() ?? editContext
+        // Labs › Signature, read now so a toggle or text changed while it transcribed applies
+        // to this dictation. Hushrelay's own dictations are signed here as they go in, and a text the
+        // app signed is left as it is.
+        let signature = SignatureSettings()
+        let signed = Signature.append(transcript, signature: signature.signedText, enabled: signature.isEnabled)
+        let delivered = signed ?? transcript
+        let isSigned = signature.isSigned(delivered)
         let insertion = TranscriptFormatter.insertionText(
-            for: transcript,
+            for: delivered,
             beforeContext: context.before,
             afterContext: context.after,
-            isWord: dictationWordCheck()
+            // A signed dictation is a message of its own: its first word keeps its case.
+            isWord: isSigned ? nil : dictationWordCheck()
         )
-        if learnsFromDictation {
+        // A signed dictation carries a line Hushrelay added, not just what was said: it is never
+        // learned from, as on Android.
+        if learnsFromDictation && !isSigned {
             dictationEdits.willInsert(heard: heard, inserted: insertion, context: context)
         } else {
             dictationEdits.finish(context)
@@ -1185,7 +1206,7 @@ final class KeyboardViewController: UIInputViewController {
             resultID: resultID,
             style: bridge.style.rawValue,
             stages: stages,
-            delivered: transcript,
+            delivered: delivered,
             inserted: insertion
         )
         observeDictationEdits(fromKeys: true)
@@ -1202,8 +1223,7 @@ final class KeyboardViewController: UIInputViewController {
         let sensitive = ClipboardPrivacy.isSensitiveField(
             isSecureTextEntry: textDocumentProxy.isSecureTextEntry,
             textContentType: textDocumentProxy.textContentType,
-            keyboardType: textDocumentProxy.keyboardType,
-            autocorrectionType: textDocumentProxy.autocorrectionType
+            keyboardType: textDocumentProxy.keyboardType
         )
         guard !sensitive else { return }
         ClipboardHistoryStore.shared.addDictation(text)
@@ -1322,6 +1342,7 @@ final class KeyboardViewController: UIInputViewController {
             let change: String = switch reason {
             case nil: "dictating in the keyboard"
             case .speechModel, .languageUnavailable: "speech model missing here, Dictate says so"
+            case .webCapture: "no WebKit microphone here (Lockdown Mode), Dictate says so with Open Hushrelay"
             case .memory, .openedHushrelay: "short of memory, Dictate says so with Open Hushrelay"
             }
             KeyboardProbeLog.shared.write("\(change) \(KeyboardProbeLog.memory())")

@@ -38,6 +38,8 @@ android/app/src/test/java/ai/virtus/hushrelay/words/HushrelayWordsCasesTest.kt	h
 ios/HushrelayMobileTests/AutocorrectEngineTests.swift	"hex"
 macos/HushrelayMicrophoneDriver/HushrelayMicrophoneDriver.c	HEXM
 tools/typing-lm/eval-suites/false-correction-traps-en.jsonl	hex
+tests/meeting_file.rs	hex4
+src/meeting/export_name.rs	hex word
 site/src/shout/cards.js	hex-ci
 
 # Third-party lock files name npm packages that contain "hex".

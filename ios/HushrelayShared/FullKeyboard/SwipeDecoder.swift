@@ -31,7 +31,7 @@ nonisolated struct SwipeDecoder: Sendable {
         /// Keys within these radii (in pitches) of touch-down and lift may start or end a word.
         var startRadius = 1.6
         var endRadius = 2.25
-        var maxStartKeys = 6
+        var maxStartKeys = 4
         var maxEndKeys = 10
         /// Every key of a word passes at most this far from the path (pitches).
         var nearRadius = 1.95
@@ -66,8 +66,8 @@ nonisolated struct SwipeDecoder: Sendable {
 
         // Loop and dwell repeat thresholds (SwipeDecoder+Gesture.swift).
         var loopMaxExtent = 0.85
-        var endHoldRadius = 0.20
-        var minHoldSeconds = 0.080
+        var endHoldRadius = 0.12
+        var minHoldSeconds = 0.105
         var minHoldDtMultiple = 2.5
         var minHoldPitches = 1.50
 
@@ -425,15 +425,15 @@ nonisolated struct SwipeDecoder: Sendable {
         let n = p.samples
         let bandWidth = max(1, Int(p.band * Double(n)))
 
-        var pool = Array(words.indices)
-        if pool.count > p.prefilter {
-            let rough = pool.map { c -> Double in
+        let pool: [Int]
+        if words.count > p.prefilter {
+            pool = Self.selectPrefilterIndices(count: words.count, limit: p.prefilter) { c in
                 let from = Int(offsets[c]), to = Int(offsets[c + 1])
                 return startCost[Int(sequence[from])] + endCost[Int(sequence[to - 1])]
                     + p.locationWeight * nearness[c] + activeLmWeight * lmCost(Int(words[c]), after: quickPrev)
             }
-            pool.sort { rough[$0] < rough[$1] }
-            pool.removeLast(pool.count - p.prefilter)
+        } else {
+            pool = Array(words.indices)
         }
 
         var template = [Vec](repeating: Vec(x: 0, y: 0), count: n)

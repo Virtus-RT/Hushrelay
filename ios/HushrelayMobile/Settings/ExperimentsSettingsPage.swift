@@ -1,17 +1,16 @@
 import SwiftUI
 
-/// Settings › Labs: unfinished features grouped by domain (Dictation, Languages,
-/// Keyboard layout, Typing), off until turned on, except Adaptive touch, Shift key targets,
-/// Smart context autocorrect, Swipe typing in more languages, Trackpad haptics, and Steadier
-/// key haptics, which are on until turned off. They live in the App Group so the keyboard reads
-/// them too. Smart context autocorrect is the one with a download (`TypingLMDownload`), shown
-/// under its switch.
+/// Settings › Labs: the experiments Hushrelay keeps, grouped by domain (Dictation, Output, Keyboard
+/// layout, Typing), off until turned on, except Learn where I tap (Adaptive touch), which is on until
+/// turned off. They live in the App Group so the keyboard reads them too. The rest were promoted or
+/// pinned off (`RetiredLabs`); Clipboard history lives in Settings › Keyboard.
 struct ExperimentsSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revision = 0
     @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
+    @State private var signatureDraft = SignatureSettings().signedText
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
         Binding(
@@ -43,38 +42,26 @@ struct ExperimentsSettingsPage: View {
         return AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil)
     }
 
+    private var suggestionBlocksOn: Bool {
+        _ = revision
+        return SuggestionBlockSettings().isEnabled
+    }
+
     private var keyboardThemesOn: Bool {
         _ = revision
         return FullKeyboardSettings().keyboardThemesEnabled
     }
 
-    private var clipboardHistoryOn: Bool {
-        _ = revision
-        return ClipboardHistorySettings().isEnabled
-    }
-
-    /// Smart context autocorrect as the keyboard runs it: its switch, on an iPhone that runs it.
+    /// The 14-language speech model's switch, as it stands.
     private var cohereNanoOn: Bool {
         _ = revision
         return CohereNanoSettings().isEnabled
     }
 
-    private var smartContextOn: Bool {
-        _ = revision
-        return FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible()
-    }
-
-    private var spatialAutocorrectOn: Bool {
-        _ = revision
-        let settings = FullKeyboardSettings()
-        return settings.autocorrect && settings.spatialAutocorrect
-    }
-
     var body: some View {
         SettingsPageScaffold(title: "Labs") {
             dictationSection
-            languagesSection
-            ClipboardHistorySettingsSection(revision: $revision)
+            outputSection
             layoutSection
             typingSection
 
@@ -88,9 +75,8 @@ struct ExperimentsSettingsPage: View {
         }
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
-        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: clipboardHistoryOn)
+        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: suggestionBlocksOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
-        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: smartContextOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
             refreshAdaptiveTouchStatus()
@@ -107,11 +93,19 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Two-language dictation"),
-                detail: String(localized: "Checks a second keyboard language and keeps the better match"),
+                title: String(localized: "Show what goes in"),
+                detail: String(localized: "The words over the keys are provisional: the text Hushrelay inserts can read differently. This shows that text for a moment before it goes in."),
                 isOn: toggleBinding(
-                    { TwoLanguageDictationSettings().isEnabled },
-                    { TwoLanguageDictationSettings().isEnabled = $0 }
+                    { ShowWhatGoesInSettings().isEnabled },
+                    { ShowWhatGoesInSettings().isEnabled = $0 }
+                )
+            )
+            SettingsToggleRow(
+                title: String(localized: "Live words from the speech model"),
+                detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate."),
+                isOn: toggleBinding(
+                    { ParakeetLiveWordsSettings().isEnabled },
+                    { ParakeetLiveWordsSettings().isEnabled = $0 }
                 )
             )
 
@@ -200,60 +194,73 @@ struct ExperimentsSettingsPage: View {
     }
 
     @ViewBuilder
-    private var languagesSection: some View {
-        SettingsSectionHeader(title: "Languages")
+    private var outputSection: some View {
+        SettingsSectionHeader(title: "Output")
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Hinglish (Hindi in Latin letters)"),
-                detail: String(localized: "Adds Hinglish to dictation languages"),
+                title: String(localized: "Signature"),
+                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from Hushrelay”"),
                 isOn: toggleBinding(
-                    { HinglishSettings().isEnabled },
-                    { HinglishSettings().isEnabled = $0 }
+                    { SignatureSettings().isEnabled },
+                    { SignatureSettings().isEnabled = $0 }
                 )
             )
 
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Greeklish (Greek in Latin letters)"),
-                detail: String(localized: "Adds Greeklish to dictation languages"),
-                isOn: toggleBinding(
-                    { GreeklishSettings().isEnabled },
-                    { GreeklishSettings().isEnabled = $0 }
-                )
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Korean keyboard (두벌식)"),
-                detail: String(localized: "Adds 한국어, composing syllables as you type"),
-                isOn: keyboardBinding(\.koreanKeyboard)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Swipe typing in more languages"),
-                detail: String(localized: "French and Polish, and German with German spatial autocorrect"),
-                isOn: keyboardBinding(\.swipeMoreLanguages)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "German spatial autocorrect"),
-                detail: String(localized: "Needs Spatial autocorrect"),
-                isOn: keyboardBinding(\.germanSpatialAutocorrect)
-            )
-            .disabled(!spatialAutocorrectOn)
+            if signatureOn {
+                SettingsDivider()
+                signatureTextRow
+            }
         }
+    }
+
+    /// The saved line, or the draft while it could be saved: an invalid draft never replaces
+    /// it, as on desktop and Android. Empty saves, and appends nothing.
+    private var signatureTextRow: some View {
+        let problem = Signature.textProblem(signatureDraft)
+        return VStack(alignment: .leading, spacing: 4) {
+            TextField(Signature.defaultText, text: $signatureDraft)
+                .font(.body)
+                .foregroundStyle(HushrelayTheme.textBase)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .onChange(of: signatureDraft) { _, value in
+                    guard Signature.textProblem(value) == nil else { return }
+                    SignatureSettings().signedText = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                .accessibilityIdentifier("signature-text")
+                .accessibilityLabel(String(localized: "Signature"))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 38)
+                .background(
+                    HushrelayTheme.layer01,
+                    in: RoundedRectangle(
+                        cornerRadius: HushrelayTheme.controlRadius,
+                        style: .continuous
+                    )
+                )
+            if let problem {
+                Text(problem == .line
+                    ? String(localized: "Use one line")
+                    : String(localized: "Use 200 characters or fewer"))
+                    .font(.footnote)
+                    .foregroundStyle(HushrelayTheme.textMuted)
+                    .accessibilityIdentifier("signature-text-problem")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 50)
+    }
+
+    private var signatureOn: Bool {
+        _ = revision
+        return SignatureSettings().isEnabled
     }
 
     @ViewBuilder
     private var layoutSection: some View {
-        SettingsSectionHeader(title: "Keyboard layout")
+        SettingsSectionHeader(title: "Keys")
 
         SettingsCard {
             SettingsToggleRow(
@@ -265,25 +272,41 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Dvorak punctuation keys"),
-                detail: String(localized: "Adds comma, period and semicolon keys to the English Dvorak keyboard"),
-                isOn: keyboardBinding(\.dvorakPunctuation)
+                title: String(localized: "No comma key"),
+                detail: String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period"),
+                isOn: keyboardBinding(\.noCommaKey)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Quick accents"),
-                detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."),
-                isOn: keyboardBinding(\.quickAccents)
+                title: String(localized: "Emoji favourites"),
+                detail: String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"),
+                isOn: keyboardBinding(\.emojiFavourites)
             )
 
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "ABC under the emoji key"),
-                detail: String(localized: "In the emoji panel, ABC takes the emoji key's place"),
-                isOn: keyboardBinding(\.emojiLettersUnderEmojiKey)
+                title: String(localized: "Hold space to dictate"),
+                detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space"),
+                isOn: keyboardBinding(\.holdSpaceDictates)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Numbers on row 1"),
+                detail: String(localized: "Hold a top-row letter and pull straight down to type its number"),
+                isOn: keyboardBinding(\.rowOneNumbers)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Punctuation on the period key"),
+                detail: String(localized: "Holding the period offers ? and ! as well as …"),
+                isOn: keyboardBinding(\.periodPunctuation)
             )
 
             SettingsDivider()
@@ -308,17 +331,6 @@ struct ExperimentsSettingsPage: View {
                     )
                 )
             }
-
-            // Only relevant on foldable hardware (iPhone Duo): hide on slab iPhones.
-            if FullKeyboardView.isFoldable {
-                SettingsDivider()
-
-                SettingsToggleRow(
-                    title: String(localized: "Join the keyboard when unfolded"),
-                    detail: String(localized: "On the iPhone Duo unfolded, keeps the keys on one keyboard instead of splitting them"),
-                    isOn: keyboardBinding(\.joinsKeyboardWhenUnfolded)
-                )
-            }
         }
     }
 
@@ -328,33 +340,8 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Smart context autocorrect"),
-                detail: String(localized: "Understands the sentence to catch wrong words across languages"),
-                isOn: toggleBinding(
-                    { FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible() },
-                    { enabled in
-                        FullKeyboardSettings().smartContextAutocorrect = enabled
-                        if enabled {
-                            TypingLMDownload.shared.switchTurnedOn()
-                        } else {
-                            TypingLMDownload.shared.switchTurnedOff()
-                        }
-                    }
-                )
-            )
-            .disabled(!TypingLMHardwareGate.isEligible())
-
-            // Its model's state while it is on, and wherever the model is still on the
-            // iPhone, so Remove is always in reach; on an iPhone that can't run it, why.
-            if smartContextOn || !TypingLMHardwareGate.isEligible() || TypingLMDownload.shared.isInstalled {
-                SmartContextStatus(download: TypingLMDownload.shared)
-            }
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Adaptive touch"),
-                detail: String(localized: "Learns where you tap each key"),
+                title: String(localized: "Learn where I tap"),
+                detail: String(localized: "Moves each key's target to where you actually tap it"),
                 isOn: toggleBinding(
                     { AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil) },
                     { enabled in
@@ -375,13 +362,8 @@ struct ExperimentsSettingsPage: View {
 
                 SettingsDivider()
 
-                SettingsToggleRow(
-                    title: String(localized: "Shift key targets"),
-                    detail: String(localized: "Moves each key's tap area slightly to match where your thumbs land"),
-                    isOn: keyboardBinding(\.adaptiveTouchHitTest)
-                )
-
-                SettingsDivider()
+                // Hushrelay: upstream's Labs › Shift key targets (adaptive hit-testing) isn't offered; it
+                // stays off (`FullKeyboardSettings.adaptiveTouchHitTest`) until it earns a default.
 
                 Button {
                     confirmingTouchReset = true
@@ -406,16 +388,8 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Two-thumb selection"),
-                detail: String(localized: "On the space bar trackpad, a second thumb selects text"),
+                detail: String(localized: "While you hold the space bar to move the cursor, a second thumb selects text"),
                 isOn: keyboardBinding(\.twoThumbSelection)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Trackpad haptics"),
-                detail: String(localized: "On the space bar trackpad, ticks at words, lines, and edges"),
-                isOn: keyboardBinding(\.trackpadHaptics)
             )
 
             SettingsDivider()
@@ -429,16 +403,9 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Delete swiped words letter by letter"),
-                isOn: keyboardBinding(\.deletesSwipedWordsLetterByLetter)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Hide word suggestions"),
-                detail: String(localized: "Autocorrect still works"),
-                isOn: keyboardBinding(\.hideWordSuggestions)
+                title: String(localized: "Pull down to undo autocorrect"),
+                detail: String(localized: "Drag down from the suggestion bar right after a correction to put your word back"),
+                isOn: keyboardBinding(\.pullDownToUndoAutocorrect)
             )
 
             SettingsDivider()
@@ -452,13 +419,19 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Learn each language separately"),
-                detail: String(localized: "Learned words and fixes stay with their language"),
+                title: String(localized: "Don't suggest words"),
+                detail: String(localized: "Hold a suggested word to stop the keyboard offering it"),
                 isOn: toggleBinding(
-                    { TypingJournalSettings().learnsPerLanguage },
-                    { TypingJournalSettings().learnsPerLanguage = $0 }
+                    { SuggestionBlockSettings().isEnabled },
+                    { SuggestionBlockSettings().isEnabled = $0 }
                 )
             )
+
+            if suggestionBlocksOn {
+                SuggestionBlocksEditor()
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+            }
         }
     }
 

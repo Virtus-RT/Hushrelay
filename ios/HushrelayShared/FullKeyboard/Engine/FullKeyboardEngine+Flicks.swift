@@ -1,15 +1,15 @@
 import CoreGraphics
 
-/// Key flicks on a docked iPad (`KeyboardFlicks`): a key pulled down types the character
-/// over its letter.
+/// Key flicks on a docked iPad (`KeyboardFlicks`), and on an iPhone with Settings › Labs ›
+/// Numbers on row 1: a key pulled down types the character over its letter.
 @MainActor
 extension FullKeyboardEngine {
     /// A move of a key that flicks: once the finger has gone down more than across, the touch
     /// keeps its key (no slide to the key below, no swipe) and its pull is tracked. False for
-    /// every other touch, which moves as before.
+    /// every other touch, which moves as before. On an iPhone the accent callout a hold opened
+    /// has already closed for the pull (`touchMoved`, step 1), so the digit can go in.
     func moveFlick(_ touch: inout ActiveTouch, id: Int, to point: CGPoint) -> Bool {
-        guard KeyboardFlicks.isEnabled, layout.metrics.pad?.isDocked == true, !touch.committed,
-              touch.key.flick != nil, activeAccentMenu == nil else { return false }
+        guard layout.flicksHere, !touch.committed, touch.key.flick != nil, activeAccentMenu == nil else { return false }
         let dy = point.y - touch.startPoint.y
         let dx = abs(point.x - touch.startPoint.x)
         if touch.flick == nil {
@@ -32,12 +32,19 @@ extension FullKeyboardEngine {
     func commitFlick(_ touch: ActiveTouch) -> Bool {
         guard let progress = touch.flick, progress >= KeyboardFlicks.commitProgress, let character = touch.key.flick else { return false }
         typingLog?.ui("flick", [TypingLogField("key", .string(touch.key.label)), TypingLogField("chosen", .string(character))])
+        typeSecondary(character, source: "flick")
+        return true
+    }
+
+    /// A key's second character, pulled (a flick) or picked from its held callout (Hushrelay's Gboard
+    /// hint, `KeyboardHints`): it goes in as a typed one, as a slide from 123 does (a mark after a
+    /// word corrects it, a digit is just a digit).
+    func typeSecondary(_ character: String, source: String) {
         if dropsSuggestionSpace(before: character) || !correctWord(endingWith: character) {
-            insert(character, source: "flick")
+            insert(character, source: source)
         }
         if layerState.layer == .letters { shift.didType() }
         refreshAutoCapitalization()
         logState("typed")
-        return true
     }
 }

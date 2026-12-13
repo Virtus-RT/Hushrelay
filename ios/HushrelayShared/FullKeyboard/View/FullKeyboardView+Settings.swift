@@ -58,6 +58,20 @@ extension FullKeyboardView {
         setNeedsLayout()
     }
 
+    /// Settings › Labs › Numbers on row 1: an iPhone's top-row letters carry 1 to 0
+    /// (`KeyboardFlicks.onPhone`), which the layout's keys hold, so it is built again. No row
+    /// changes height, so the host is asked for nothing.
+    func syncRowOneNumbers() {
+        let on = FullKeyboardSettings().rowOneNumbers
+        guard KeyboardFlicks.onPhone != on else { return }
+        plane.cancelAllTouches()
+        dismissStyleMenu()
+        KeyboardFlicks.onPhone = on
+        engine.rebuildLayout(cause: "row_one_numbers")
+        plane.setNeedsDisplay()
+        setNeedsLayout()
+    }
+
     /// Settings › Labs › Comma and period keys: a comma and a period join the space bar
     /// on an iPhone's letters page in a text field. No row changes height, so the host is asked
     /// for nothing.
@@ -70,12 +84,25 @@ extension FullKeyboardView {
         setNeedsLayout()
     }
 
-    /// Settings › Labs › Smart context autocorrect: while its switch is on, on an iPhone that
-    /// runs it, the keys read the neural typing model (which answers only once the keyboard
-    /// has loaded it: `KeyboardNeuralLM`). Off, they type as they always did and the model
-    /// is let go.
+    /// Settings › Labs › No comma key: the comma goes and the period stays, on the keys beside
+    /// space and on the 123 and #+= pages.
+    func syncNoCommaKey() {
+        let on = FullKeyboardSettings().noCommaKey
+        guard engine.noCommaKey != on else { return }
+        plane.cancelAllTouches()
+        dismissStyleMenu()
+        engine.noCommaKey = on
+        setNeedsLayout()
+    }
+
+    /// Keep the upstream model available for debug evaluation only. It lost to Hushrelay on all
+    /// three held-out sets, so even a stale App Group preference must not select it in release.
     func syncSmartContext(_ settings: FullKeyboardSettings) {
+        #if DEBUG
         let model: KeyboardNeuralLM? = settings.smartContextAutocorrect && TypingLMHardwareGate.isEligible() ? .shared : nil
+        #else
+        let model: KeyboardNeuralLM? = nil
+        #endif
         guard engine.autocorrect.typingLM !== model else { return }
         engine.autocorrect.typingLM = model
         if model == nil { KeyboardNeuralLM.shared.unload() }
@@ -89,8 +116,7 @@ extension FullKeyboardView {
             : nil
     }
 
-    func syncSettings() {
-        let kbSettings = FullKeyboardSettings()
+    func syncSettings(_ kbSettings: FullKeyboardSettings = FullKeyboardSettings()) {
         var stripNeedsRefresh = false
         var appearanceNeedsRefresh = false
         engine.performBatchUpdates {
@@ -116,10 +142,23 @@ extension FullKeyboardView {
             engine.autoCapitalizes = kbSettings.autoCapitalization
             engine.deletesSwipedWordsLetterByLetter = kbSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = kbSettings.quickAccents
+            engine.periodPunctuation = kbSettings.periodPunctuation
+            engine.holdSpaceDictates = kbSettings.holdSpaceDictates
+            stripView.pullUndoEnabled = kbSettings.pullDownToUndoAutocorrect
             syncEmojiShortcodes()
             let selectionEnabled = kbSettings.twoThumbSelection
             engine.trackpadSelectionState.enabled = selectionEnabled
             engine.trackpadSelectionState.hapticsEnabled = kbSettings.trackpadHaptics
+            engine.trackpad2D = kbSettings.trackpad2D
+            engine.spaceCursorSpeed = kbSettings.cursorSpeed
+            engine.longPressDelay = kbSettings.longPressDelay.seconds
+            if engine.incognito != kbSettings.incognito {
+                suggestionBlockOffer = nil
+                sessionSuggestionBlocks.removeAll()
+            }
+            engine.incognito = kbSettings.incognito
+            switchesForPasswords = kbSettings.switchForPasswords
+            plane.showsIncognito = kbSettings.incognito
             if !selectionEnabled, engine.isSelectionActive {
                 plane.cancelAllTouches()
             }
@@ -149,6 +188,8 @@ extension FullKeyboardView {
             syncJoinsUnfoldedKeyboard()
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
+            syncNoCommaKey()
+            syncRowOneNumbers()
             refreshEmojiKey()
             let wantsAutocorrect = kbSettings.autocorrect
             if engine.autocorrect.isEnabled != wantsAutocorrect {
@@ -160,6 +201,7 @@ extension FullKeyboardView {
                 engine.autocorrect.setVocabulary(vocabulary)
                 engine.refreshSuggestions()
             }
+            syncSuggestionBlocks()
             let wantsSwearing = kbSettings.suggestSwearWords
             if engine.autocorrect.allowsSwearing != wantsSwearing {
                 engine.autocorrect.allowsSwearing = wantsSwearing

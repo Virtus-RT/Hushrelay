@@ -5,6 +5,11 @@ options:
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "2660"
+  # XcodeGen keeps the old workspace between builds. Seed SwiftPM with the
+  # committed pin so resolution doesn't apply new traits to an old checkout.
+  postGenCommand: >-
+    mkdir -p HushrelayMobile.xcodeproj/project.xcworkspace/xcshareddata/swiftpm &&
+    cp Package.resolved HushrelayMobile.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 packages:
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio.git
@@ -28,6 +33,10 @@ targets:
       - HushrelayShared
       - HushrelayActivity
       - path: ../app/AppIcon.icon
+        buildPhase: resources
+      # Hushrelay: the neural language model, copied in from outside the repository (ios/NeuralLM/README.md).
+      - path: NeuralLM
+        includes: ["hushrelay-lm.bin"]
         buildPhase: resources
     dependencies:
       - package: FluidAudio
@@ -122,6 +131,10 @@ targets:
       # The app's String Catalog, so the keyboard's words (the Hushrelay key menu first) follow
       # the iPhone's language where Hushrelay is translated.
       - HushrelayMobile/Localizable.xcstrings
+      # Hushrelay: the neural language model, copied in from outside the repository (ios/NeuralLM/README.md).
+      - path: NeuralLM
+        includes: ["hushrelay-lm.bin"]
+        buildPhase: resources
     dependencies:
       # Dictation › Speech model in keyboard: Parakeet in the keyboard (KeyboardParakeet).
       - package: FluidAudio
@@ -200,6 +213,9 @@ targets:
     settings:
       base:
         BUNDLE_LOADER: $(TEST_HOST)
+        # Hushrelay: Swift 6.3.3 (Xcode 26.6) rejects or crashes on nested test helpers that mutate
+        # captured vars; the test target compiles in Swift 5 mode, the app and keyboard stay on 6.
+        SWIFT_VERSION: 5.0
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.tests

@@ -39,6 +39,20 @@ hushrelay benchmark-transcription .local-corpus/eval.json --runs 7 > .local-corp
 python3 scripts/vocabulary-eval.py score .local-corpus/eval.json .local-corpus/baseline.jsonl
 ```
 
+`hushrelay benchmark-transcription` hears with no vocabulary unless `--bias` is
+passed, which makes the run hear with the manifest's scoring vocabulary at
+Normal boost (Parakeet's bias plus the post-run passes Labs turn on in the
+settings of `HUSHRELAY_APPLICATION_SUPPORT_DIR`). To measure Labs › Sound-alike
+vocabulary as a model without its own biasing gets it, respell an unbiased
+run and score both files:
+
+```sh
+hushrelay benchmark-transcription tests/fixtures/vocabulary/manifest.json --runs 7 > raw.jsonl
+HUSHRELAY_SOUND_ALIKE_EVAL=tests/fixtures/vocabulary/manifest.json:raw.jsonl:respelled.jsonl \
+  cargo test --bin hushrelay respell_a_benchmark_run -- --ignored
+python3 scripts/vocabulary-eval.py score tests/fixtures/vocabulary/manifest.json respelled.jsonl
+```
+
 The public guard fetcher retains the first 200 FLAC members of LibriSpeech
 `test-clean` in archive order, with the supplied references. It is deterministic
 but not speaker-balanced. [LibriSpeech](https://www.openslr.org/12) is CC BY 4.0;

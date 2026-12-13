@@ -56,6 +56,9 @@ PROTECTED = [
     # English words and standard-library names that merely contain "hex".
     r"(?:[Hh]ex(?:agon|agram|adecimal|digest|ad|ane|ameter|aemeron|apla|ateuch)|HEXAGON)[A-Za-z]*",
     r"is_ascii_hexdigit",
+    r"(?<![A-Za-z])(?:is[Hh]ex|hex)Digit[A-Za-z]*",
+    # A test title sized to the 80-character cap in src/meeting/export_name.rs: a longer word moves the cut.
+    r"(?<=artifacts feature, )hex(?= word)",
     r"(?<![A-Za-z])term-hex-\d",
     r"(?<![A-Za-z])hex::",
     r"(?<!self)\.hex\(",
@@ -87,6 +90,10 @@ PROTECTED_LOCK = r"(?m:^(?:name = |\s*\")\"?hex(?=\"(?:,|\s|$)))"
 # Applied before protection, to fix what a protected pattern would otherwise keep.
 PRE_RULES = [
     (r"pkgname=hex-bin", "pkgname=hushrelay-bin"),
+    # Cargo.lock: the app package (version 1 or later) is ours, the crates.io `hex` (0.x) is not, and
+    # once the app is renamed the lock names the crate without its version.
+    (r'(?m)^name = "hex"\nversion = "(?=[1-9])', 'name = "hushrelay"\nversion = "'),
+    (r'"hex (0\.\d+\.\d+)"', '"hex"'),
 ]
 
 # (pattern, replacement) pairs applied in order after protection. All case-sensitive.

@@ -1,4 +1,5 @@
 import UIKit
+import CoreText
 
 /// Draws the keys and turns touches into `FullKeyboardEngine` calls. The Hushrelay and globe
 /// keys are real controls laid over their slots by `FullKeyboardView`; this view only
@@ -19,6 +20,8 @@ final class KeyboardKeyPlaneView: UIView {
     /// or more ("Français"), else the dictation language's name ("English", "Norsk"), with
     /// the language dictations paste in while they're translated ("Español → English").
     var spaceLabel: String? { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
+    /// Settings › Keyboard › Incognito: a small glyph at the space bar's left end.
+    var showsIncognito = false { didSet { if showsIncognito != oldValue { setNeedsDisplay() } } }
     /// A key just let go whose pop-up is still up: drawn held a moment longer, with it.
     var lingeringKind: KeyKind? { didSet { if lingeringKind != oldValue { invalidateChanges() } } }
     /// Called on every key going down, for clicks and haptics.
@@ -150,30 +153,27 @@ final class KeyboardKeyPlaneView: UIView {
                     drawText(lower, in: CGRect(x: labelFrame.minX, y: labelFrame.midY - 0.2 * half, width: labelFrame.width, height: half), font: font, color: palette.keyText)
                     continue
                 }
-                if KeyboardFlicks.isEnabled, let flick = key.flick, layout.metrics.pad?.isDocked == true {
-                    drawFlickKey(key, flick: flick, in: labelFrame)
+                if let flick = key.flick, layout.flicksHere {
+                    drawFlickKey(key, flick: flick, in: labelFrame, isLandscape: isLandscape, labelScale: labelScale)
                     continue
                 }
-                var label = Self.keycapLabel(engine.keycapLabel(for: key))
-                let isUpperLetter = layout.layer == .letters && engine.keycapsUppercase && label.first?.isUppercase == true
-                var style = isLandscape
-                    ? (isUpperLetter ? Self.landscapeCapital
-                        : label.first?.isLetter == true ? Self.landscapeLowercase
-                        : Self.landscapeSymbolOverrides[label] ?? Self.landscapeSymbol)
-                    : isUpperLetter ? LabelStyle.capital
-                    : label.first?.isLetter == true ? LabelStyle.lowercase
-                    : LabelStyle.symbolOverrides[label] ?? LabelStyle.symbol
-                style = style.scaled(by: labelScale)
-                if let shown = style.shows { label = shown }
-                if !isLandscape, layout.layer == .letters, label.first?.isLetter == true {
-                    drawLetter(label, in: labelFrame, style: style, capital: isUpperLetter)
-                } else {
-                    drawText(label, in: labelFrame, font: style.font, color: palette.keyText, yOffset: style.yOffset)
-                }
+                drawCharacterLabel(key, in: labelFrame, isLandscape: isLandscape, labelScale: labelScale)
+                if let hint = key.hint { drawHint(hint, in: frame, scale: labelScale) }
             case .space:
                 // Apple's space bar unshades as it becomes the trackpad.
                 let fill = pressed.contains(.space) && !hideGlyphs ? palette.spaceHeldFill : palette.keyFill
                 context.fillKeycap(frame, fill: fill, shadow: palette.keyShadow, radius: radius)
+                if showsIncognito, showGlyphs() {
+                    let side = min(frame.height, 22)
+                    drawSymbol(
+                        Self.incognitoSymbol,
+                        in: CGRect(x: frame.minX + 6, y: frame.midY - side / 2, width: side, height: side),
+                        color: palette.keyTextMuted,
+                        pointSize: isLandscape ? 11 : 12,
+                        weight: .regular,
+                        yOffset: 0
+                    )
+                }
                 guard showGlyphs(), let spaceLabel else { continue }
                 drawText(
                     spaceLabel,
@@ -327,26 +327,79 @@ final class KeyboardKeyPlaneView: UIView {
         return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
 
-    /// A docked iPad key with a flick (`KeyboardFlicks`), as Apple's draws it (iPad mini, iPadOS
-    /// 27.2): the flick character about 12.5 pt high, grey, centred 14.5 pt below a 55.5 pt
+    /// A character key's label, as the key draws it without a flick: the letter's own style, or
+    /// the symbol's.
+    private func drawCharacterLabel(_ key: KeyboardKey, in frame: CGRect, isLandscape: Bool, labelScale: CGFloat, color: UIColor? = nil) {
+        let layout = engine.layout
+        var label = Self.keycapLabel(engine.keycapLabel(for: key))
+        let isUpperLetter = layout.layer == .letters && engine.keycapsUppercase && label.first?.isUppercase == true
+        var style = isLandscape
+            ? (isUpperLetter ? Self.landscapeCapital
+                : label.first?.isLetter == true ? Self.landscapeLowercase
+                : Self.landscapeSymbolOverrides[label] ?? Self.landscapeSymbol)
+            : isUpperLetter ? LabelStyle.capital
+            : label.first?.isLetter == true ? LabelStyle.lowercase
+            : LabelStyle.symbolOverrides[label] ?? LabelStyle.symbol
+        style = style.scaled(by: labelScale)
+        if let shown = style.shows { label = shown }
+        if !isLandscape, layout.layer == .letters, label.first?.isLetter == true {
+            drawLetter(label, in: frame, style: style, capital: isUpperLetter, color: color)
+        } else {
+            drawText(label, in: frame, font: style.font, color: color ?? palette.keyText, yOffset: style.yOffset)
+        }
+    }
+
+    /// A key with a flick (`KeyboardFlicks`). On a docked iPad, as Apple's draws it (iPad mini,
+    /// iPadOS 27.2): the flick character about 12.5 pt high, grey, centred 14.5 pt below a 55.5 pt
     /// keycap's top, and the label 11 pt below the middle. Pulled, the character slides to the
     /// middle at the label's size, darkening as the label fades (both by half way); with Reduce Motion it
     /// takes the label's place at once, half way.
-    private func drawFlickKey(_ key: KeyboardKey, flick: String, in frame: CGRect) {
+    ///
+    /// On an iPhone (Settings › Labs › Numbers on row 1) there is no room for a label above the
+    /// middle: the letter keeps its own size and place, the digit sits small above it, and a pull
+    /// brings the digit down over the letter, which fades, to Apple's flick sizes for a 43 pt key.
+    private func drawFlickKey(_ key: KeyboardKey, flick: String, in frame: CGRect, isLandscape: Bool, labelScale: CGFloat) {
         let pulled = engine.touches.values.first { $0.key.kind == key.kind && $0.flick != nil }?.flick ?? 0
         let p = UIAccessibility.isReduceMotionEnabled ? (pulled >= KeyboardFlicks.commitProgress ? 1 : 0) : pulled
-        let scale = frame.height / 55.5
-        let labelText = Self.keycapLabel(engine.keycapLabel(for: key))
-        let labelFont = UIFont.systemFont(ofSize: 21 * scale, weight: .regular)
-        if p < 1 {
-            let labelFrame = frame.offsetBy(dx: 0, dy: (11 + 8 * p) * scale)
-            drawText(labelText, in: labelFrame, font: labelFont, color: palette.keyText.withAlphaComponent(max(0, 1 - 2 * p)))
+        let size: CGFloat
+        let centre: CGFloat
+        if engine.layout.metrics.pad?.isDocked == true {
+            let scale = frame.height / 55.5
+            if p < 1 {
+                let labelText = Self.keycapLabel(engine.keycapLabel(for: key))
+                let labelFont = UIFont.systemFont(ofSize: 21 * scale, weight: .regular)
+                let labelFrame = frame.offsetBy(dx: 0, dy: (11 + 8 * p) * scale)
+                drawText(labelText, in: labelFrame, font: labelFont, color: palette.keyText.withAlphaComponent(max(0, 1 - 2 * p)))
+            }
+            size = (13 + 8 * p) * scale
+            centre = frame.minY + (14.5 + (frame.height / scale / 2 - 14.5) * p) * scale
+        } else {
+            // The phone: the letter keeps its own label, the digit sits 10.5 pt below the key's
+            // top at 10.5 pt, and a pull brings it to the middle at 20 pt as the letter fades.
+            if p < 1 {
+                drawCharacterLabel(key, in: frame, isLandscape: isLandscape, labelScale: labelScale, color: palette.keyText.withAlphaComponent(max(0, 1 - 2 * p)))
+            }
+            size = 10.5 + 9.5 * p
+            centre = frame.minY + 10.5 + (frame.midY - frame.minY - 10.5) * p
         }
-        let size = (13 + 8 * p) * scale
-        let centre = frame.minY + (14.5 + (frame.height / scale / 2 - 14.5) * p) * scale
         let flickFrame = CGRect(x: frame.minX, y: centre - frame.height / 2, width: frame.width, height: frame.height)
         let color = palette.keyText.withAlphaComponent(0.45 + 0.55 * min(1, 2 * p))
         drawText(flick, in: flickFrame, font: UIFont.systemFont(ofSize: size, weight: .regular), color: color)
+    }
+
+    /// Hushrelay: a key's Gboard-style hint (`KeyboardHints`): 8.5 pt, its ink's right edge 5.2 pt in
+    /// from the keycap's, so a narrow mark (' , . : ! -) sits as far in as a digit instead of
+    /// floating, and on a baseline 9.6 pt below the keycap's top, which puts a digit's top 3 pt
+    /// down and leaves , and . low, as Gboard's are.
+    private func drawHint(_ hint: String, in frame: CGRect, scale: CGFloat) {
+        let font = UIFont.systemFont(ofSize: 8.5 * scale, weight: .regular)
+        let text = NSAttributedString(string: hint, attributes: [.font: font, .foregroundColor: palette.keyHint])
+        let ink = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(text), .useGlyphPathBounds)
+        guard !ink.isNull, ink.width > 0 else { return }
+        let baselineX = frame.maxX - 5.2 * scale - ink.maxX
+        let baselineY = frame.minY + 9.6 * scale
+        // NSAttributedString draws from the line's top: the baseline is the font's ascender below it.
+        text.draw(at: CGPoint(x: baselineX, y: baselineY - font.ascender))
     }
 
     private func drawText(_ text: String, in frame: CGRect, font: UIFont, color: UIColor, yOffset: CGFloat = 0) {
@@ -365,8 +418,8 @@ final class KeyboardKeyPlaneView: UIView {
     /// Pro, 17e, Air, Pro Max), capitals within 0.13 either way, and 0.55 and 0.23 on the 2x SE.
     /// Each key's letter also strays up to about 0.6 pt from that, in a pattern that differs from
     /// one iPhone to the next, so it isn't modelled.
-    private func drawLetter(_ text: String, in frame: CGRect, style: LabelStyle, capital: Bool) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: style.font, .foregroundColor: palette.keyText]
+    private func drawLetter(_ text: String, in frame: CGRect, style: LabelStyle, capital: Bool, color: UIColor? = nil) {
+        let attributes: [NSAttributedString.Key: Any] = [.font: style.font, .foregroundColor: color ?? palette.keyText]
         let size = (text as NSString).size(withAttributes: attributes)
         let nudge: CGFloat = traitCollection.displayScale >= 3 ? (capital ? 0 : 0.17) : (capital ? 0.23 : 0.55)
         (text as NSString).draw(
@@ -472,6 +525,9 @@ final class KeyboardKeyPlaneView: UIView {
         let ai = UInt32((min(1, max(0, a)) * 255).rounded())
         return (ri << 24) | (gi << 16) | (bi << 8) | ai
     }
+
+    /// Incognito's glyph on the space bar.
+    static let incognitoSymbol = "eye.slash"
 
     static func purgeCaches() {
         symbolCache.removeAll()
@@ -921,7 +977,7 @@ final class KeyboardKeyPlaneView: UIView {
             }
         }
         accentHoldWork[id] = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + FullKeyboardEngine.accentHoldDelay, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + engine.longPressDelay, execute: work)
     }
 
     private func armTrackpadHold(for id: Int) {
@@ -934,7 +990,7 @@ final class KeyboardKeyPlaneView: UIView {
             }
         }
         accentHoldWork[id] = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + FullKeyboardEngine.trackpadHoldDelay, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + engine.spaceHoldDelay, execute: work)
     }
 
     private func cancelAccentTimer(for id: Int) {

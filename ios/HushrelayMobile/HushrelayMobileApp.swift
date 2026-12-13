@@ -13,12 +13,15 @@ struct HushrelayMobileApp: App {
 
     init() {
         TypingLogSettings().turnOffOnce()
+        RetiredLabs.applyOnce()
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()
         TwoLanguageDictationSettings().applyLaunchArguments()
+        ShowWhatGoesInSettings().applyLaunchArguments()
+        ParakeetLiveWordsSettings().applyLaunchArguments()
         VoiceIsolationSettings().applyLaunchArguments()
         WhileDictatingAudioSettings().applyLaunchArguments()
         MultilingualParakeetSettings().applyLaunchArguments()
@@ -131,8 +134,6 @@ struct HushrelayMobileApp: App {
                 dictation.appBecameActive()
                 // Settings › Dictation › Speech model in keyboard: picks its download up.
                 dictation.startKeyboardParakeetDownloadIfWanted()
-                // Settings › Labs › Smart context autocorrect: downloads its model on Wi-Fi.
-                TypingLMDownload.shared.startAutomaticallyIfNeeded()
                 // Settings › Labs › 14-language speech model: downloads on Wi-Fi when opted in.
                 CohereNanoDownload.shared.startAutomaticallyIfNeeded()
             }
