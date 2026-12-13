@@ -24,8 +24,9 @@ code, and can be captured like any other (`docs/windows.md`).
 
 The read-only `hushrelay history` and `hushrelay meetings list|show|chapters|search` commands, and
 `hushrelay mcp`, read files rather than the running Hushrelay; see `docs/transcript-cli.md`.
-`hushrelay meetings tags add|remove` (Labs › Meeting tags) also work on the files
-directly, without the running Hushrelay.
+`hushrelay meetings tags add|remove` (Labs › Meeting tags) and `hushrelay meetings import`
+(a `.hushrelaymeeting` file another Hushrelay exported) also work on the files directly,
+without the running Hushrelay.
 
 ## Commands
 
@@ -50,6 +51,7 @@ hushrelay
 │   ├── copy-last                  copy the last meeting transcript to the clipboard
 │   ├── delete <id>                move a finished meeting's Markdown and recording to the Trash
 │   ├── tags list|add|remove        Labs › Meeting tags: edits the meeting on disk (docs/transcript-cli.md)
+│   ├── import <file> [--add]      show a .hushrelaymeeting file; --add adds it to Meetings (docs/transcript-cli.md)
 │   └── list | show | search       read-only (docs/transcript-cli.md)
 ├── settings
 │   ├── list                       every setting: key, value, kind, choices, writable, about

@@ -23,6 +23,8 @@ hushrelay meetings list --tag Acme --since 7d --json
 hushrelay meetings tags list --prefix ac --json
 hushrelay meetings tags add 1790000500000-1002 Kickoff
 hushrelay meetings tags remove 1790000500000-1002 Kickoff
+hushrelay meetings import ~/Downloads/hushrelay-meeting-20260921-1421.hushrelaymeeting
+hushrelay meetings import ~/Downloads/hushrelay-meeting-20260921-1421.hushrelaymeeting --add
 ```
 
 ## History filters apply before the limit
@@ -189,12 +191,46 @@ Debug builds retain `meeting record`, `watch`, `probe`, `transcribe`, and other
 developer commands. Their `meeting list/show` commands use the read-only query
 path too. The plural `meetings` commands are available in release builds.
 Everything above only reads, except `meetings tags add`/`remove`, which
-rewrite that meeting's `manifest.json` (and its exported Markdown) on disk
-without contacting the app, which shows the change on its next rescan.
+rewrite that meeting's `manifest.json` (and its exported Markdown) on disk,
+and `meetings import --add`, which adds a meeting folder, all without
+contacting the app, which shows the change on its next rescan.
 `meetings delete <id>`, `meetings retranscribe <id>`, and
 `meetings restore-transcript <id>` go through the running Hushrelay over `/control`
 ([`cli.md`](cli.md#commands)). A meeting transcribed again in another language
 carries `transcript_language` in its manifest.
+
+## Import a meeting file
+
+`meetings import FILE` opens a `.hushrelaymeeting` file another Hushrelay
+exported, such as a meeting recorded on an iPhone or an Android phone, and
+prints what it holds: the title, the start on the recorder's clock (and on
+this computer's when the zones differ), duration and line count, the
+recording device and app, which summarizer wrote the summary, the summary,
+decisions, next steps and chapters, whether the meeting is already here, and
+the parts of the file that were skipped, as counts by reason with a few
+examples. Strings from the file are shortened to 64 characters. It adds
+nothing. The format and every rule the reader applies are in
+[`specs/hushrelay-meeting.md`](specs/hushrelay-meeting.md).
+
+`--add` then adds it to Meetings as a new meeting, with its raw and cleaned
+lines, summary, decisions, next steps, chapters, device and time zone, and
+prints its id. `hushrelay meetings delete <id>` undoes it. The same file
+again (by the file's `id`) keeps the meeting already here: one imported
+before is replaced only with `--replace` (the earlier copy moves to the
+Trash, and changes made to it here are lost), and one this computer recorded
+is always kept. A file that isn't a meeting file is refused with one
+sentence and its reason, and nothing is added. With Meetings off the
+command refuses before reading the file. A meeting that ended longer ago
+than Meetings keeps meetings (`meetings.retention`, 7 days unless chosen) is
+refused, since retention would move it to the Trash at once. `--json`
+prints `MeetingImport`.
+
+The added meeting has no audio. A phone records one microphone that hears
+everyone, so its lines read as `Speaker`, as an imported audio file's do. The
+commands above show it like any meeting, and its JSON adds `imported_file`
+to `Meeting`, `decisions`, `next_steps` and `summarizer` to `notes`, and
+`cleaned` to entries. `meetings search` and MCP `search_transcripts` also
+find its decisions and next steps, as `Notes`.
 
 ## JSON version 1
 
@@ -205,7 +241,9 @@ present as `null`, except `raw_text`, which is omitted without `--raw`,
 `score` and `snippet`, which are omitted without `--search`, `recording`, which
 is omitted unless Labs › Keep recordings still holds the entry's audio file,
 `range`, which
-is omitted without `--from` or `--to`, `chapters`, which is omitted when a
+is omitted without `--from` or `--to`, a meeting's `imported_file`, its
+notes' `decisions`, `next_steps` and `summarizer`, and an entry's `cleaned`,
+which only a meeting added from a meeting file carries, `chapters`, which is omitted when a
 meeting has none, `chapter`, which is omitted without `--chapter`, and a
 meeting's `speakers` and an entry's `speaker`, which are omitted unless the
 meeting has named speakers (macOS and Windows, `meetings.speaker_names`), and a
@@ -278,6 +316,14 @@ type Meeting = {
     from: "call_app" | "calendar" | "user" | "voice"
   }[]
   tags?: string[] // only while Labs › Meeting tags is on; [] when untagged
+  imported_file?: { // only a meeting added with `meetings import --add`
+    id: string // the meeting's id in the file, not this computer's folder name
+    made_by: { app?: string; version?: string } // the file's claim
+    device: { kind?: "mac" | "windows" | "linux" | "iphone" | "ipad" | "android"; model?: string; os?: string }
+    start: { utc_ms: number; offset_seconds: number; time_zone: string | null } // the recorder's zone
+    cleanup: { method: "rules" | "none" | "unknown" }
+    summarizer: { engine: "appleFoundationModels" | "geminiNano" | "opencode" | "none" | "unknown"; model?: string }
+  }
 }
 type MeetingList = {
   version: 1
@@ -288,7 +334,15 @@ type MeetingList = {
 type MeetingShow = {
   version: 1
   meeting: Meeting
-  notes: { title: string; summary: string; generated_at_ms: number } | null
+  notes: {
+    title: string
+    summary: string
+    generated_at_ms: number
+    // only a meeting added from a meeting file that carried any; model-written
+    decisions?: string[]
+    next_steps?: { text: string; owner?: string }[]
+    summarizer?: { engine: string; model?: string }
+  } | null
   range?: { from_ms: number; to_ms: number | null } // only with --from or --to
   chapters?: Chapter[] // only when the meeting has chapters
   chapter?: Chapter // only with --chapter
@@ -298,6 +352,7 @@ type MeetingShow = {
     end_ms: number
     text: string
     speaker?: string // a speakers[].id on a remote entry; omitted when Hushrelay is not sure who spoke
+    cleaned?: string // a meeting file's cleaned line, only where it differs from text
   }[]
 }
 type Chapter = {
@@ -321,6 +376,31 @@ type MeetingSearch = { // hushrelay meetings search --json
   }[]
   skipped: { id: string; reason: string }[]
   truncated: boolean
+}
+type MeetingImport = { // hushrelay meetings import --json
+  version: 1
+  result: "review" | "added" | "replaced" | "kept" // review: without --add, nothing changed
+  meeting_id: string | null // the folder added, or the one kept
+  replaced: string | null // the earlier import moved to the Trash by --replace
+  already_here: { id: string; recorded_here: boolean } | null // before this command
+  file: {
+    id: string
+    version: number
+    newer_version: boolean
+    title: string | null
+    start: { utc_ms: number; offset_seconds: number; time_zone: string | null }
+    duration_ms: number
+    made_by: { app?: string; version?: string }
+    device: { kind?: string; model?: string; os?: string }
+    cleanup: { method: "rules" | "none" | "unknown" }
+    lines: number
+    summarizer: { engine: string; model?: string }
+    summary: string | null
+    decisions: string[]
+    next_steps: { text: string; owner?: string }[]
+    chapters: string[]
+  }
+  skipped: { path: string; reason: string }[] // the spec's skip reasons
 }
 type MeetingTags = { // hushrelay meetings tags list --json
   version: 1

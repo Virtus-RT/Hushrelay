@@ -18,6 +18,7 @@ use serde::de::DeserializeOwned;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use super::import::ImportedFile;
 use super::transcript::{RollingLine, RollingView};
 use super::turn::{TurnOptions, coalesce_with_options};
 use super::{
@@ -64,13 +65,15 @@ pub struct Meeting {
     pub source: TranscriptSource,
     pub entries: Vec<TranscriptEntry>,
     pub warnings: Vec<String>,
+    /// What a `.hushrelaymeeting` file carried beyond the manifest, for a
+    /// meeting added from one.
+    pub imported_file: Option<ImportedFile>,
     passages: OnceLock<Vec<Passage>>,
 }
 
 impl Meeting {
     fn passages(&self) -> &[Passage] {
-        self.passages
-            .get_or_init(|| passages(&self.manifest, &self.entries))
+        self.passages.get_or_init(|| passages(self))
     }
 
     pub fn title(&self) -> String {
@@ -252,8 +255,9 @@ struct Fingerprint {
     in_progress: bool,
 }
 
-const FINGERPRINT_FILES: [&str; 5] = [
+const FINGERPRINT_FILES: [&str; 6] = [
     "manifest.json",
+    super::import::SIDECAR_FILE,
     super::transcript::ERROR_FILE,
     "transcript.ndjson",
     "transcript.md",
@@ -278,6 +282,7 @@ pub struct Scan {
 }
 
 mod library;
+mod render;
 mod scope;
 pub use scope::SearchMatches;
 use scope::tagged;
@@ -383,196 +388,6 @@ impl Library {
             now_ms,
         ))
     }
-
-    pub fn notes(&self, id: &str) -> Result<String> {
-        let meeting = self.meeting(id)?;
-        let mut output = String::new();
-        let _ = writeln!(output, "{}", meeting.heading());
-        let Some(notes) = &meeting.manifest.notes else {
-            if meeting.in_progress {
-                let _ = writeln!(
-                    output,
-                    "No notes yet: the meeting is still {}. Hushrelay writes a title and summary after it is transcribed.",
-                    status_name(meeting.status)
-                );
-            } else {
-                let _ = writeln!(
-                    output,
-                    "No Apple Intelligence notes are stored for this meeting."
-                );
-                if let Some(error) = &meeting.manifest.notes_error {
-                    let _ = writeln!(output, "Last notes attempt failed: {error}");
-                }
-                let _ = writeln!(
-                    output,
-                    "This read-only server never generates notes. Use get_transcript to read the meeting."
-                );
-            }
-            return Ok(output);
-        };
-        let _ = writeln!(
-            output,
-            "Apple Intelligence title and summary, generated {}{}",
-            iso_local(notes.generated_at_ms),
-            if notes.excerpted() {
-                " from an excerpt of the transcript"
-            } else {
-                ""
-            }
-        );
-        if !notes.title.trim().is_empty() {
-            let _ = writeln!(output, "Title: {}", notes.title.trim());
-        }
-        let summary = notes.summary.trim();
-        let _ = writeln!(
-            output,
-            "Summary: {}",
-            if summary.is_empty() {
-                "(none)"
-            } else {
-                summary
-            }
-        );
-        let _ = writeln!(
-            output,
-            "\nThis is only a short model-written overview and may be wrong. Read the transcript \
-with get_transcript or search_transcripts for details, decisions, and action items."
-        );
-        Ok(output)
-    }
-
-    /// The meeting as Markdown: metadata, stored notes, and labeled turns,
-    /// limited to the entries overlapping `range`.
-    pub fn markdown(&self, id: &str, range: OffsetRange, now_ms: u64) -> Result<String> {
-        let meeting = self.meeting(id)?;
-        let entries = meeting
-            .entries_in(range, now_ms)?
-            .into_iter()
-            .cloned()
-            .collect::<Vec<_>>();
-        let mut output = markdown_header(&meeting, now_ms);
-        if range.is_bounded() {
-            let _ = writeln!(output, "- Range: {}", range.describe());
-        }
-        if let Some(notes) = &meeting.manifest.notes {
-            let _ = write!(output, "\n{}\n", notes_markdown(notes));
-        }
-        let chapters = meeting.chapter_views(now_ms);
-        if !chapters.is_empty() {
-            output.push_str("\n## Chapters\n\n");
-            for view in &chapters {
-                let _ = write!(
-                    output,
-                    "{}. {} · {}",
-                    view.number,
-                    format_duration(view.chapter.start_ms),
-                    view.chapter.title
-                );
-                if !view.chapter.summary.is_empty() {
-                    let _ = write!(output, " — {}", view.chapter.summary);
-                }
-                output.push('\n');
-            }
-        }
-        let transcript = if entries.is_empty() && range.is_bounded() {
-            "No transcript entries in this range.".into()
-        } else {
-            transcript_markdown(&meeting.manifest, &entries)
-        };
-        let _ = write!(output, "\n## Transcript\n\n{transcript}\n");
-        Ok(output)
-    }
-
-    /// One chapter as Markdown: the meeting's metadata, then the chapter's
-    /// name, line, and turns.
-    pub fn chapter_markdown(&self, id: &str, number: usize, now_ms: u64) -> Result<String> {
-        let meeting = self.meeting(id)?;
-        let view = meeting.chapter(number, now_ms)?;
-        let mut output = markdown_header(&meeting, now_ms);
-        let _ = writeln!(
-            output,
-            "- Chapter: {} of {} · {}",
-            view.number,
-            meeting.manifest.chapters.len(),
-            view.span()
-        );
-        let _ = write!(output, "\n{}\n", view.markdown());
-        Ok(output)
-    }
-
-    /// A meeting's chapters with their spans and lines.
-    pub fn chapters(&self, id: &str, now_ms: u64) -> Result<String> {
-        let meeting = self.meeting(id)?;
-        let mut output = String::new();
-        let _ = writeln!(output, "{}", meeting.heading());
-        let chapters = meeting.chapter_views(now_ms);
-        if chapters.is_empty() {
-            let _ = writeln!(
-                output,
-                "{}",
-                if meeting.in_progress {
-                    "No chapters yet. Chapters appear every few minutes while a meeting records \
-with live chapters on."
-                } else {
-                    "No chapters are stored for this meeting. This read-only reader never \
-generates them; read the meeting with get_transcript or `hushrelay meetings show`."
-                }
-            );
-            return Ok(output);
-        }
-        let _ = writeln!(
-            output,
-            "{} chapters, {}:",
-            chapters.len(),
-            if meeting.manifest.chapters_refined {
-                "boundaries corrected over the whole transcript"
-            } else if meeting.in_progress {
-                "named live while recording"
-            } else {
-                "named live while recording; boundaries not corrected"
-            }
-        );
-        for view in &chapters {
-            let _ = writeln!(
-                output,
-                "{}. {} · {}",
-                view.number,
-                view.span(),
-                view.chapter.title
-            );
-            if !view.chapter.summary.is_empty() {
-                let _ = writeln!(output, "   {}", view.chapter.summary);
-            }
-        }
-        let _ = writeln!(
-            output,
-            "\nModel-written names that may be wrong. Read a chapter with get_transcript (start \
-and end as shown) or `hushrelay meetings show {} --chapter N`.",
-            meeting.id
-        );
-        Ok(output)
-    }
-}
-
-fn markdown_header(meeting: &Meeting, now_ms: u64) -> String {
-    let mut output = format!("# {}\n\n", meeting.title());
-    let _ = writeln!(output, "- Meeting: {}", meeting.id);
-    let _ = writeln!(output, "- Started: {}", iso_local(meeting.start_ms()));
-    let _ = writeln!(
-        output,
-        "- Duration: {}",
-        format_duration(meeting.duration_ms(now_ms))
-    );
-    if let Some(app) = &meeting.manifest.app {
-        let _ = writeln!(output, "- App: {app}");
-    }
-    let _ = writeln!(
-        output,
-        "- Status: {} · {}",
-        meeting.status_label(),
-        meeting.source.label()
-    );
-    output
 }
 
 fn write_skipped(output: &mut String, skipped: &[Skipped]) {
@@ -658,6 +473,10 @@ fn load(directory: &Path, id: &str, in_progress: bool) -> Result<Meeting> {
     };
     entries.retain(|entry| !entry.text.trim().is_empty());
     entries.sort_by_key(|entry| entry.start_ms);
+    let imported_file = ImportedFile::read(directory).unwrap_or_else(|error| {
+        warnings.push(format!("{error:#}"));
+        None
+    });
     Ok(Meeting {
         id: id.into(),
         manifest,
@@ -666,6 +485,7 @@ fn load(directory: &Path, id: &str, in_progress: bool) -> Result<Meeting> {
         source,
         entries,
         warnings,
+        imported_file,
         passages: OnceLock::new(),
     })
 }
@@ -712,7 +532,8 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn passages(manifest: &MeetingManifest, entries: &[TranscriptEntry]) -> Vec<Passage> {
+fn passages(meeting: &Meeting) -> Vec<Passage> {
+    let (manifest, entries) = (&meeting.manifest, &meeting.entries);
     let speech =
         |turn: &TranscriptEntry| PassageKind::Speech(manifest.labels().of(turn).to_string());
     let mut passages = coalesce_with_options(
@@ -727,7 +548,15 @@ fn passages(manifest: &MeetingManifest, entries: &[TranscriptEntry]) -> Vec<Pass
     .map(|turn| Passage::new(speech(&turn), turn.start_ms, turn.text))
     .collect::<Vec<_>>();
     if let Some(notes) = &manifest.notes {
-        let text = format!("{}. {}", notes.title.trim(), notes.summary.trim());
+        let mut text = format!("{}. {}", notes.title.trim(), notes.summary.trim());
+        for item in meeting
+            .imported_file
+            .iter()
+            .flat_map(ImportedFile::outcomes)
+        {
+            text.push(' ');
+            text.push_str(&item);
+        }
         passages.push(Passage::new(PassageKind::Notes, 0, text));
     }
     passages
