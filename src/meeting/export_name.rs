@@ -562,13 +562,13 @@ mod tests {
     #[test]
     fn the_audit_title_never_loses_a_partial_word() {
         for title in [
-            "Tech Conference Timing and Costs - small talk tech, artifacts feature, hushrelay word fixer",
-            "Tech Conference Timing and Costs - small talk tech, artifacts feature, hushrelay word fixer v2",
+            "Tech Conference Timing and Costs - small talk tech, artifacts feature, hex word fixer",
+            "Tech Conference Timing and Costs - small talk tech, artifacts feature, hex word fixer v2",
         ] {
             let shown = file_title(title);
             assert_eq!(
                 shown,
-                "Tech Conference Timing and Costs - small talk tech, artifacts feature, hushrelay word"
+                "Tech Conference Timing and Costs - small talk tech, artifacts feature, hex word"
             );
             assert!(!shown.ends_with(" f") && !shown.ends_with(" fi"), "{shown}");
             assert_whole_words(title, &shown);
