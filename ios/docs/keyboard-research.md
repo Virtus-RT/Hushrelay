@@ -1,6 +1,6 @@
 # Internal keyboard research
 
-`HushrelayMobileResearch` is a separate iPhone app (`ai.virtus.hushrelay.mobile.research`) with
+`HushrelayMobileResearch` is a separate iPhone app (`dev.hushrelay.ios.research`) with
 the real keyboard extension, built from the same `HushrelayKeyboard` and `HushrelayShared`
 sources under the separate `HushrelayKeyboardResearch` bundle ID. It shares the existing
 App Group for keyboard settings. Both research targets use `ResearchTypingLogs/`;

@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 /// A meeting as a `.hushrelaymeeting` file for the share sheet or Files (`docs/specs/hushrelay-meeting.md`): the
 /// raw and cleaned lines, the summary with its decisions and next steps, and the chapters. No audio.
 nonisolated enum MeetingExport {
-    /// `ai.virtus.hushrelay.meeting`, declared in Info.plist (exported type, conforming to JSON).
-    static let type = UTType(exportedAs: "ai.virtus.hushrelay.meeting", conformingTo: .json)
+    /// `dev.hushrelay.meeting`, declared in Info.plist (exported type, conforming to JSON).
+    static let type = UTType(exportedAs: "dev.hushrelay.meeting", conformingTo: .json)
 
     struct Prepared: Sendable {
         let url: URL

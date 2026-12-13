@@ -57,7 +57,7 @@ def main():
             subprocess.run(adb + ['shell', 'mkdir', '-p', dev], check=True)
             subprocess.run(adb + ['push', tmp / 'replay-dex.jar', dev + '/replay.jar'], check=True, capture_output=True)
             subprocess.run(adb + ['push', MODELS / 'never-suggest.tsv', dev], check=True, capture_output=True)
-            apk = subprocess.check_output(adb + ['shell', 'pm', 'path', 'ai.virtus.hushrelay'], text=True).strip().removeprefix('package:')
+            apk = subprocess.check_output(adb + ['shell', 'pm', 'path', 'dev.hushrelay.android'], text=True).strip().removeprefix('package:')
         for lang in args.languages:
             source = paths(lang, args.noise, args.out)
             words = args.out / f'{lang}-{args.noise}-words.tsv'

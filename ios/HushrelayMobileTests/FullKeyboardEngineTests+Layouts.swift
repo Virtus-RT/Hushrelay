@@ -52,8 +52,8 @@ extension FullKeyboardEngineTests {
         guard #available(iOS 26.0, *) else { throw XCTSkip("edge effects arrived in iOS 26") }
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         view.emojiOverride = true
-        let defaults = UserDefaults(suiteName: "ai.virtus.hushrelay.tests.emoji-panel")
-        defaults?.removePersistentDomain(forName: "ai.virtus.hushrelay.tests.emoji-panel")
+        let defaults = UserDefaults(suiteName: "dev.hushrelay.ios.tests.emoji-panel")
+        defaults?.removePersistentDomain(forName: "dev.hushrelay.ios.tests.emoji-panel")
         view.makeEmojiUsage = { EmojiUsageStore(defaults: defaults) }
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 306)
         view.layoutIfNeeded()
@@ -73,7 +73,7 @@ extension FullKeyboardEngineTests {
                 XCTAssertTrue(edge.isHidden, "\(Swift.type(of: scrollView)) at \(scrollView.frame)")
             }
         }
-        defaults?.removePersistentDomain(forName: "ai.virtus.hushrelay.tests.emoji-panel")
+        defaults?.removePersistentDomain(forName: "dev.hushrelay.ios.tests.emoji-panel")
     }
 
     /// Frequently used is a full block, as the system keyboard's: eight columns of the
@@ -81,7 +81,7 @@ extension FullKeyboardEngineTests {
     func testFrequentlyUsedFillsEightColumns() throws {
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         view.emojiOverride = true
-        let suite = "ai.virtus.hushrelay.tests.emoji-frequent"
+        let suite = "dev.hushrelay.ios.tests.emoji-frequent"
         let defaults = UserDefaults(suiteName: suite)
         defaults?.removePersistentDomain(forName: suite)
         let usage = EmojiUsageStore(defaults: defaults)

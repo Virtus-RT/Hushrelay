@@ -1,6 +1,6 @@
 # Data safety answers
 
-For Hushrelay for Android (`ai.virtus.hushrelay`), including its input method and bundled libraries. Quoted definitions are from [Play’s Data safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469).
+For Hushrelay for Android (`dev.hushrelay.android`), including its input method and bundled libraries. Quoted definitions are from [Play’s Data safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469).
 
 Send feedback (Home › Send feedback, in every build with a report key, Play builds included) means Hushrelay now “collects” in Play’s sense: “"Collect" means transmitting data from your app off a user’s device.” These answers replace the earlier “No data collected” before the first Play upload that contains it.
 
@@ -32,6 +32,6 @@ Not collected: audio, typed text in other apps, transcripts, vocabulary, correct
 
 The microphone is used only when the person starts dictation, or presses Record in Meetings (a `microphone` foreground service with an ongoing notification and a Stop button; declare it in Play Console › App content › Foreground service permissions, with a video of Record being pressed). Audio is processed in memory (meeting audio sits in the cache as short chunks until its text is saved) and is never kept as a recording. Meeting text is kept on the phone only, outside backups, and sent nowhere by Hushrelay; the summary is written by Gemini Nano on the phone through ML Kit GenAI, whose own usage metrics Google processes (review the Data safety wording for ML Kit before submitting). Suggestions and corrections run on-device. Choosing to insert text into another app gives it the text; that app’s handling of it is separate.
 
-**Privacy policy URL:** https://dev.virtusrt.ai/hushrelay/privacy
+**Privacy policy URL:** https://dev.hushrelay.dev/privacy
 
 **In-app text:** Settings → Privacy → Privacy policy, from [the Android policy](policy/privacy-policy.txt), which now has a “Feedback you send” section. The live page must say the same for Android before submission.

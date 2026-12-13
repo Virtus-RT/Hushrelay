@@ -32,7 +32,7 @@ if [ -e "$installed_bundle" ] || [ -L "$installed_bundle" ]; then
   # The Kit-signed com.kitlangton.hex2 build and the pre-rename anomaly.hex
   # build are the same Rust app under older identities.
   case "$existing_id" in
-    ai.virtus.hushrelay | anomaly.hex | com.kitlangton.hex2) ;;
+    dev.hushrelay.macos | anomaly.hex | com.kitlangton.hex2) ;;
     *)
       echo "Refusing to replace $installed_bundle: it is not the Rust Hushrelay app. Install the new app manually." >&2
       exit 1

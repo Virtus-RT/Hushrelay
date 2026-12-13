@@ -50,7 +50,7 @@ case "$CHANNEL" in
     number=$((GITHUB_RUN_NUMBER + 100))
     release_channel=dev release_version="0.0.0-dev-$number" tag=""
     # The dev changelog lists what each build changed (dev-notes branch).
-    notes="https://virtusrt.ai/hushrelay/dev#$release_version"
+    notes="https://hushrelay.dev/dev#$release_version"
     if [ "$CHANNEL" = check ]; then
       tag="v0.0.0-test-$number"
       notes="https://github.com/$GITHUB_REPOSITORY/commit/$SHA"
@@ -61,7 +61,7 @@ esac
 {
   echo "version=$version"
   echo "channel=$CHANNEL"
-  echo "service=https://virtusrt.ai/release"
+  echo "service=https://dl.hushrelay.dev/release"
   echo "tag=$tag"
   echo "notes-url=$notes"
   echo "release-channel=$release_channel"

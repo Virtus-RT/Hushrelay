@@ -78,7 +78,7 @@ struct ClipboardHistorySettings {
 
 /// Serialized, atomic, owner-only (`0o600`), backup-excluded disk persistence.
 nonisolated private enum ClipboardFileIO {
-    static let queue = DispatchQueue(label: "ai.virtus.hushrelay.clipboard-history.io", qos: .utility)
+    static let queue = DispatchQueue(label: "dev.hushrelay.ios.clipboard-history.io", qos: .utility)
 
     static func read(from url: URL) -> [ClipboardEntry]? {
         guard let data = try? Data(contentsOf: url) else { return nil }

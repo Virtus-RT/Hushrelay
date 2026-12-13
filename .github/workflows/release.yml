@@ -23,7 +23,7 @@ name: Release
 #   jobs is signed or published.
 #
 # This file and .github/release/ are the security boundary for releases, and
-# a ruleset lets only Dax change .github/ (docs/releasing.md).
+# a ruleset lets only @slashdevcorpse change .github/ (docs/releasing.md).
 #
 # There is one environment, release, like OpenCode's: no approval, deployment
 # policy dev only. The service authorizes publish jobs by their OIDC token:
@@ -78,7 +78,7 @@ defaults:
     shell: bash
 
 env:
-  HUSHRELAY_TEAM_ID: 5NZ4Q7NXJ4
+  HUSHRELAY_TEAM_ID: YG8TW2523B
 
 jobs:
   plan:
@@ -151,7 +151,7 @@ jobs:
   # clean data folder (scripts/check-onboarding.sh, Linux; the macOS and
   # Windows scenes are fixtures of the same window, rendered here), from
   # repository code with no secrets. Publishing waits for this job and the
-  # three suites above; its scene images go into the go/no-go given to Dax.
+  # three suites above; its scene images go into the go/no-go given to @slashdevcorpse.
   onboarding:
     needs: plan
     if: needs.plan.outputs.channel == 'stable' || needs.plan.outputs.channel == 'check'
@@ -197,7 +197,7 @@ jobs:
             /tmp/rune-settings-*-actual.png
           if-no-files-found: ignore
 
-  # Hushrelay.app as the release identity (ai.virtus.hushrelay), ad-hoc signed; sign-macos
+  # Hushrelay.app as the release identity (dev.hushrelay.macos), ad-hoc signed; sign-macos
   # signs it with the Developer ID.
   build-macos:
     needs: plan
@@ -796,7 +796,7 @@ jobs:
           curl -fsS "$LINUX_X64_URL" | cmp - "$x64"
           curl -fsS "$LINUX_ARM64_URL" | cmp - "$arm64"
           mkdir -p "$RUNNER_TEMP/aur-out"
-          (cd "$stage" && cp PKGBUILD .SRCINFO ai.virtus.hushrelay.desktop hushrelay.service LICENSE hushrelay-bin.install ai.virtus.hushrelay-*.png "$RUNNER_TEMP/aur-out/")
+          (cd "$stage" && cp PKGBUILD .SRCINFO dev.hushrelay.macos.desktop hushrelay.service LICENSE hushrelay-bin.install dev.hushrelay.macos-*.png "$RUNNER_TEMP/aur-out/")
           { echo '### AUR PKGBUILD'; echo '```'; cat "$stage/PKGBUILD"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - id: upload
         uses: ./.github/release/upload
@@ -966,7 +966,7 @@ jobs:
 
   # Once the build is the dev channel's release, its notes replace
   # dev-notes.json on the one-commit `dev-notes` branch, which
-  # https://virtusrt.ai/hushrelay/files/dev-notes.json, https://virtusrt.ai/hushrelay/dev, and
+  # https://hushrelay.dev/files/dev-notes.json, https://hushrelay.dev/dev, and
   # the app's update item read. The job needs only the last commit's
   # GITHUB_TOKEN, so it runs outside the release environment and holds no
   # bucket credential.

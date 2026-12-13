@@ -1,16 +1,16 @@
-// One Worker serves Hushrelay under /hushrelay on its host: the site, /hushrelay/files (the
+// One Worker serves Hushrelay under / on its host: the site, /files (the
 // installers and appcast built with the site, the dev notes, and the frozen
 // 2.3.1 feeds and artifacts in the read-only files bucket), and
-// /hushrelay/download/dev, the latest dev channel Mac download, /hushrelay/dev, the dev
+// /download/dev, the latest dev channel Mac download, /dev, the dev
 // builds' changelog, and
-// /hushrelay/download/<target>, the release every download button names,
-// /hushrelay/download/android, the newest Hushrelay Preview APK, and /hushrelay/ios,
+// /download/<target>, the release every download button names,
+// /download/android, the newest Hushrelay Preview APK, and /ios,
 // Hushrelay for iPhone on the App Store. Other hosts and
 // plain HTTP redirect to the canonical host. `cf dev` with ANY_HOST set turns
 // the redirect off for local testing. Every host but production is a preview:
 // its responses carry X-Robots-Tag: noindex, nofollow, and the pages' canonicals
-// name virtusrt.ai, so dev.virtusrt.ai is never the indexed copy.
-import { ANDROID_DOWNLOAD_PATH, ANDROID_PREVIEW_URL, BASE_PATH, DEV_DOWNLOAD_PATH, DEV_NOTES_PATH, DEV_NOTES_URL, DOWNLOAD_PATH, FILES_PATH, IOS_PATH, MEETINGS_PATH, PRODUCTION_HOST, RELEASE_SERVICE, stripBase, withBase } from "./src/base"
+// name hushrelay.dev, so dev.hushrelay.dev is never the indexed copy.
+import { ANDROID_DOWNLOAD_PATH, ANDROID_PREVIEW_URL, DEV_DOWNLOAD_PATH, DEV_NOTES_PATH, DEV_NOTES_URL, DOWNLOAD_PATH, FILES_PATH, IOS_PATH, MEETINGS_PATH, PRODUCTION_HOST, RELEASE_SERVICE, stripBase, withBase } from "./src/base"
 import { parseDevNotes, renderDevNotes } from "./src/dev-notes"
 
 type Env = {
@@ -44,9 +44,9 @@ async function respond(request: Request, env: Env): Promise<Response> {
     url.port = ""
     return Response.redirect(url.toString(), 301)
   }
-  // The home page and the Meetings showcase load files relative to their
-  // folder, so they live at their trailing-slash address.
-  if (url.pathname === BASE_PATH || url.pathname === MEETINGS_PATH) {
+  // The Meetings showcase loads files relative to its folder, so it lives at
+  // its trailing-slash address.
+  if (url.pathname === MEETINGS_PATH) {
     url.pathname = `${url.pathname}/`
     return Response.redirect(url.toString(), 301)
   }
@@ -64,7 +64,7 @@ async function respond(request: Request, env: Env): Promise<Response> {
   if (url.pathname === DEV_NOTES_PATH || url.pathname === `${DEV_NOTES_PATH}/`) return devNotes(request, env)
   if (url.pathname.startsWith(`${DOWNLOAD_PATH}/`)) return download(request, url.pathname.slice(DOWNLOAD_PATH.length + 1))
 
-  // The route also matches paths like /hexagon, which are not ours.
+  // The route owns the whole host, so every path is ours.
   const path = stripBase(url.pathname)
   if (path === undefined) return new Response("Not found", { status: 404 })
   const assetUrl = new URL(url)
@@ -93,7 +93,7 @@ async function respond(request: Request, env: Env): Promise<Response> {
   })
 }
 
-// /hushrelay/ios, the short link to Hushrelay for iPhone on the App Store.
+// /ios, the short link to Hushrelay for iPhone on the App Store.
 const APP_STORE_URL = "https://apps.apple.com/us/app/hex-voice-dictation-keyboard/id6836837368"
 
 const DOCS = new Map([
@@ -123,9 +123,9 @@ const DOWNLOAD_TARGETS = new Set([
   "windows-arm64",
 ])
 
-// Redirects /hushrelay/download/<target> to the release service's alias for
+// Redirects /download/<target> to the release service's alias for
 // <target> on the stable channel (the dev channel while there is no stable
-// release, decided per request), and /hushrelay/download/dev/<target> to the dev
+// release, decided per request), and /download/dev/<target> to the dev
 // channel's.
 async function download(request: Request, path: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {

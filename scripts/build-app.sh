@@ -9,24 +9,24 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 # HUSHRELAY_LOCAL_BUILD=1 marks a build made from a checkout for its owner's own
 # machine (Developer ID signed as usual): it shows "Local build · updates off"
 # with its commit and never checks for or offers updates.
-# HUSHRELAY_RELEASE_UNSIGNED=1 builds the release app (Hushrelay, ai.virtus.hushrelay) ad-hoc
+# HUSHRELAY_RELEASE_UNSIGNED=1 builds the release app (Hushrelay, dev.hushrelay.macos) ad-hoc
 # signed: the Release workflow's build job, which holds no credentials. Its
 # sign-macos job signs it with the Developer ID (.github/release/sign-macos.sh).
 if [ "${HUSHRELAY_RELEASE_UNSIGNED:-}" = 1 ]; then
   team_id=
   identity=-
   app_name=Hushrelay
-  bundle_id=ai.virtus.hushrelay
+  bundle_id=dev.hushrelay.macos
 elif [ "${HUSHRELAY_TEST_BUILD:-}" = 1 ]; then
   team_id=
   identity=-
   app_name="Hushrelay Test"
-  bundle_id=ai.virtus.hushrelay.test
+  bundle_id=dev.hushrelay.macos.test
 else
   team_id=${HUSHRELAY_TEAM_ID:?Set HUSHRELAY_TEAM_ID to the Apple Developer signing team}
   identity=$(hushrelay_codesign_identity "$team_id")
   app_name=Hushrelay
-  bundle_id=ai.virtus.hushrelay
+  bundle_id=dev.hushrelay.macos
 fi
 # Every build carries the `capture` experiment (dormant until enabled), with
 # Scrawl's `scrawl-helper` beside `hushrelay`, where the engine looks for it.

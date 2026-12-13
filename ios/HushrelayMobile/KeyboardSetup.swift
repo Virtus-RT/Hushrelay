@@ -8,9 +8,9 @@ import UIKit
 @Observable
 final class KeyboardSetupMonitor {
     #if HUSHRELAY_RESEARCH
-    static let keyboardBundleID = "ai.virtus.hushrelay.mobile.research.keyboard"
+    static let keyboardBundleID = "dev.hushrelay.ios.research.keyboard"
     #else
-    static let keyboardBundleID = "ai.virtus.hushrelay.mobile.keyboard"
+    static let keyboardBundleID = "dev.hushrelay.ios.keyboard"
     #endif
 
     private let bridge: KeyboardBridge

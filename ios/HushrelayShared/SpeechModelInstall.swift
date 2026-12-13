@@ -245,7 +245,7 @@ nonisolated enum SpeechModelInstall {
             monitor.pathUpdateHandler = { path in
                 if once.claim() { continuation.resume(returning: path.status) }
             }
-            monitor.start(queue: DispatchQueue(label: "ai.virtus.hushrelay.speech.path"))
+            monitor.start(queue: DispatchQueue(label: "dev.hushrelay.ios.speech.path"))
         }
         return status == .satisfied
     }

@@ -462,7 +462,7 @@ mod tests {
         // rule explicitly: the capture has no URL or working folder, so the app is
         // the only thing left to key on.
         for (id, name) in [
-            ("ai.virtus.hushrelay", "Hushrelay"),
+            ("dev.hushrelay.macos", "Hushrelay"),
             ("com.apple.finder", "Finder"),
             ("com.tinyspeck.slackmacgap", "Slack"),
             ("com.brave.Browser", "Brave Browser"),
@@ -523,10 +523,10 @@ mod tests {
         // A bundle ID offers an app rule, even for a general-purpose app: the
         // checkout is only the last resort when there is no app to key on.
         assert_eq!(
-            rule_match_with_dev_build(None, None, Some("ai.virtus.hushrelay"), Some(&root), None),
+            rule_match_with_dev_build(None, None, Some("dev.hushrelay.macos"), Some(&root), None),
             Some(RuleMatch::App {
-                bundle_id: "ai.virtus.hushrelay".into(),
-                name: "ai.virtus.hushrelay".into(),
+                bundle_id: "dev.hushrelay.macos".into(),
+                name: "dev.hushrelay.macos".into(),
             })
         );
         assert_eq!(

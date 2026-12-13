@@ -1,5 +1,5 @@
 //! Feature locks an organization sets through managed preferences (macOS
-//! configuration profiles) in the `ai.virtus.hushrelay` domain: `DisableMeetings`,
+//! configuration profiles) in the `dev.hushrelay.macos` domain: `DisableMeetings`,
 //! `DisableAnnotate`, `DisableOpenCodeProcessing`, `DisableTransforms`, and
 //! `DisableLabs`, plus `RestrictTransformsToLoopback`, which keeps
 //! transformations on but holds their `fetch` to this computer and runs no
@@ -47,7 +47,7 @@ impl Lock {
         Self::LoopbackTransforms,
     ];
 
-    /// Its key in the `ai.virtus.hushrelay` managed preferences.
+    /// Its key in the `dev.hushrelay.macos` managed preferences.
     pub const fn key(self) -> &'static str {
         match self {
             Self::Meetings => "DisableMeetings",
@@ -240,7 +240,7 @@ mod platform {
         CFPreferencesAppValueIsForced, CFPreferencesGetAppBooleanValue, CFString,
     };
 
-    const DOMAIN: &str = "ai.virtus.hushrelay";
+    const DOMAIN: &str = "dev.hushrelay.macos";
 
     /// Whether a configuration profile forces `key` to true.
     pub fn forced(key: &str) -> bool {

@@ -91,7 +91,7 @@ nonisolated final class CleanupV3Engine: CleanupV3Cleaning, @unchecked Sendable 
         let config: CleanupV3Config
     }
 
-    private let queue = DispatchQueue(label: "ai.virtus.hushrelay.cleanup-tagger-v3", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dev.hushrelay.ios.cleanup-tagger-v3", qos: .userInitiated)
     private let directory: URL
     private let modelsDirectory: URL
     private let usesDefaultDirectory: Bool

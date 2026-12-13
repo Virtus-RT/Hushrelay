@@ -15,10 +15,10 @@
 mode=$1
 case "$mode" in
   dev)
-    worker=hushrelay-dev-site host=dev.virtusrt.ai bucket=hushrelay-dev-files
+    worker=hushrelay-dev-site host=dev.hushrelay.dev bucket=hushrelay-dev-files
     ;;
   production)
-    worker=hushrelay-production-site host=virtusrt.ai bucket=hushrelay-production-files
+    worker=hushrelay-production-site host=hushrelay.dev bucket=hushrelay-production-files
     ;;
   *) die "Unknown site mode: $mode" ;;
 esac
@@ -49,8 +49,7 @@ jq -e --arg worker "$worker" --arg host "$host" --arg bucket "$bucket" '
   and ((.compatibilityFlags // []) | all(type == "string"))
   and .assets == {runWorkerFirst: true}
   and .triggers == [
-    {type: "fetch", pattern: "\($host)/hushrelay", zone: $host},
-    {type: "fetch", pattern: "\($host)/hushrelay/*", zone: $host}
+    {type: "fetch", pattern: "\($host)/*", zone: $host}
   ]
   and .workersDev == false
   and .previewUrls == false

@@ -206,7 +206,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
             let to = Dest::new("ACME", "suggested");
             let mut beats = vec![In(Input::RuleMatch(Some(
                 crate::capture_host::RuleMatch::App {
-                    bundle_id: "ai.virtus.hushrelay".into(),
+                    bundle_id: "dev.hushrelay.macos".into(),
                     name: "Hushrelay".into(),
                 },
             )))];

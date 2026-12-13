@@ -9,7 +9,7 @@ Start with the document for your task.
 - [`linux.md`](linux.md): Linux X11 and Wayland requirements, portals, and installation.
 - [`nix.md`](nix.md): Nix flake packaging, development shell, and Home Manager autostart.
 - [`../site/public/docs/transforms.md`](../site/public/docs/transforms.md): TypeScript transformation API (`~/.config/hushrelay/hushrelay.config.ts`).
-- [`../site/public/docs/admin.md`](../site/public/docs/admin.md): macOS managed-preference feature locks (`ai.virtus.hushrelay`).
+- [`../site/public/docs/admin.md`](../site/public/docs/admin.md): macOS managed-preference feature locks (`dev.hushrelay.macos`).
 - [`../ios/README.md`](../ios/README.md) & [`../android/README.md`](../android/README.md): build and test Hushrelay Mobile on iOS and Android.
 - [`../sdk/typescript/README.md`](../sdk/typescript/README.md): public `@kitlangton/hex` TypeScript transcription SDK.
 
@@ -34,4 +34,4 @@ Start with the document for your task.
 
 ## Releases
 
-`releases/` contains versioned release notes (`docs/releases/<X.Y.Z>.md`) that build `/hushrelay/changelog` and gate stable releases. Preserve published release notes as historical records.
+`releases/` contains versioned release notes (`docs/releases/<X.Y.Z>.md`) that build `/changelog` and gate stable releases. Preserve published release notes as historical records.

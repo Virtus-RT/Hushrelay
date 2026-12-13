@@ -1,6 +1,6 @@
 # Hushrelay keyboard on Google Play
 
-**Before submission:** the [public privacy policy](https://dev.virtusrt.ai/hushrelay/privacy) currently returns HTTP 200 but explicitly covers only iPhone. Add the [Android policy text](policy/privacy-policy.txt) at that URL alongside the iPhone policy. The signed app already shows the Android text offline in Privacy → Privacy policy.
+**Before submission:** the [public privacy policy](https://dev.hushrelay.dev/privacy) currently returns HTTP 200 but explicitly covers only iPhone. Add the [Android policy text](policy/privacy-policy.txt) at that URL alongside the iPhone policy. The signed app already shows the Android text offline in Privacy → Privacy policy.
 
 ## Listing files
 
@@ -23,7 +23,7 @@ Default language: English (United States). Store category: **Tools**. No account
 
 ## Release candidate
 
-`ai.virtus.hushrelay` · 0.2.3 (version code 6) · Android 12+ · arm64-v8a. The table below records the initial 0.2.0 open-testing bundle sizing baseline against 0.1.0.
+`dev.hushrelay.android` · 0.2.3 (version code 6) · Android 12+ · arm64-v8a. The table below records the initial 0.2.0 open-testing bundle sizing baseline against 0.1.0.
 
 | Size | 0.2.0 bytes | 0.1.0 bytes |
 | --- | ---: | ---: |

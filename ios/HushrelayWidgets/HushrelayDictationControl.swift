@@ -4,7 +4,7 @@ import WidgetKit
 
 @available(iOS 18.0, *)
 struct HushrelayDictationControl: ControlWidget {
-    static let kind = "ai.virtus.hushrelay.mobile.control.dictate"
+    static let kind = "dev.hushrelay.ios.control.dictate"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {

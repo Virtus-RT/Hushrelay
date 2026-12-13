@@ -103,12 +103,13 @@ val feedbackKey = providers.gradleProperty("hushrelayFeedbackKey").orNull?.trim(
 check(feedbackKey.isEmpty() || Regex("bh_pub_[0-9a-f]{64}").matches(feedbackKey)) { "hushrelayFeedbackKey must be a Bellhop report key (bh_pub_…)" }
 
 android {
+    // The Kotlin package stays ai.virtus.hushrelay; the store identity is applicationId below.
     namespace = "ai.virtus.hushrelay"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "ai.virtus.hushrelay"
+        applicationId = "dev.hushrelay.android"
         minSdk = 31
         targetSdk = 36
         versionCode = 6

@@ -147,7 +147,7 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         "Teach me about Hushrelay and help me configure it",
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
-        "Copies agent instructions with virtusrt.ai/hushrelay/skill.md",
+        "Copies agent instructions with hushrelay.dev/skill.md",
         "hushrelay history · hushrelay vocabulary add",
         "hushrelay meetings show latest",
     ] {
@@ -175,7 +175,7 @@ fn a_prompt_copies_its_words_and_says_copied() {
     }
     assert_eq!(
         Prompt::Teach.text(),
-        "Read https://virtusrt.ai/hushrelay/skill.md and run `hushrelay status --json` and `hushrelay settings list --json`, then teach me what Hushrelay can do and help me configure it for how I work."
+        "Read https://hushrelay.dev/skill.md and run `hushrelay status --json` and `hushrelay settings list --json`, then teach me what Hushrelay can do and help me configure it for how I work."
     );
     assert_eq!(
         Prompt::Vocabulary.text(),

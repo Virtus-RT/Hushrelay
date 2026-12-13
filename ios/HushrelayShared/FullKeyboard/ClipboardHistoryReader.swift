@@ -16,7 +16,7 @@ final class ClipboardHistoryReader {
     private let store: ClipboardHistoryStore
     private let tracker: KeyboardClipboardTracker
     private let settings: ClipboardHistorySettings
-    private let readQueue = DispatchQueue(label: "ai.virtus.hushrelay.clipboard-read", qos: .userInitiated)
+    private let readQueue = DispatchQueue(label: "dev.hushrelay.ios.clipboard-read", qos: .userInitiated)
 
     private var observer: NSObjectProtocol?
     private var generation: UInt64 = 0

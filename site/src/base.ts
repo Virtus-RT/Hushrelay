@@ -1,11 +1,11 @@
-// The site lives under /hushrelay on virtusrt.ai (production) and dev.virtusrt.ai (dev), and
-// the release files under /hushrelay/files. Pages keep root-relative paths internally;
-// these helpers add and remove the prefix at the edges.
-export const BASE_PATH = "/hushrelay"
+// The site lives at the root of hushrelay.dev (production) and dev.hushrelay.dev (dev), and
+// the release files under /files. The prefix is empty; the helpers stay so a mount
+// path can come back without touching every page.
+export const BASE_PATH = ""
 export const FILES_PATH = `${BASE_PATH}/files`
-// The Anomaly release service. Its dev stage (dev.virtusrt.ai/release) is only for
+// The Anomaly release service. Its dev stage (dl-dev.hushrelay.dev/release) is only for
 // testing the service itself, so both site environments read production.
-export const RELEASE_SERVICE = "https://virtusrt.ai/release"
+export const RELEASE_SERVICE = "https://dl.hushrelay.dev/release"
 // Redirects to the latest dev channel Mac download (worker.ts).
 export const DEV_DOWNLOAD_PATH = `${BASE_PATH}/download/dev`
 // The dev builds' changelog (worker.ts, src/dev-notes.ts).
@@ -33,13 +33,13 @@ export const ANDROID_DOWNLOAD_PATH = `${DOWNLOAD_PATH}/android`
 // Worker, so the download link never waits for a site deploy.
 export const ANDROID_PREVIEW_URL = "https://raw.githubusercontent.com/Virtus-RT/Hushrelay/android-preview/latest.json"
 
-// The one host that may be indexed. dev.virtusrt.ai and any other preview host
+// The one host that may be indexed. dev.hushrelay.dev and any other preview host
 // serve the same pages, and the Worker marks every response there noindex.
-export const PRODUCTION_HOST = "virtusrt.ai"
+export const PRODUCTION_HOST = "hushrelay.dev"
 
 // The build mode (`--mode dev`) picks the environment; every other mode builds production.
 export function hostForMode(mode: string | undefined): string {
-  return mode === "dev" ? "dev.virtusrt.ai" : PRODUCTION_HOST
+  return mode === "dev" ? "dev.hushrelay.dev" : PRODUCTION_HOST
 }
 
 // Absolute URLs for this build's own links: its install commands, its dev

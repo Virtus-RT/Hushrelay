@@ -152,7 +152,7 @@ private final class RecorderCaptureAdapter: NSObject, ActiveAudioCapture, AVAudi
 
 @MainActor
 final class SystemAudioManager: AudioManaging {
-    private static let log = Logger(subsystem: "ai.virtus.hushrelay.mobile", category: "audio")
+    private static let log = Logger(subsystem: "dev.hushrelay.ios", category: "audio")
     private let session: any AudioSessionControlling
     private let voiceIsolation: VoiceIsolationSettings
     private let whileDictating: WhileDictatingAudioSettings

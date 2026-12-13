@@ -328,8 +328,8 @@ mod tests {
             Some(format!("terminal:{}", root.display()))
         );
         assert_eq!(
-            key_with_dev_build(None, None, Some("ai.virtus.hushrelay"), Some(&root)).as_deref(),
-            Some("app:ai.virtus.hushrelay")
+            key_with_dev_build(None, None, Some("dev.hushrelay.macos"), Some(&root)).as_deref(),
+            Some("app:dev.hushrelay.macos")
         );
     }
 

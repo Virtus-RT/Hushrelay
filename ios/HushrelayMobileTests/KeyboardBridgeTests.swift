@@ -1014,7 +1014,7 @@ final class KeyboardBridgeTests: XCTestCase {
     /// The keyboard's New speech model notice: only where the keyboard would dictate with Hushrelay's
     /// model and it isn't downloaded, at most once a day and three times, never after Open Hushrelay.
     func testTheNewSpeechModelNoticeShowsOnlyWhereItHelpsAndNotOften() throws {
-        let suite = "ai.virtus.hushrelay.tests.model-notice"
+        let suite = "dev.hushrelay.ios.tests.model-notice"
         for name in [suite, suite + ".unmeasured", suite + ".small", suite + ".opened"] {
             UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
         }

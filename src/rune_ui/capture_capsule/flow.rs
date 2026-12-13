@@ -3751,7 +3751,7 @@ mod tests {
         let mut flow = Flow::new();
         flow.input(
             Input::RuleMatch(Some(RuleMatch::App {
-                bundle_id: "ai.virtus.hushrelay".into(),
+                bundle_id: "dev.hushrelay.macos".into(),
                 name: "Hushrelay".into(),
             })),
             0.0,
@@ -3882,7 +3882,7 @@ mod tests {
         let mut flow = Flow::new();
         flow.input(
             Input::RuleMatch(Some(RuleMatch::App {
-                bundle_id: "ai.virtus.hushrelay".into(),
+                bundle_id: "dev.hushrelay.macos".into(),
                 name: "Hushrelay".into(),
             })),
             0.0,

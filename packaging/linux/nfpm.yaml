@@ -13,9 +13,9 @@ version_schema: none
 release: "1"
 section: utils
 priority: optional
-maintainer: Anomaly <hushrelay@virtusrt.ai>
+maintainer: Anomaly <hushrelay@hushrelay.dev>
 vendor: Anomaly
-homepage: https://virtusrt.ai/hushrelay
+homepage: https://hushrelay.dev
 license: MIT
 description: |-
   Hushrelay voice dictation: hold a key, speak, and it types.

@@ -282,9 +282,9 @@ fn open_arguments(
         None => arguments.extend([
             "-b".into(),
             if test_build {
-                "ai.virtus.hushrelay.test"
+                "dev.hushrelay.macos.test"
             } else {
-                "ai.virtus.hushrelay"
+                "dev.hushrelay.macos"
             }
             .into(),
         ]),
@@ -336,11 +336,11 @@ mod tests {
         );
         assert_eq!(
             strings(open_arguments(None, false, vars())),
-            [&env[..], &["-b", "ai.virtus.hushrelay"]].concat()
+            [&env[..], &["-b", "dev.hushrelay.macos"]].concat()
         );
         assert_eq!(
             strings(open_arguments(None, true, [])),
-            ["-b", "ai.virtus.hushrelay.test"]
+            ["-b", "dev.hushrelay.macos.test"]
         );
     }
 }

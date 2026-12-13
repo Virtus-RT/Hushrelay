@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes one Hushrelay Preview build: the preview APK (outside Google Play, ai.virtus.hushrelay.preview) built from one
+# Publishes one Hushrelay Preview build: the preview APK (outside Google Play, dev.hushrelay.android.preview) built from one
 # commit of dev on a build Mac, as its own GitHub pre-release with its own tag at that commit, then points the
 # channel (a branch holding only latest.json and README.md) at it. Hushrelay Preview reads that latest.json to update.
 #
@@ -100,8 +100,8 @@ tools=$(retry ferry sh "$builder" 'ls -d ~/Library/Android/sdk/build-tools/36.0.
 signer=$(retry ferry sh "$builder" "$jdk $tools/apksigner verify --print-certs ~/$remote/android/app/build/outputs/apk/preview/app-preview.apk" | sed -n 's/.*SHA-256 digest: //p' | tr a-f A-F)
 badging=$(retry ferry sh "$builder" "$tools/aapt2 dump badging ~/$remote/android/app/build/outputs/apk/preview/app-preview.apk | head -1")
 [ "$signer" = "$fingerprint" ] || { echo "APK is signed with $signer, not the Hushrelay Preview key" >&2; exit 1; }
-case "$badging" in *"name='ai.virtus.hushrelay.preview' versionCode='$build' versionName='$name'"*) ;; *) echo "unexpected APK: $badging" >&2; exit 1 ;; esac
-echo "checked: signed with the Hushrelay Preview key, ai.virtus.hushrelay.preview, version code $build, version $name"
+case "$badging" in *"name='dev.hushrelay.android.preview' versionCode='$build' versionName='$name'"*) ;; *) echo "unexpected APK: $badging" >&2; exit 1 ;; esac
+echo "checked: signed with the Hushrelay Preview key, dev.hushrelay.android.preview, version code $build, version $name"
 fi
 sha=$(shasum -a 256 "$out/$apk" | cut -d' ' -f1); size=$(stat -f %z "$out/$apk")
 echo "$sha  $apk" > "$out/$apk.sha256"
@@ -126,7 +126,7 @@ cat > "$out/README.md" <<MD
 
 **[Download Hushrelay Preview $version (build $build)]($url)** · $(( size / 1000000 )) MB · Android 12 or later · $(date -u +%Y-%m-%d)
 
-Hushrelay Preview is the [Hushrelay keyboard](https://virtusrt.ai/hushrelay) for Android, before it reaches Google Play. It installs as its own app beside Hushrelay from Google Play, and it finds its own updates: it checks this page's \`latest.json\` when you open it and at most once a day from the keyboard, shows what changed, and **Download update** opens the new build in your browser.
+Hushrelay Preview is the [Hushrelay keyboard](https://hushrelay.dev) for Android, before it reaches Google Play. It installs as its own app beside Hushrelay from Google Play, and it finds its own updates: it checks this page's \`latest.json\` when you open it and at most once a day from the keyboard, shows what changed, and **Download update** opens the new build in your browser.
 
 ## Install
 

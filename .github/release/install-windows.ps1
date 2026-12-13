@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$origin = if ($env:HUSHRELAY_RELEASE_BASE_URL) { $env:HUSHRELAY_RELEASE_BASE_URL.TrimEnd('/') } else { 'https://virtusrt.ai/release' }
+$origin = if ($env:HUSHRELAY_RELEASE_BASE_URL) { $env:HUSHRELAY_RELEASE_BASE_URL.TrimEnd('/') } else { 'https://dl.hushrelay.dev/release' }
 if (-not $origin.StartsWith('https://')) { throw 'HUSHRELAY_RELEASE_BASE_URL must be an https:// URL.' }
 # HUSHRELAY_INSTALL_CHANNEL=dev installs the newest dev build and keeps the
 # install on the Dev update channel; =stable requires the stable release.

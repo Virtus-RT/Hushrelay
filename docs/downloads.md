@@ -3,13 +3,13 @@
 ## Public Paths
 
 ```ts
-virtusrt.ai/release/hex/                      the Anomaly release service (docs/releasing.md)
+dl.hushrelay.dev/release/hex/                      the Anomaly release service (docs/releasing.md)
 ├── index.json, desktop/stable.json        what the site, installers, and apps read
 └── files/<sha256>/<name>                  hushrelay-<v>-macos-arm64.{zip,dmg}, hushrelay-<v>-windows-<arch>.exe,
                                            hushrelay-setup-<v>-windows-<arch>.exe,
                                            hushrelay-<v>-linux-<x64|arm64>{,.deb,.rpm}
-virtusrt.ai/hushrelay                               the one site: platform-aware download (Worker hushrelay-production-site)
-├── download/<target>                      302 to virtusrt.ai/release/hex/desktop/stable/<target> once stable.json
+hushrelay.dev                               the one site: platform-aware download (Worker hushrelay-production-site)
+├── download/<target>                      302 to dl.hushrelay.dev/release/hex/desktop/stable/<target> once stable.json
 │                                          exists, else to .../dev/<target> (the newest dev build)
 ├── install-linux.sh, install-windows.ps1  installers (copied from .github/release/ at the site build)
 └── files/…                                the one owner of every release file (same Worker)
@@ -18,21 +18,21 @@ virtusrt.ai/hushrelay                               the one site: platform-aware
     └── linux-update.json, windows-update.json, windows-aarch64-update.json, releases/HUSHRELAY-2.3.1-…
                                                           frozen 2.3.1 history in hushrelay-production-files,
                                                           read-only from the Worker binding
-dev.virtusrt.ai/hushrelay                           the dev site (reads virtusrt.ai/release; the service's dev stage
+dev.hushrelay.dev                           the dev site (reads dl.hushrelay.dev/release; the service's dev stage
                                            is only for testing the service)
-hex.kitlangton.com, .dev                   legacy site; 301s to virtusrt.ai/hushrelay (nothing links to it)
+hex.kitlangton.com, .dev                   legacy site; 301s to hushrelay.dev (nothing links to it)
 downloads.hex.kitlangton.dev, .com         legacy bucket, frozen at 2.3.1; releases up to 2.3.1
                                            compiled it, so it stays up forever; the Worker in
                                            packaging/legacy-downloads redirects it to
-                                           virtusrt.ai/hushrelay/files (same bytes) once deployed
+                                           hushrelay.dev/files (same bytes) once deployed
 github.com/Virtus-RT/Hushrelay/releases/tag/v<version>       identical-byte mirror of every file (app-v through 2.3.1)
 ```
 
 `docs/releasing.md` describes the Worker config, the workflow that publishes
 these, the credentials, and the transition from the legacy bucket.
 `hushrelay-production-files` was seeded with byte copies of everything the old bucket
-served. A Configuration Rule in the virtusrt.ai zone disables **Browser Integrity
-Check** for `/hushrelay/files/` on virtusrt.ai and dev.virtusrt.ai: the zone check returned
+served. A Configuration Rule in the hushrelay.dev zone disables **Browser Integrity
+Check** for `/files/` on hushrelay.dev and dev.hushrelay.dev: the zone check returned
 HTTP 403 to Python's default user agent. Keep browser challenges off download
 and updater routes.
 
@@ -54,7 +54,7 @@ app mirror link by hand; the Release workflow pushes
 
 App and model downloads have different hosts. Managed networks may need to allow:
 
-- `virtusrt.ai` (paths `/release/` and, for 2.3.1, `/hushrelay/files/`) for app
+- `hushrelay.dev` (paths `/release/` and, for 2.3.1, `/files/`) for app
   downloads and updates (`downloads.hex.kitlangton.dev` too for releases up to
   2.3.1, which reach it through a redirect).
 - GitHub release downloads and their asset delivery host for the alternative DMG

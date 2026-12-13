@@ -1058,7 +1058,7 @@ mod tests {
         ];
         let out = filter_windows(&windows, frame(), 9, &[4], Some(9), None, &mut |_| {
             AppMeta {
-                bundle_id: Some("ai.virtus.hushrelay".into()),
+                bundle_id: Some("dev.hushrelay.macos".into()),
                 regular: true,
             }
         });

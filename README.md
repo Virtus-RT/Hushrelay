@@ -63,26 +63,26 @@ Add a GGUF model of your own with "Add model file…" in the picker.
 ## Downloads
 
 Stable is the current release. Dev is the newest build of `dev` and updates
-itself from the dev channel. The [changelog](https://virtusrt.ai/hushrelay/changelog)
+itself from the dev channel. The [changelog](https://hushrelay.dev/changelog)
 says what each release changed.
 
 | Platform | Stable | Dev |
 | --- | --- | --- |
-| macOS (Apple silicon) | [DMG](https://virtusrt.ai/hushrelay/download/macos-arm64-dmg) | [DMG](https://virtusrt.ai/hushrelay/download/dev/macos-arm64-dmg) |
-| Windows x64 | [Installer](https://virtusrt.ai/hushrelay/download/windows-x64-setup) | [Installer](https://virtusrt.ai/hushrelay/download/dev/windows-x64-setup) |
-| Windows ARM64 | [Installer](https://virtusrt.ai/hushrelay/download/windows-arm64-setup) | [Installer](https://virtusrt.ai/hushrelay/download/dev/windows-arm64-setup) |
-| Linux x86_64 | [Executable](https://virtusrt.ai/hushrelay/download/linux-x64) | [Executable](https://virtusrt.ai/hushrelay/download/dev/linux-x64) |
-| Linux x86_64 (Debian, Ubuntu) | [.deb](https://virtusrt.ai/hushrelay/download/linux-x64-deb) | [.deb](https://virtusrt.ai/hushrelay/download/dev/linux-x64-deb) |
-| Linux x86_64 (Fedora, openSUSE) | [.rpm](https://virtusrt.ai/hushrelay/download/linux-x64-rpm) | [.rpm](https://virtusrt.ai/hushrelay/download/dev/linux-x64-rpm) |
-| Linux ARM64 | [Executable](https://virtusrt.ai/hushrelay/download/linux-arm64) | [Executable](https://virtusrt.ai/hushrelay/download/dev/linux-arm64) |
-| Linux ARM64 (Debian, Ubuntu) | [.deb](https://virtusrt.ai/hushrelay/download/linux-arm64-deb) | [.deb](https://virtusrt.ai/hushrelay/download/dev/linux-arm64-deb) |
-| Linux ARM64 (Fedora, openSUSE) | [.rpm](https://virtusrt.ai/hushrelay/download/linux-arm64-rpm) | [.rpm](https://virtusrt.ai/hushrelay/download/dev/linux-arm64-rpm) |
+| macOS (Apple silicon) | [DMG](https://hushrelay.dev/download/macos-arm64-dmg) | [DMG](https://hushrelay.dev/download/dev/macos-arm64-dmg) |
+| Windows x64 | [Installer](https://hushrelay.dev/download/windows-x64-setup) | [Installer](https://hushrelay.dev/download/dev/windows-x64-setup) |
+| Windows ARM64 | [Installer](https://hushrelay.dev/download/windows-arm64-setup) | [Installer](https://hushrelay.dev/download/dev/windows-arm64-setup) |
+| Linux x86_64 | [Executable](https://hushrelay.dev/download/linux-x64) | [Executable](https://hushrelay.dev/download/dev/linux-x64) |
+| Linux x86_64 (Debian, Ubuntu) | [.deb](https://hushrelay.dev/download/linux-x64-deb) | [.deb](https://hushrelay.dev/download/dev/linux-x64-deb) |
+| Linux x86_64 (Fedora, openSUSE) | [.rpm](https://hushrelay.dev/download/linux-x64-rpm) | [.rpm](https://hushrelay.dev/download/dev/linux-x64-rpm) |
+| Linux ARM64 | [Executable](https://hushrelay.dev/download/linux-arm64) | [Executable](https://hushrelay.dev/download/dev/linux-arm64) |
+| Linux ARM64 (Debian, Ubuntu) | [.deb](https://hushrelay.dev/download/linux-arm64-deb) | [.deb](https://hushrelay.dev/download/dev/linux-arm64-deb) |
+| Linux ARM64 (Fedora, openSUSE) | [.rpm](https://hushrelay.dev/download/linux-arm64-rpm) | [.rpm](https://hushrelay.dev/download/dev/linux-arm64-rpm) |
 
 Or install with:
 
 - Homebrew: `brew install --cask anomalyco/tap/hex`
 - AUR: `yay -S hex-bin`
-- install script (Linux): `curl -fsSL https://virtusrt.ai/hushrelay/install-linux.sh | sh`
+- install script (Linux): `curl -fsSL https://hushrelay.dev/install-linux.sh | sh`
 - Nix (Linux): `nix profile add github:Virtus-RT/Hushrelay`
 
 ## Command line
@@ -128,7 +128,7 @@ metadata, notes, and transcript as Markdown. Point an MCP client at it:
 
 The tools share their queries with `hushrelay meetings`; see
 [`docs/transcript-cli.md`](docs/transcript-cli.md) and
-[virtusrt.ai/hushrelay/mcp](https://virtusrt.ai/hushrelay/mcp).
+[hushrelay.dev/mcp](https://hushrelay.dev/mcp).
 
 More docs are in [`docs/`](docs/README.md).
 

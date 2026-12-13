@@ -7,7 +7,7 @@
     <key>CFBundleExecutable</key>
     <string>HushrelayMicrophoneDriver</string>
     <key>CFBundleIdentifier</key>
-    <string>ai.virtus.hushrelay.microphone.driver</string>
+    <string>dev.hushrelay.macos.microphone.driver</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>

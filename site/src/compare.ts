@@ -1,4 +1,4 @@
-// The comparison pages: /hushrelay/vs-wispr-flow, /hushrelay/vs-superwhisper, and /hushrelay/vs-granola. Hushrelay's
+// The comparison pages: /vs-wispr-flow, /vs-superwhisper, and /vs-granola. Hushrelay's
 // side is checked against docs/ and llms-full.txt; the other app's side
 // against its own public pages, which each page links under the table, read on
 // CHECKED. Keep to what those pages say, and update the date with the facts.
@@ -210,7 +210,7 @@ export const cardPath = (comparison: Comparison) => `${comparison.path}.png`
 
 export function renderComparison(comparison: Comparison, origin: string): string {
   const name = escape(comparison.name)
-  const url = `${origin}${comparison.path.slice("/hushrelay".length)}`
+  const url = `${origin}${comparison.path}`
   const rows = comparison.rows
     .map(
       ([label, hushrelay, other]) =>

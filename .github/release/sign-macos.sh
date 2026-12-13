@@ -27,7 +27,7 @@ app="$work/unpacked/Hushrelay.app"
 if [ ! -d "$app" ] || [ "$(find "$work/unpacked" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" != 1 ]; then
   die "The macOS build must hold exactly Hushrelay.app."
 fi
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = ai.virtus.hushrelay ] ||
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = dev.hushrelay.macos ] ||
   die "Hushrelay.app has the wrong bundle identifier."
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$HUSHRELAY_VERSION" ] ||
   die "Hushrelay.app is not version $HUSHRELAY_VERSION."
@@ -70,7 +70,7 @@ notarize() {
 if [ -f "$app/$optional" ]; then sign "$app/$optional"; fi
 sign "$app/Contents/Library/HushrelayMicrophone.driver"
 # The capture experiment's movie decoder; Hushrelay runs it, so it needs no entitlement.
-sign --identifier ai.virtus.hushrelay.scrawl-helper "$app/Contents/MacOS/scrawl-helper"
+sign --identifier dev.hushrelay.macos.scrawl-helper "$app/Contents/MacOS/scrawl-helper"
 sign --entitlements "$release/hushrelay.entitlements" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 

@@ -21,7 +21,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>ai.virtus.hushrelay.words</string>
+				<string>dev.hushrelay.words</string>
 			</array>
 		</dict>
 	</array>
@@ -43,7 +43,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>ai.virtus.hushrelay.mobile.keyboard-session</string>
+			<string>dev.hushrelay.ios.keyboard-session</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>hushrelay-research-dictation</string>
@@ -94,7 +94,7 @@
 			<key>UTTypeDescription</key>
 			<string>Hushrelay words file</string>
 			<key>UTTypeIdentifier</key>
-			<string>ai.virtus.hushrelay.words</string>
+			<string>dev.hushrelay.words</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -115,7 +115,7 @@
 			<key>UTTypeDescription</key>
 			<string>Hushrelay meeting file</string>
 			<key>UTTypeIdentifier</key>
-			<string>ai.virtus.hushrelay.meeting</string>
+			<string>dev.hushrelay.meeting</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

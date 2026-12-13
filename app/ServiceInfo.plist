@@ -7,7 +7,7 @@
   <key>CFBundleExecutable</key>
   <string>hushrelay-service</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.virtus.hushrelay.service</string>
+  <string>dev.hushrelay.macos.service</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

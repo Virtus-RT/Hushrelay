@@ -237,7 +237,7 @@ fn create_aggregate(tap_uid: &NSString, recorded: &Recorded) -> Result<AudioObje
 fn next_aggregate_uid() -> String {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     format!(
-        "ai.virtus.hushrelay.meeting-tap.{}.{}",
+        "dev.hushrelay.macos.meeting-tap.{}.{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     )

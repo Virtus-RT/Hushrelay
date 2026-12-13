@@ -1429,7 +1429,7 @@ mod tests {
         );
         begin_add(&mut ui);
         ui.routing.kind = 2;
-        ui.routing.selected_app = Some("ai.virtus.hushrelay".into());
+        ui.routing.selected_app = Some("dev.hushrelay.macos".into());
         ui.routing.to_kind = 0;
         ui.routing.selected_session = Some("ses_acme".into());
         save_new_rule(&mut ui);
@@ -1440,7 +1440,7 @@ mod tests {
                 .routing
                 .config()
                 .apps
-                .get("ai.virtus.hushrelay")
+                .get("dev.hushrelay.macos")
                 .map(String::as_str),
             Some("ses_acme")
         );
@@ -1473,7 +1473,7 @@ mod tests {
         );
         remove_rule(&mut ui, RuleKind::Terminal, "~/code/acme-web".into());
         assert!(ui.settings.capture.routing.config().terminals.is_empty());
-        remove_rule(&mut ui, RuleKind::App, "ai.virtus.hushrelay".into());
+        remove_rule(&mut ui, RuleKind::App, "dev.hushrelay.macos".into());
         remove_rule(&mut ui, RuleKind::App, "anomaly.opencode-rune".into());
         remove_rule(&mut ui, RuleKind::App, "com.apple.Safari".into());
         assert!(ui.settings.capture.routing.config().apps.is_empty());

@@ -10,7 +10,7 @@ meeting transcription, screen capture, and a read-only MCP server. The `hushrela
 command reads files on this machine. It never sends audio or text anywhere.
 
 Source: https://github.com/Virtus-RT/Hushrelay (MIT). Docs:
-https://virtusrt.ai/hushrelay/llms-full.txt.
+https://hushrelay.dev/llms-full.txt.
 
 ## Check what is installed
 
@@ -127,7 +127,7 @@ Tools: `list_meetings`, `search_transcripts`, `get_transcript`,
 `get_meeting_notes`, `get_chapters`. Resource:
 `hushrelay-meeting://<meeting_id>`. The server is read-only: it cannot record, edit,
 delete, or generate anything. Setup for each client:
-https://virtusrt.ai/hushrelay/mcp.
+https://hushrelay.dev/mcp.
 
 ## Drive the app
 

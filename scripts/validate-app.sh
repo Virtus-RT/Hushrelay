@@ -24,7 +24,7 @@ plist_value() {
 
 [ -d "$bundle" ] || fail "$bundle does not exist"
 [ "$(basename "$bundle")" = "$expected_name" ] || fail "expected $expected_name, found $(basename "$bundle")"
-[ "$(plist_value CFBundleIdentifier)" = ai.virtus.hushrelay ] || fail "wrong bundle identifier"
+[ "$(plist_value CFBundleIdentifier)" = dev.hushrelay.macos ] || fail "wrong bundle identifier"
 [ "$(plist_value CFBundleExecutable)" = hushrelay ] || fail "wrong executable name"
 [ "$(plist_value CFBundleDisplayName)" = Hushrelay ] || fail "wrong display name"
 [ "$(plist_value CFBundleName)" = Hushrelay ] || fail "wrong bundle name"
@@ -44,12 +44,12 @@ plist_value() {
 plist_value NSCameraUsageDescription >/dev/null 2>&1 || fail "Info.plist does not explain the camera"
 [ "$(lipo -archs "$bundle/Contents/MacOS/hushrelay")" = arm64 ] || fail "packaged executable is not arm64-only"
 [ -x "$bundle/Contents/Library/HushrelayMicrophone.driver/Contents/MacOS/HushrelayMicrophoneDriver" ] || fail "bundled HushrelayMicrophone.driver is missing"
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Contents/Library/HushrelayMicrophone.driver/Contents/Info.plist")" = ai.virtus.hushrelay.microphone.driver ] || fail "bundled driver has wrong bundle identifier"
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Contents/Library/HushrelayMicrophone.driver/Contents/Info.plist")" = dev.hushrelay.macos.microphone.driver ] || fail "bundled driver has wrong bundle identifier"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Contents/Library/HushrelayMicrophone.driver/Contents/Info.plist")" = "$version" ] || fail "bundled driver has wrong version"
 
 codesign --verify --deep --strict --verbose=2 "$bundle"
 signature=$(codesign -d --verbose=4 "$bundle" 2>&1)
-printf '%s\n' "$signature" | grep -Fq 'Identifier=ai.virtus.hushrelay' || fail "code signature has the wrong identifier"
+printf '%s\n' "$signature" | grep -Fq 'Identifier=dev.hushrelay.macos' || fail "code signature has the wrong identifier"
 printf '%s\n' "$signature" | grep -Fq "TeamIdentifier=$team_id" || fail "code signature has the wrong team"
 printf '%s\n' "$signature" | grep -Fq 'Authority=Developer ID Application:' || fail "not signed for Developer ID distribution"
 entitlements=$(codesign -d --entitlements - "$bundle" 2>/dev/null)

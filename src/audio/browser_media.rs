@@ -314,7 +314,7 @@ impl BrowserTap {
         source.aggregate = crate::meeting::create_tap_aggregate(
             &tap_uid,
             "Hushrelay Browser Level",
-            &format!("ai.virtus.hushrelay.browser-tap.{}", std::process::id()),
+            &format!("dev.hushrelay.macos.browser-tap.{}", std::process::id()),
         )?;
         let peak = source.peak.clone();
         let callbacks = source.callbacks.clone();

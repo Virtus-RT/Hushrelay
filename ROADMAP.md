@@ -14,7 +14,7 @@ behavior lives in [`docs/README.md`](docs/README.md) and the source.
 Automated tests and offscreen `--snap` goldens do not replace physical OS and device checks
 before stable releases:
 
-- **macOS clean-account & legacy upgrade:** Validate the notarized `ai.virtus.hushrelay` DMG from a
+- **macOS clean-account & legacy upgrade:** Validate the notarized `dev.hushrelay.macos` DMG from a
   clean macOS account (TCC prompts for Microphone, Accessibility, and Screen/System Audio
   Recording, model download, `SMAppService` Launch at Login via `sfltool dumpbtm`, and
   source-free launch), plus a real Sparkle `Install Update` upgrade from 2.3.1 / Swift Hushrelay
