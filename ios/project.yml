@@ -204,6 +204,10 @@ targets:
       - path: ../tests/fixtures/hushrelay-words
         type: folder
         buildPhase: resources
+      # The Hushrelay meeting file's shared cases, read in place (HushrelayMeetingSharedCasesTests).
+      - path: ../tests/fixtures/hushrelay-meeting
+        type: folder
+        buildPhase: resources
       # Cleanup BPE tokenizer parity fixtures shared with Rust (CleanupV3Tests).
       - path: ../src/dictation/cleanup/v2/fixtures
         type: folder
