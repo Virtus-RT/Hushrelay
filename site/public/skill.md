@@ -1,6 +1,6 @@
 ---
 name: hushrelay
-description: Read Hushrelay's local dictation history and meeting transcripts, or drive Hushrelay dictation, settings, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, or to install and manage Hushrelay. Everything is local; Hushrelay has no cloud API.
+description: Read Hushrelay's local dictation history and meeting transcripts, or drive Hushrelay dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach Hushrelay a name it mishears, or to install, configure, and manage Hushrelay. Everything is local; Hushrelay has no cloud API.
 ---
 
 # Hushrelay
@@ -19,8 +19,11 @@ hushrelay --version
 hushrelay status --json
 ```
 
-`hushrelay status --json` names what Hushrelay is doing and the OS's capabilities. If
-`hushrelay` is missing on a Mac, the app may still be installed:
+`hushrelay status --json` names what Hushrelay is doing and the OS's capabilities. On a
+Mac, Hushrelay links `hushrelay` into `/opt/homebrew/bin`, `/usr/local/bin`, or
+`~/.local/bin` the first time it launches, and General › Control with an agent
+does it on request. If `hushrelay` is still missing, the app may be installed
+without the link:
 
 ```sh
 ln -s /Applications/Hushrelay.app/Contents/MacOS/hushrelay ~/.local/bin/hushrelay
@@ -68,10 +71,39 @@ History keeps 7 days by default, up to 10,000 entries or 16 MiB. It stores text,
 never audio, unless Keep recordings was turned on. Do not clear history without
 an explicit request: `hushrelay history clear --yes` is permanent.
 
-## Use MCP instead of shelling out
+## Manage vocabulary
 
-If the client supports MCP, prefer the server: it exposes typed tools and never
-starts Hushrelay.
+Vocabulary is the list of names and terms Hushrelay should spell right: people,
+products, projects. A term can carry "sounds like" spellings, which are what a
+transcript shows when Hushrelay mishears it. These commands go through the running
+app, which saves the change as an edit in its window would.
+
+```sh
+hushrelay vocabulary list --json                   # every term with its spellings
+hushrelay vocabulary add OpenCode                  # a term on its own
+hushrelay vocabulary add OpenCode --sounds-like "open code,opencoat"
+hushrelay vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
+hushrelay vocabulary remove OpenCode
+```
+
+- `--sounds-like` takes the misheard spellings, comma-separated. There is no
+  other flag: the term is the one positional argument, so quote one with
+  spaces.
+- Adding a term that is already listed merges the new spellings into it, and
+  answers `changed: false` when there are none. Terms match in any case.
+- To find what to add, read `hushrelay history --since 7d --json` and look in
+  `final_text` for a name or word that comes out wrong the same way more than
+  once. Add the right spelling as the term and the wrong ones as
+  `--sounds-like`. One odd transcript is not a pattern.
+- Say what you added. Don't remove or respell a term the person didn't name.
+- Hushrelay has to be running: without it these exit 3 with `not-running`. Start it
+  with `hushrelay start` only if the person asks.
+
+## MCP for apps without a shell
+
+An agent with a shell should run `hushrelay`: it does everything on this page. For a
+client without one (Claude Desktop, Cursor), the MCP server reads meetings
+through typed tools and never starts Hushrelay.
 
 OpenCode, `opencode.json`:
 
@@ -106,7 +138,7 @@ hushrelay start
 hushrelay dictation toggle
 hushrelay dictation stop --print                    # answers with the transcript
 hushrelay transcribe meeting.m4a                   # a file, no app needed
-hushrelay settings list                            # every setting key
+hushrelay settings list --json                     # every setting, its value and kind
 hushrelay settings get dictation_hotkey
 hushrelay settings set dictation_hotkey menu
 hushrelay settings set meetings.enabled true

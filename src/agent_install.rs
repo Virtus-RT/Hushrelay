@@ -1,31 +1,53 @@
-//! The hushrelay-annotate skill in coding agents' own folders, and hushrelay on PATH for
-//! the agents that run it: the Annotate pane's Agents section (Labs › Install
-//! agent skill from Annotate). Every path is given, so the pane's rows read
-//! [status] and an install writes [SKILL] where it is asked, and a hushrelay another
-//! program owns is never touched.
+//! Hushrelay's skills in coding agents' own folders, and hushrelay on PATH for the agents
+//! that run it. Two skills ship: hushrelay ([HUSHRELAY_SKILL], the guide at
+//! virtusrt.ai/hushrelay/skill.md, for General's Control with an agent card) and
+//! hushrelay-annotate ([SKILL], for the Annotate pane's Agents section, Labs ›
+//! Install agent skill from Annotate). Every path is given, so a row reads a
+//! status and an install writes where it is asked, and a hushrelay another program
+//! owns is never touched.
 //!
 //! Codex and Pi share ~/.agents/skills, where npx skills writes too, so a
 //! copy there is read by content and never written twice. A symlinked
-//! SKILL.md or hushrelay-annotate folder is managed elsewhere: its content is read,
-//! and nothing is written through the link.
+//! SKILL.md or skill folder is managed elsewhere: its content is read, and
+//! nothing is written through the link.
 
 use std::path::{Path, PathBuf};
 
 /// The guide "hushrelay annotate skill" prints, embedded from the repository.
 pub(crate) use crate::control::cli::annotate_read::SKILL;
 
+/// The general hushrelay skill: the guide the site serves at /hushrelay/skill.md, so an
+/// agent that installs it and one that reads the page get the same words.
+pub(crate) const HUSHRELAY_SKILL: &str = include_str!("../site/public/skill.md");
+
+/// A skill Hushrelay ships: its folder under an agent's skills and its SKILL.md.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Skill {
+    folder: &'static str,
+    text: &'static str,
+}
+
+const ANNOTATE: Skill = Skill {
+    folder: "hushrelay-annotate",
+    text: SKILL,
+};
+
+const HUSHRELAY: Skill = Skill {
+    folder: "hushrelay",
+    text: HUSHRELAY_SKILL,
+};
 /// One coding agent that reads skills from a folder of its own.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Agent {
+    OpenCode,
     ClaudeCode,
     Codex,
-    OpenCode,
     Pi,
 }
 
 impl Agent {
-    /// Every agent the section lists, in its order.
-    pub(crate) const ALL: [Self; 4] = [Self::ClaudeCode, Self::Codex, Self::OpenCode, Self::Pi];
+    /// Every agent a list shows, in its order: OpenCode first, always.
+    pub(crate) const ALL: [Self; 4] = [Self::OpenCode, Self::ClaudeCode, Self::Codex, Self::Pi];
 
     /// The name the row shows; a product name, never translated.
     pub(crate) const fn name(self) -> &'static str {
@@ -69,8 +91,8 @@ pub(crate) struct AgentStatus {
     pub(crate) skill: SkillState,
     /// The SKILL.md the row reads and an install writes.
     pub(crate) path: PathBuf,
-    /// The file or its hushrelay-annotate folder is a symlink, so the skill is
-    /// managed elsewhere: read by content, never written through.
+    /// The file or its skill folder is a symlink, so the skill is managed
+    /// elsewhere: read by content, never written through.
     pub(crate) linked: bool,
 }
 
@@ -135,8 +157,13 @@ impl Paths {
     }
 
     /// ~/.agents/skills/hushrelay-annotate/SKILL.md.
+    #[cfg(test)]
     pub(crate) fn shared_skill(&self) -> PathBuf {
-        self.shared_folder().join("skills/hushrelay-annotate/SKILL.md")
+        self.shared(ANNOTATE)
+    }
+
+    fn shared(&self, skill: Skill) -> PathBuf {
+        self.shared_folder().join(relative(skill))
     }
 
     /// The folder that means the agent is installed: ~/.claude (or
@@ -153,18 +180,37 @@ impl Paths {
         }
     }
 
-    /// The SKILL.md the agent reads and an install writes. Codex reads the
-    /// shared copy; Pi reads the shared copy when npx skills already wrote
-    /// one, else its own.
+    /// The hushrelay-annotate SKILL.md the agent reads and an install writes.
+    /// Codex reads the shared copy; Pi reads the shared copy when npx skills
+    /// already wrote one, else its own.
+    #[cfg(test)]
     pub(crate) fn skill_path(&self, agent: Agent) -> PathBuf {
+        self.path_of(agent, ANNOTATE)
+    }
+
+    /// The general hushrelay SKILL.md the agent reads, chosen as
+    /// [`Self::skill_path`] chooses: ~/.claude/skills/hushrelay, ~/.agents/skills/hushrelay
+    /// for Codex (and for Pi when it is there), ~/.config/opencode/skills/hushrelay,
+    /// and ~/.pi/agent/skills/hushrelay.
+    #[cfg(test)]
+    pub(crate) fn hushrelay_skill_path(&self, agent: Agent) -> PathBuf {
+        self.path_of(agent, HUSHRELAY)
+    }
+
+    fn path_of(&self, agent: Agent, skill: Skill) -> PathBuf {
         match agent {
-            Agent::ClaudeCode => self.claude_folder().join("skills/hushrelay-annotate/SKILL.md"),
-            Agent::Codex => self.shared_skill(),
-            Agent::OpenCode => self.opencode_folder().join("skills/hushrelay-annotate/SKILL.md"),
-            Agent::Pi if self.shared_skill().exists() => self.shared_skill(),
-            Agent::Pi => self.pi_folder().join("skills/hushrelay-annotate/SKILL.md"),
+            Agent::ClaudeCode => self.claude_folder().join(relative(skill)),
+            Agent::Codex => self.shared(skill),
+            Agent::OpenCode => self.opencode_folder().join(relative(skill)),
+            Agent::Pi if self.shared(skill).exists() => self.shared(skill),
+            Agent::Pi => self.pi_folder().join(relative(skill)),
         }
     }
+}
+
+/// skills/<folder>/SKILL.md, under an agent's own folder.
+fn relative(skill: Skill) -> PathBuf {
+    Path::new("skills").join(skill.folder).join("SKILL.md")
 }
 
 fn nonempty(name: &str) -> Option<PathBuf> {
@@ -173,26 +219,37 @@ fn nonempty(name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Every agent's folder and skill as this computer has them.
+/// Every agent's folder and hushrelay-annotate skill as this computer has them.
 pub(crate) fn status(paths: &Paths) -> Vec<AgentStatus> {
+    status_of(paths, ANNOTATE)
+}
+
+/// Every agent's folder and general hushrelay skill as this computer has them.
+pub(crate) fn hushrelay_status(paths: &Paths) -> Vec<AgentStatus> {
+    status_of(paths, HUSHRELAY)
+}
+
+fn status_of(paths: &Paths, skill: Skill) -> Vec<AgentStatus> {
     Agent::ALL
         .into_iter()
-        .map(|agent| {
-            let path = paths.skill_path(agent);
-            AgentStatus {
-                agent,
-                found: paths.found(agent),
-                skill: read_state(&path),
-                linked: linked(&path),
-                path,
-            }
-        })
+        .map(|agent| one_status(paths, agent, skill))
         .collect()
 }
 
-fn read_state(path: &Path) -> SkillState {
+fn one_status(paths: &Paths, agent: Agent, skill: Skill) -> AgentStatus {
+    let path = paths.path_of(agent, skill);
+    AgentStatus {
+        agent,
+        found: paths.found(agent),
+        skill: read_state(&path, skill),
+        linked: linked(&path),
+        path,
+    }
+}
+
+fn read_state(path: &Path, skill: Skill) -> SkillState {
     match std::fs::read(path) {
-        Ok(bytes) if bytes == SKILL.as_bytes() => SkillState::Current,
+        Ok(bytes) if bytes == skill.text.as_bytes() => SkillState::Current,
         Ok(_) => SkillState::Outdated,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => SkillState::Missing,
         // Unreadable (a directory, a permission bit): installing replaces it.
@@ -200,8 +257,8 @@ fn read_state(path: &Path) -> SkillState {
     }
 }
 
-/// Whether the skill file or its hushrelay-annotate folder is a symlink: someone
-/// else manages it, so it is read but never written through.
+/// Whether the skill file or its skill folder is a symlink: someone else
+/// manages it, so it is read but never written through.
 fn linked(path: &Path) -> bool {
     is_symlink(path) || path.parent().is_some_and(is_symlink)
 }
@@ -210,12 +267,39 @@ fn is_symlink(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-/// Writes this Hushrelay's skill into the agent's folder, creating its directories,
-/// with a staging file renamed into place so a crash leaves the old file or
-/// the complete new one. Nothing else in the folder is touched. A symlinked
-/// skill or folder is left where it is.
+/// Writes this Hushrelay's hushrelay-annotate skill into the agent's folder, creating its
+/// directories, with a staging file renamed into place so a crash leaves the
+/// old file or the complete new one. Nothing else in the folder is touched. A
+/// symlinked skill or folder is left where it is.
 pub(crate) fn install(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
-    let path = paths.skill_path(agent);
+    install_of(paths, agent, ANNOTATE)
+}
+
+/// Writes the general hushrelay skill into the agent's folder, as [`install`]
+/// writes hushrelay-annotate.
+pub(crate) fn install_hushrelay(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
+    install_of(paths, agent, HUSHRELAY)
+}
+
+/// Writes the general hushrelay skill for every agent found here that cannot read
+/// this Hushrelay's copy yet, and says how each went. An agent that isn't
+/// installed, one whose skill is current, and one whose skill is managed
+/// through a symlink are skipped. Codex's shared copy serves Pi too, so it
+/// is written once.
+pub(crate) fn install_all_detected_hushrelay(paths: &Paths) -> Vec<(Agent, Result<PathBuf, String>)> {
+    let mut written = Vec::new();
+    for agent in Agent::ALL {
+        // Read as each turn comes: Codex's write may be the copy Pi reads.
+        let status = one_status(paths, agent, HUSHRELAY);
+        if status.found && !status.linked && status.skill != SkillState::Current {
+            written.push((agent, install_hushrelay(paths, agent)));
+        }
+    }
+    written
+}
+
+fn install_of(paths: &Paths, agent: Agent, skill: Skill) -> Result<PathBuf, String> {
+    let path = paths.path_of(agent, skill);
     if linked(&path) {
         return Ok(path);
     }
@@ -223,13 +307,14 @@ pub(crate) fn install(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
         .parent()
         .ok_or_else(|| format!("{} has no folder", path.display()))?;
     std::fs::create_dir_all(folder).map_err(|error| format!("{}: {}", folder.display(), error))?;
-    crate::durable::write(&path, SKILL.as_bytes())
+    crate::durable::write(&path, skill.text.as_bytes())
         .map_err(|error| format!("{}: {}", path.display(), error))?;
     Ok(path)
 }
 
 /// Putting Hushrelay's hushrelay on PATH for agents: /opt/homebrew/bin, /usr/local/bin,
-/// else ~/.local/bin. A hushrelay that isn't Hushrelay's own link is never replaced.
+/// else ~/.local/bin. A hushrelay that isn't Hushrelay's own link is never replaced. A
+/// Hushrelay.app does it by itself the first time it launches ([`auto_install`]).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod cli {
     use std::ffi::OsString;
@@ -432,6 +517,171 @@ pub(crate) mod cli {
         std::env::split_paths(path).any(|entry| entry == folder)
     }
 
+    /// What a launch's quiet link came to ([`auto_install`]).
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    pub(crate) enum AutoLink {
+        /// Not a Hushrelay.app's own executable: cargo run, a test, a bare binary.
+        NotAnApp,
+        /// The app runs from App Translocation or a mounted disk image, which
+        /// a link would outlive.
+        Temporary,
+        /// Another program's hushrelay is on this computer; it is left alone.
+        Foreign(PathBuf),
+        /// Hushrelay's link was already there.
+        Present(PathBuf),
+        /// An earlier launch linked hushrelay and the link is gone since: someone
+        /// removed it, so it stays removed.
+        Removed,
+        Linked(Status),
+        Failed(String),
+    }
+
+    /// The file in Hushrelay's data folder that says a launch linked hushrelay once.
+    pub(crate) const LINKED_MARKER: &str = "cli-linked";
+
+    /// Folders under the home where another program's hushrelay may live without
+    /// being on a Finder launch's short PATH.
+    const USER_BIN_FOLDERS: [&str; 4] = [".cargo/bin", "bin", "go/bin", ".bun/bin"];
+
+    /// Links hushrelay onto PATH for a Hushrelay.app nobody has linked yet, without
+    /// asking: what [`auto_install_for_app_bundle`] runs at launch. It links
+    /// only when `env.exe` is a Hushrelay.app's own executable in a lasting place,
+    /// no other program's hushrelay is in any folder it can see (the three it
+    /// links into, `$PATH`, and the home's usual bin folders), and there is
+    /// no link yet or only one to a Hushrelay that is gone. `marker` remembers that
+    /// a launch linked hushrelay, so a link someone removed since is not made
+    /// again; Install in the window still makes it.
+    pub(crate) fn auto_install(env: &Environment, marker: &Path) -> AutoLink {
+        if !is_app_bundle_hushrelay(&env.exe) || env.home.as_os_str().is_empty() {
+            return AutoLink::NotAnApp;
+        }
+        if temporary(&env.exe) {
+            return AutoLink::Temporary;
+        }
+        if let Some(foreign) = foreign_hushrelay(env) {
+            return AutoLink::Foreign(foreign);
+        }
+        let current = status(env);
+        match current.state {
+            State::Installed => {
+                remember(marker);
+                return AutoLink::Present(current.path);
+            }
+            State::OwnedByAnother => return AutoLink::Foreign(current.path),
+            State::NotInstalled => {}
+        }
+        if marker.exists() && !stale_link(env) {
+            return AutoLink::Removed;
+        }
+        match install(env) {
+            Ok(linked) if linked.state == State::Installed => {
+                remember(marker);
+                AutoLink::Linked(linked)
+            }
+            Ok(other) => AutoLink::Foreign(other.path),
+            Err(LinkError::Translocation) => AutoLink::Temporary,
+            Err(LinkError::Io(error)) => AutoLink::Failed(error),
+        }
+    }
+
+    /// Runs [`auto_install`] for this launch on a thread of its own, so the
+    /// window never waits on it, and logs what it did. Only a Hushrelay.app's own
+    /// executable gets as far as the thread: cargo run, tests, and headless
+    /// renders stop at the first line. A Hushrelay Test.app and a launch with its
+    /// own data folder (`HUSHRELAY_APPLICATION_SUPPORT_DIR`: a benchmark, a
+    /// rehearsal) leave PATH alone too.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn auto_install_for_app_bundle() {
+        let env = Environment::current();
+        if !is_app_bundle_hushrelay(&env.exe)
+            || crate::app_paths::is_macos_test_build()
+            || std::env::var_os("HUSHRELAY_APPLICATION_SUPPORT_DIR").is_some()
+        {
+            return;
+        }
+        let Ok(support) = crate::app_paths::support_dir() else {
+            return;
+        };
+        let marker = support.join(LINKED_MARKER);
+        let spawned = std::thread::Builder::new()
+            .name("hushrelay-cli-link".into())
+            .spawn(move || match auto_install(&env, &marker) {
+                AutoLink::Linked(linked) => tracing::info!(
+                    path = %linked.path.display(),
+                    off_path = linked.off_path,
+                    "linked the hushrelay command-line tool"
+                ),
+                AutoLink::Present(path) => {
+                    tracing::debug!(path = %path.display(), "hushrelay is already linked");
+                }
+                AutoLink::Foreign(path) => tracing::debug!(
+                    path = %path.display(),
+                    "another program's hushrelay is here, so hushrelay was not linked"
+                ),
+                AutoLink::Failed(error) => {
+                    tracing::debug!(%error, "could not link the hushrelay command-line tool");
+                }
+                outcome => tracing::debug!(?outcome, "left the hushrelay command-line tool as it is"),
+            });
+        if let Err(error) = spawned {
+            tracing::debug!(%error, "could not start the command-line link thread");
+        }
+    }
+
+    /// `…/<name>.app/Contents/MacOS/hushrelay`: an app bundle's own executable.
+    fn is_app_bundle_hushrelay(exe: &Path) -> bool {
+        is_bundle_hushrelay(exe)
+            && exe
+                .ancestors()
+                .nth(3)
+                .and_then(Path::extension)
+                .is_some_and(|extension| extension == "app")
+    }
+
+    /// App Translocation's folder and a mounted disk image both go away
+    /// while a link to them would stay.
+    fn temporary(exe: &Path) -> bool {
+        exe.to_string_lossy().contains("/AppTranslocation/") || exe.starts_with("/Volumes")
+    }
+
+    /// The first hushrelay that isn't Hushrelay's, in any folder a shell may find it.
+    fn foreign_hushrelay(env: &Environment) -> Option<PathBuf> {
+        let listed = env
+            .path
+            .as_deref()
+            .map(|path| std::env::split_paths(path).collect::<Vec<_>>())
+            .unwrap_or_default();
+        let usual = USER_BIN_FOLDERS.map(|folder| env.home.join(folder));
+        env.candidates()
+            .into_iter()
+            .chain(listed)
+            .chain(usual)
+            .filter(|folder| folder.is_absolute())
+            .map(|folder| status_in(env, &folder))
+            .find(|found| found.state == State::OwnedByAnother)
+            .map(|found| found.path)
+    }
+
+    /// Whether a folder Hushrelay links into holds a link to a Hushrelay that is gone.
+    fn stale_link(env: &Environment) -> bool {
+        env.candidates().iter().any(|folder| {
+            std::fs::symlink_metadata(folder.join("hushrelay")).is_ok()
+                && status_in(env, folder).state == State::NotInstalled
+        })
+    }
+
+    /// Writes the marker; a failure only means a removed link is made once
+    /// more.
+    fn remember(marker: &Path) {
+        if marker.exists() {
+            return;
+        }
+        if let Some(folder) = marker.parent() {
+            let _ = crate::app_paths::create_private_dir(folder);
+        }
+        let _ = std::fs::write(marker, b"");
+    }
+
     #[cfg(unix)]
     pub(super) fn link(env: &Environment, folder: &Path) -> std::io::Result<()> {
         let path = folder.join("hushrelay");
@@ -520,17 +770,17 @@ mod tests {
             ..Paths::default()
         };
         let before = status(&paths);
-        assert!(before[0].found, "Claude Code's folder exists");
-        assert!(before[1].found, "Codex's folder exists");
-        assert!(!before[2].found, "OpenCode's folder is absent");
+        assert!(before[1].found, "Claude Code's folder exists");
+        assert!(before[2].found, "Codex's folder exists");
+        assert!(!before[0].found, "OpenCode's folder is absent");
         assert!(before[3].found, "Pi's folder exists");
-        assert_eq!(before[0].skill, SkillState::Missing);
+        assert_eq!(before[1].skill, SkillState::Missing);
         assert_eq!(
-            before[0].path,
+            before[1].path,
             home.join(".claude/skills/hushrelay-annotate/SKILL.md")
         );
         assert_eq!(
-            before[1].path,
+            before[2].path,
             home.join(".agents/skills/hushrelay-annotate/SKILL.md"),
             "Codex reads the shared copy"
         );
@@ -542,10 +792,10 @@ mod tests {
         // A skill Hushrelay wrote reads current; an edited one reads outdated.
         install(&paths, Agent::ClaudeCode).unwrap();
         let installed = status(&paths);
-        assert_eq!(installed[0].skill, SkillState::Current);
-        assert_eq!(std::fs::read(&installed[0].path).unwrap(), SKILL.as_bytes());
-        std::fs::write(&installed[0].path, "an older skill").unwrap();
-        assert_eq!(status(&paths)[0].skill, SkillState::Outdated);
+        assert_eq!(installed[1].skill, SkillState::Current);
+        assert_eq!(std::fs::read(&installed[1].path).unwrap(), SKILL.as_bytes());
+        std::fs::write(&installed[1].path, "an older skill").unwrap();
+        assert_eq!(status(&paths)[1].skill, SkillState::Outdated);
     }
 
     #[test]
@@ -558,8 +808,8 @@ mod tests {
             ..Paths::default()
         };
         let statuses = status(&paths);
-        assert!(!statuses[1].found, "~/.agents alone is not a Codex install");
-        assert_eq!(statuses[1].skill, SkillState::Missing);
+        assert!(!statuses[2].found, "~/.agents alone is not a Codex install");
+        assert_eq!(statuses[2].skill, SkillState::Missing);
     }
 
     #[test]
@@ -617,8 +867,8 @@ mod tests {
         let shared = paths.shared_skill();
         write_file(&shared, SKILL);
         let statuses = status(&paths);
-        assert_eq!(statuses[1].skill, SkillState::Current);
-        assert_eq!(statuses[1].path, shared);
+        assert_eq!(statuses[2].skill, SkillState::Current);
+        assert_eq!(statuses[2].path, shared);
         assert_eq!(statuses[3].skill, SkillState::Current);
         assert_eq!(statuses[3].path, shared);
 
@@ -651,8 +901,8 @@ mod tests {
             ..Paths::default()
         };
         let statuses = status(&paths);
-        assert!(statuses[0].linked, "the folder is a symlink");
-        assert_eq!(statuses[0].skill, SkillState::Outdated);
+        assert!(statuses[1].linked, "the folder is a symlink");
+        assert_eq!(statuses[1].skill, SkillState::Outdated);
         install(&paths, Agent::ClaudeCode).unwrap();
         assert_eq!(
             std::fs::read_to_string(outside.join("hushrelay-annotate/SKILL.md")).unwrap(),
@@ -698,14 +948,246 @@ mod tests {
         };
         install(&paths, Agent::OpenCode).unwrap();
         std::fs::write(paths.skill_path(Agent::OpenCode), "old").unwrap();
-        assert_eq!(status(&paths)[2].skill, SkillState::Outdated);
+        assert_eq!(status(&paths)[0].skill, SkillState::Outdated);
         install(&paths, Agent::OpenCode).unwrap();
-        assert_eq!(status(&paths)[2].skill, SkillState::Current);
+        assert_eq!(status(&paths)[0].skill, SkillState::Current);
+    }
+
+    #[test]
+    fn the_general_hushrelay_skill_is_the_site_s_guide_and_installs_beside_hushrelay_annotate() {
+        assert!(
+            HUSHRELAY_SKILL
+                .replace("\r\n", "\n")
+                .starts_with("---\nname: hushrelay\n"),
+            "a SKILL.md"
+        );
+        assert_ne!(HUSHRELAY_SKILL, SKILL);
+        let temp = TempDir::new("hushrelay-skill");
+        let home = temp.path().join("home");
+        std::fs::create_dir_all(home.join(".claude")).unwrap();
+        let paths = Paths {
+            home: home.clone(),
+            ..Paths::default()
+        };
+        assert_eq!(hushrelay_status(&paths)[1].skill, SkillState::Missing);
+
+        let path = install_hushrelay(&paths, Agent::ClaudeCode).unwrap();
+        assert_eq!(path, home.join(".claude/skills/hushrelay/SKILL.md"));
+        assert_eq!(std::fs::read(&path).unwrap(), HUSHRELAY_SKILL.as_bytes());
+        assert_eq!(hushrelay_status(&paths)[1].skill, SkillState::Current);
+        // Each skill is read on its own: hushrelay-annotate is still missing, and
+        // installing it leaves hushrelay alone.
+        assert_eq!(status(&paths)[1].skill, SkillState::Missing);
+        install(&paths, Agent::ClaudeCode).unwrap();
+        assert_eq!(status(&paths)[1].skill, SkillState::Current);
+        assert_eq!(std::fs::read(&path).unwrap(), HUSHRELAY_SKILL.as_bytes());
+
+        // An edited or older copy reads outdated, and installing replaces it.
+        std::fs::write(&path, "an older skill").unwrap();
+        assert_eq!(hushrelay_status(&paths)[1].skill, SkillState::Outdated);
+        install_hushrelay(&paths, Agent::ClaudeCode).unwrap();
+        assert_eq!(hushrelay_status(&paths)[1].skill, SkillState::Current);
+    }
+
+    #[test]
+    fn each_agent_reads_the_hushrelay_skill_from_its_own_folder_or_override() {
+        let temp = TempDir::new("hushrelay-paths");
+        let home = temp.path().join("home");
+        let paths = Paths {
+            home: home.clone(),
+            ..Paths::default()
+        };
+        assert_eq!(
+            paths.hushrelay_skill_path(Agent::ClaudeCode),
+            home.join(".claude/skills/hushrelay/SKILL.md")
+        );
+        assert_eq!(
+            paths.hushrelay_skill_path(Agent::Codex),
+            home.join(".agents/skills/hushrelay/SKILL.md"),
+            "Codex reads the shared copy"
+        );
+        assert_eq!(
+            paths.hushrelay_skill_path(Agent::OpenCode),
+            home.join(".config/opencode/skills/hushrelay/SKILL.md")
+        );
+        assert_eq!(
+            paths.hushrelay_skill_path(Agent::Pi),
+            home.join(".pi/agent/skills/hushrelay/SKILL.md")
+        );
+
+        let overridden = Paths {
+            home: home.clone(),
+            codex_home: Some(temp.path().join("codex-home")),
+            config_home: Some(temp.path().join("config-home")),
+            claude_home: Some(temp.path().join("claude-home")),
+            pi_agent: Some(temp.path().join("pi-home")),
+        };
+        assert_eq!(
+            overridden.hushrelay_skill_path(Agent::ClaudeCode),
+            temp.path().join("claude-home/skills/hushrelay/SKILL.md")
+        );
+        assert_eq!(
+            overridden.hushrelay_skill_path(Agent::Codex),
+            home.join(".agents/skills/hushrelay/SKILL.md"),
+            "$CODEX_HOME moves Codex, not the shared skills"
+        );
+        assert_eq!(
+            overridden.hushrelay_skill_path(Agent::OpenCode),
+            temp.path().join("config-home/opencode/skills/hushrelay/SKILL.md")
+        );
+        assert_eq!(
+            overridden.hushrelay_skill_path(Agent::Pi),
+            temp.path().join("pi-home/skills/hushrelay/SKILL.md")
+        );
+    }
+
+    #[test]
+    fn installing_for_every_detected_agent_writes_only_where_an_agent_is() {
+        let temp = TempDir::new("hushrelay-all");
+        let home = temp.path().join("home");
+        for folder in [".claude", ".codex", ".pi"] {
+            std::fs::create_dir_all(home.join(folder)).unwrap();
+        }
+        let paths = Paths {
+            home: home.clone(),
+            ..Paths::default()
+        };
+        let written: Vec<Agent> = install_all_detected_hushrelay(&paths)
+            .into_iter()
+            .map(|(agent, result)| {
+                result.unwrap();
+                agent
+            })
+            .collect();
+        assert_eq!(
+            written,
+            [Agent::ClaudeCode, Agent::Codex],
+            "Codex's shared copy is the one Pi reads, so Pi gets no second copy"
+        );
+        let after = hushrelay_status(&paths);
+        assert_eq!(after[1].skill, SkillState::Current);
+        assert_eq!(after[2].skill, SkillState::Current);
+        assert_eq!(after[3].skill, SkillState::Current);
+        assert_eq!(after[3].path, home.join(".agents/skills/hushrelay/SKILL.md"));
+        assert!(!home.join(".pi/agent/skills/hushrelay").exists());
+        assert!(
+            !home.join(".config").exists(),
+            "OpenCode isn't installed, so nothing is written for it"
+        );
+        assert!(
+            !home.join(".claude/skills/hushrelay-annotate").exists(),
+            "only the general skill is written"
+        );
+        // Everything is current now: a second press writes nothing.
+        assert!(install_all_detected_hushrelay(&paths).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_hushrelay_skill_is_read_and_never_written_through() {
+        let temp = TempDir::new("hushrelay-linked");
+        let home = temp.path().join("home");
+        let outside = temp.path().join("dotfiles/skills/hushrelay");
+        std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
+        std::fs::create_dir_all(home.join(".config/opencode/skills/hushrelay")).unwrap();
+        write_file(&outside.join("SKILL.md"), "my own hushrelay skill");
+        // Claude Code's whole folder is a link; OpenCode's file is.
+        std::os::unix::fs::symlink(&outside, home.join(".claude/skills/hushrelay")).unwrap();
+        std::os::unix::fs::symlink(
+            outside.join("SKILL.md"),
+            home.join(".config/opencode/skills/hushrelay/SKILL.md"),
+        )
+        .unwrap();
+        let paths = Paths {
+            home: home.clone(),
+            ..Paths::default()
+        };
+        let statuses = hushrelay_status(&paths);
+        assert!(statuses[1].linked && statuses[0].linked);
+        assert_eq!(statuses[1].skill, SkillState::Outdated);
+
+        assert!(
+            install_all_detected_hushrelay(&paths).is_empty(),
+            "a linked skill is someone else's to update"
+        );
+        install_hushrelay(&paths, Agent::ClaudeCode).unwrap();
+        install_hushrelay(&paths, Agent::OpenCode).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(outside.join("SKILL.md")).unwrap(),
+            "my own hushrelay skill",
+            "nothing was written through either link"
+        );
+        assert!(
+            std::fs::symlink_metadata(home.join(".claude/skills/hushrelay"))
+                .unwrap()
+                .file_type()
+                .is_symlink(),
+            "the link is still a link"
+        );
+    }
+
+    /// The words of one shell line: quotes group, and a `#` starts a comment.
+    #[cfg(target_os = "macos")]
+    fn shell_words(line: &str) -> Vec<String> {
+        let mut words = Vec::new();
+        let mut word = String::new();
+        let mut quoted = false;
+        for character in line.chars() {
+            match character {
+                '"' => quoted = !quoted,
+                '#' if !quoted && word.is_empty() => break,
+                c if c.is_whitespace() && !quoted => {
+                    if !word.is_empty() {
+                        words.push(std::mem::take(&mut word));
+                    }
+                }
+                c => word.push(c),
+            }
+        }
+        if !word.is_empty() {
+            words.push(word);
+        }
+        words
+    }
+
+    /// An agent runs what the skill shows, so every `hushrelay vocabulary` line in
+    /// it is one this Hushrelay's command line takes. The macOS command line is
+    /// the one checked: Linux and Windows parse the same control commands
+    /// under their own top-level parsers.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_hushrelay_skill_s_vocabulary_commands_parse() {
+        use clap::Parser;
+        let commands: Vec<Vec<String>> = HUSHRELAY_SKILL
+            .lines()
+            .filter(|line| line.starts_with("hushrelay vocabulary "))
+            .map(shell_words)
+            .collect();
+        assert!(commands.len() >= 4, "{commands:?}");
+        for sub in ["list", "add", "remove"] {
+            assert!(
+                commands.iter().any(|words| words[2] == sub),
+                "no `hushrelay vocabulary {sub}` example"
+            );
+        }
+        assert!(
+            commands
+                .iter()
+                .any(|words| words.contains(&"--sounds-like".to_owned())),
+            "no --sounds-like example"
+        );
+        for words in commands {
+            if let Err(error) = crate::cli::Cli::try_parse_from(&words) {
+                panic!("{words:?} doesn't parse: {error}");
+            }
+        }
     }
 
     #[cfg(unix)]
     mod cli_tests {
-        use super::super::cli::{Environment, LinkError, State, install, link, status};
+        use super::super::cli::{
+            AutoLink, Environment, LinkError, State, auto_install, install, link, status,
+        };
         use super::TempDir;
         use std::path::{Path, PathBuf};
 
@@ -877,6 +1359,240 @@ mod tests {
                 !homebrew.join("hushrelay").exists(),
                 "nothing was linked to a temporary folder"
             );
+        }
+
+        /// Where a test's launches keep their marker.
+        fn marker(env: &Environment) -> PathBuf {
+            env.home.join("Library/Application Support/hushrelay/cli-linked")
+        }
+
+        /// Every hushrelay under `root`, so a test can say nothing was linked.
+        fn every_hushrelay(root: &Path) -> Vec<PathBuf> {
+            let mut found = Vec::new();
+            let mut pending = vec![root.to_path_buf()];
+            while let Some(folder) = pending.pop() {
+                for entry in std::fs::read_dir(&folder).unwrap() {
+                    let path = entry.unwrap().path();
+                    let meta = std::fs::symlink_metadata(&path).unwrap();
+                    if meta.is_dir() {
+                        pending.push(path);
+                    } else if path.file_name().is_some_and(|name| name == "hushrelay") {
+                        found.push(path);
+                    }
+                }
+            }
+            found.sort();
+            found
+        }
+
+        #[test]
+        fn a_launch_outside_an_app_bundle_links_nothing() {
+            let root = TempDir::new("auto-not-app");
+            let (mut env, homebrew, _) = environment(&root, "env");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            let bundled = env.exe.clone();
+            for exe in [
+                "/Users/you/code/hushrelay/target/debug/hushrelay",
+                "/Users/you/code/hushrelay/target/release/hushrelay",
+                "/Users/you/code/hushrelay/target/debug/deps/hushrelay-0123456789abcdef",
+                "/usr/local/bin/hushrelay",
+                "/opt/hushrelay/Contents/MacOS/hushrelay",
+                "/Applications/Hushrelay.app/Contents/MacOS/hushrelay-service",
+                "/Applications/Hushrelay.app/Contents/Helpers/hushrelay",
+            ] {
+                env.exe = PathBuf::from(exe);
+                assert_eq!(
+                    auto_install(&env, &marker(&env)),
+                    AutoLink::NotAnApp,
+                    "{exe}"
+                );
+            }
+            assert_eq!(
+                every_hushrelay(root.path()),
+                [bundled],
+                "only the app's own executable is here: nothing was linked"
+            );
+            assert!(!marker(&env).exists());
+        }
+
+        #[test]
+        fn an_app_s_first_launch_links_hushrelay_and_later_launches_keep_it() {
+            let root = TempDir::new("auto-first");
+            let (env, homebrew, _) = environment(&root, "env");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            let AutoLink::Linked(linked) = auto_install(&env, &marker(&env)) else {
+                panic!("the first launch links hushrelay");
+            };
+            assert_eq!(linked.state, State::Installed);
+            assert_eq!(linked.path, homebrew.join("hushrelay"));
+            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), env.exe);
+            assert!(marker(&env).is_file(), "the launch remembers it linked");
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Present(homebrew.join("hushrelay"))
+            );
+        }
+
+        #[test]
+        fn a_launch_never_touches_another_program_s_hushrelay() {
+            let root = TempDir::new("auto-foreign");
+
+            // A regular file in a folder Hushrelay links into.
+            let (env, homebrew, usr_local) = environment(&root, "file");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            std::fs::create_dir_all(&usr_local).unwrap();
+            std::fs::write(usr_local.join("hushrelay"), "another program").unwrap();
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Foreign(usr_local.join("hushrelay"))
+            );
+            assert_eq!(
+                std::fs::read_to_string(usr_local.join("hushrelay")).unwrap(),
+                "another program"
+            );
+            assert!(
+                !homebrew.join("hushrelay").exists() && !env.home.join(".local/bin/hushrelay").exists(),
+                "no second hushrelay was put in front of it"
+            );
+            assert!(!marker(&env).exists());
+
+            // A live link to something that isn't Hushrelay.
+            let (env, homebrew, _) = environment(&root, "link");
+            let other = fake_hushrelay(&root, "other-bin/hushrelay");
+            link_to(&other, &homebrew);
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Foreign(homebrew.join("hushrelay"))
+            );
+            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), other);
+
+            // A dangling link to something that isn't Hushrelay.
+            let (env, homebrew, _) = environment(&root, "dangling");
+            let gone = root.path().join("gone/hushrelay");
+            link_to(&gone, &homebrew);
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Foreign(homebrew.join("hushrelay"))
+            );
+            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), gone);
+        }
+
+        #[test]
+        fn a_launch_links_nothing_when_another_hushrelay_is_elsewhere_on_path() {
+            let root = TempDir::new("auto-path");
+
+            // In a folder $PATH names.
+            let (mut env, homebrew, _) = environment(&root, "listed");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            let tools = root.path().join("listed/tools");
+            std::fs::create_dir_all(&tools).unwrap();
+            std::fs::write(tools.join("hushrelay"), "another program").unwrap();
+            env.path = Some(std::ffi::OsString::from(format!(
+                "/usr/bin:{}",
+                tools.display()
+            )));
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Foreign(tools.join("hushrelay"))
+            );
+            assert!(!homebrew.join("hushrelay").exists());
+
+            // In a bin folder under the home that a Finder launch's PATH
+            // doesn't name.
+            let (env, homebrew, _) = environment(&root, "cargo");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            let cargo = env.home.join(".cargo/bin");
+            std::fs::create_dir_all(&cargo).unwrap();
+            std::fs::write(cargo.join("hushrelay"), "a hex dump tool").unwrap();
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Foreign(cargo.join("hushrelay"))
+            );
+            assert!(!homebrew.join("hushrelay").exists());
+            assert_eq!(
+                std::fs::read_to_string(cargo.join("hushrelay")).unwrap(),
+                "a hex dump tool"
+            );
+        }
+
+        #[test]
+        fn a_link_someone_removed_stays_removed_until_they_install_it() {
+            let root = TempDir::new("auto-removed");
+            let (env, homebrew, _) = environment(&root, "env");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            assert!(matches!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Linked(_)
+            ));
+            std::fs::remove_file(homebrew.join("hushrelay")).unwrap();
+            assert_eq!(auto_install(&env, &marker(&env)), AutoLink::Removed);
+            assert!(!homebrew.join("hushrelay").exists());
+            // Install in the window still makes it.
+            assert_eq!(install(&env).unwrap().state, State::Installed);
+        }
+
+        #[test]
+        fn a_launch_repairs_a_link_to_a_hushrelay_that_is_gone() {
+            let root = TempDir::new("auto-stale");
+            let (env, homebrew, _) = environment(&root, "env");
+            link_to(
+                Path::new("/Applications/Gone.app/Contents/MacOS/hushrelay"),
+                &homebrew,
+            );
+            // Even after an earlier launch linked hushrelay: the app moved, and
+            // nobody removed the link.
+            std::fs::create_dir_all(marker(&env).parent().unwrap()).unwrap();
+            std::fs::write(marker(&env), "").unwrap();
+            assert!(matches!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Linked(_)
+            ));
+            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), env.exe);
+        }
+
+        #[test]
+        fn a_launch_keeps_a_link_to_another_hushrelay_build() {
+            let root = TempDir::new("auto-other-build");
+            let (env, homebrew, _) = environment(&root, "env");
+            let other = fake_hushrelay(&root, "Hushrelay Dev.app/Contents/MacOS/hushrelay");
+            link_to(&other, &homebrew);
+            assert_eq!(
+                auto_install(&env, &marker(&env)),
+                AutoLink::Present(homebrew.join("hushrelay"))
+            );
+            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), other);
+        }
+
+        #[test]
+        fn a_launch_from_a_temporary_place_links_nothing() {
+            let root = TempDir::new("auto-temporary");
+            let (mut env, homebrew, _) = environment(&root, "env");
+            std::fs::create_dir_all(&homebrew).unwrap();
+            for exe in [
+                "/private/var/folders/x/AppTranslocation/ABC/d/Hushrelay.app/Contents/MacOS/hushrelay",
+                "/Volumes/Hushrelay/Hushrelay.app/Contents/MacOS/hushrelay",
+            ] {
+                env.exe = PathBuf::from(exe);
+                assert_eq!(
+                    auto_install(&env, &marker(&env)),
+                    AutoLink::Temporary,
+                    "{exe}"
+                );
+            }
+            assert!(!homebrew.join("hushrelay").exists());
+            assert!(!env.home.join(".local/bin").exists());
+        }
+
+        #[test]
+        fn a_launch_falls_back_to_the_local_bin_and_says_it_is_off_path() {
+            let root = TempDir::new("auto-local");
+            let (env, _, _) = environment(&root, "env");
+            // Neither system folder exists on this computer.
+            let AutoLink::Linked(linked) = auto_install(&env, &marker(&env)) else {
+                panic!("the launch links into ~/.local/bin");
+            };
+            assert_eq!(linked.path, env.home.join(".local/bin/hushrelay"));
+            assert!(linked.off_path);
         }
 
         #[test]
