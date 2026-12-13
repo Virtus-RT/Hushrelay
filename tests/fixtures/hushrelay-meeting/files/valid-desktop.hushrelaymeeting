@@ -1,0 +1,71 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "1790000500000-1002",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": -18000,
+    "timeZone": "America/New_York"
+  },
+  "durationMs": 65000,
+  "madeBy": {
+    "app": "Hushrelay for Mac",
+    "version": "3.7.0"
+  },
+  "title": "Weekly sync",
+  "device": {
+    "kind": "mac",
+    "model": "MacBookPro18,3",
+    "os": "macOS 26.1"
+  },
+  "callApp": "Zoom",
+  "cleanup": {
+    "method": "none"
+  },
+  "speakers": [
+    {
+      "id": "s1",
+      "name": "Dana"
+    }
+  ],
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 5000,
+      "source": "system",
+      "text": "Let's review the roadmap for the desktop app.",
+      "cleaned": "Let's review the roadmap for the desktop app.",
+      "speaker": "s1"
+    },
+    {
+      "startMs": 5500,
+      "endMs": 12000,
+      "source": "microphone",
+      "text": "Performance profiling comes first.",
+      "cleaned": "Performance profiling comes first."
+    },
+    {
+      "startMs": 13000,
+      "endMs": 20000,
+      "source": "system",
+      "text": "Then the onboarding flow.",
+      "cleaned": "Then the onboarding flow."
+    }
+  ],
+  "summarizer": {
+    "engine": "opencode",
+    "model": "anthropic/claude-haiku-5-5"
+  },
+  "summary": {
+    "text": "The call set the order of work for the desktop app.",
+    "generatedAtMs": 1790000700000,
+    "excerpted": true
+  },
+  "chapters": [
+    {
+      "title": "Roadmap",
+      "summary": "",
+      "startMs": 0
+    }
+  ]
+}

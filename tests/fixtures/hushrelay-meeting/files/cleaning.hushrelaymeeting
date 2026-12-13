@@ -1,0 +1,24 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "title": "  Team   sync\u00a0notes ",
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 1000,
+      "source": "room",
+      "text": "Cafe\u0301 is open.\r\nCome by.\rBye.",
+      "cleaned": "Cafe\u0301 is open.\r\nCome by.\rBye."
+    }
+  ],
+  "summary": {
+    "text": "Line one.\r\nLine two."
+  }
+}

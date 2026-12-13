@@ -1,0 +1,44 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "summary": {
+    "text": "The summary.",
+    "decisions": [
+      "Ship it.",
+      "ship IT.",
+      7,
+      "",
+      "Wait a week."
+    ],
+    "nextSteps": [
+      {
+        "text": "Write the spec",
+        "owner": "Maya"
+      },
+      {
+        "text": "write the SPEC",
+        "owner": "Eva"
+      },
+      {
+        "text": "Book a room",
+        "owner": 5
+      },
+      {
+        "owner": "Eva"
+      },
+      "just text",
+      {
+        "text": "Call the vendor",
+        "owner": "  Eva   Lind ",
+        "due": "friday"
+      }
+    ]
+  }
+}

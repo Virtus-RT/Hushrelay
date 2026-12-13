@@ -1,0 +1,10 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000
+}

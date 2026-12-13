@@ -1,0 +1,37 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "madeBy": {
+    "app": "Hushrelay for Android",
+    "version": "1.0.0"
+  },
+  "title": "Quick note",
+  "device": {
+    "kind": "android",
+    "model": "Pixel 7",
+    "os": "Android 15"
+  },
+  "cleanup": {
+    "method": "rules"
+  },
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 3000,
+      "source": "room",
+      "text": "Remember to call the dentist.",
+      "cleaned": "Remember to call the dentist."
+    }
+  ],
+  "summarizer": {
+    "engine": "none"
+  },
+  "chapters": []
+}

@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hushrelay meeting file, version 1",
+  "description": "What a writer must produce (docs/specs/hushrelay-meeting.md). Readers are more lenient: a file that fails this schema can still be partly read, by the rules in the definition. Not expressible here, and still required of writers: every text has a letter or digit where the definition says so; text is NFC; segment keys (source, startMs, endMs) are unique; speaker ids are unique; chapters start strictly later than the one before; decisions and next steps are unique ignoring case; a segment's speaker is an id in speakers; the total of every text and cleaned is at most 2,000,000 characters.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "madeBy",
+    "id",
+    "title",
+    "start",
+    "durationMs",
+    "device",
+    "cleanup",
+    "segments",
+    "summarizer",
+    "chapters"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "hushrelay.meeting"},
+    "version": {"const": 1},
+    "madeBy": {
+      "type": "object",
+      "required": ["app", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "app": {"$ref": "#/$defs/line", "maxLength": 64},
+        "version": {"$ref": "#/$defs/line", "maxLength": 32}
+      }
+    },
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "title": {"$ref": "#/$defs/line", "maxLength": 200},
+    "start": {
+      "type": "object",
+      "required": ["utcMs", "offsetSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "utcMs": {"type": "integer", "minimum": 0, "maximum": 4102444800000},
+        "offsetSeconds": {"type": "integer", "minimum": -64800, "maximum": 64800},
+        "timeZone": {"type": "string", "pattern": "^[A-Za-z0-9_+/-]{1,64}$"}
+      }
+    },
+    "durationMs": {"$ref": "#/$defs/ms"},
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["mac", "windows", "linux", "iphone", "ipad", "android"]},
+        "model": {"$ref": "#/$defs/line", "maxLength": 64},
+        "os": {"$ref": "#/$defs/line", "maxLength": 64}
+      }
+    },
+    "callApp": {"$ref": "#/$defs/line", "maxLength": 64},
+    "cleanup": {
+      "type": "object",
+      "required": ["method"],
+      "additionalProperties": false,
+      "properties": {"method": {"enum": ["rules", "none"]}}
+    },
+    "speakers": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^s[1-9][0-9]{0,5}$"},
+          "name": {"$ref": "#/$defs/line", "maxLength": 64}
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "required": ["startMs", "endMs", "source", "text", "cleaned"],
+        "additionalProperties": false,
+        "properties": {
+          "startMs": {"$ref": "#/$defs/ms"},
+          "endMs": {"$ref": "#/$defs/ms"},
+          "source": {"enum": ["system", "microphone", "room"]},
+          "text": {"$ref": "#/$defs/body", "minLength": 1, "maxLength": 4000},
+          "cleaned": {"$ref": "#/$defs/body", "maxLength": 4000},
+          "speaker": {"type": "string", "pattern": "^s[1-9][0-9]{0,5}$"}
+        }
+      }
+    },
+    "summarizer": {
+      "type": "object",
+      "required": ["engine"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": {"enum": ["appleFoundationModels", "geminiNano", "opencode", "none"]},
+        "model": {"$ref": "#/$defs/line", "maxLength": 128}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"$ref": "#/$defs/body", "minLength": 1, "maxLength": 4000},
+        "decisions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {"$ref": "#/$defs/body", "minLength": 1, "maxLength": 500}
+        },
+        "nextSteps": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": false,
+            "properties": {
+              "text": {"$ref": "#/$defs/body", "minLength": 1, "maxLength": 500},
+              "owner": {"$ref": "#/$defs/line", "maxLength": 64}
+            }
+          }
+        },
+        "generatedAtMs": {"type": "integer", "minimum": 0, "maximum": 4102444800000},
+        "excerpted": {"type": "boolean"}
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["title", "startMs"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {"$ref": "#/$defs/line", "maxLength": 120},
+          "summary": {"type": "string", "maxLength": 500},
+          "startMs": {"$ref": "#/$defs/ms"}
+        }
+      }
+    },
+    "chaptersRefined": {"type": "boolean"}
+  },
+  "$defs": {
+    "ms": {"type": "integer", "minimum": 0, "maximum": 172800000},
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u180e\\u200b\\u200e\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff\\ufff9-\\ufffb]+$",
+      "description": "One line: no control or hidden characters, spaces already collapsed and trimmed"
+    },
+    "body": {
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u180e\\u200b\\u200e\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff\\ufff9-\\ufffb]*$",
+      "description": "Text kept as written: LF and TAB allowed, no CR, no other control or hidden characters"
+    }
+  }
+}

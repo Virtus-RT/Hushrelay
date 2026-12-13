@@ -1,0 +1,87 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "madeBy": {
+    "app": "Hushrelay for iPhone",
+    "version": "1.0.0"
+  },
+  "title": "Roadmap review",
+  "device": {
+    "kind": "iphone",
+    "model": "iPhone17,1",
+    "os": "iOS 26.1"
+  },
+  "cleanup": {
+    "method": "rules"
+  },
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 5000,
+      "source": "room",
+      "text": "So um let's review the roadmap for the, the desktop app.",
+      "cleaned": "So let's review the roadmap for the desktop app."
+    },
+    {
+      "startMs": 5500,
+      "endMs": 12000,
+      "source": "room",
+      "text": "Performance profiling comes first, uh then the onboarding flow.",
+      "cleaned": "Performance profiling comes first, then the onboarding flow."
+    },
+    {
+      "startMs": 12500,
+      "endMs": 30000,
+      "source": "room",
+      "text": "I'll write the spec by Friday.",
+      "cleaned": "I'll write the spec by Friday."
+    },
+    {
+      "startMs": 31000,
+      "endMs": 65000,
+      "source": "room",
+      "text": "Okay we agreed to ship the keyboard first.",
+      "cleaned": "We agreed to ship the keyboard first."
+    }
+  ],
+  "summarizer": {
+    "engine": "appleFoundationModels"
+  },
+  "summary": {
+    "text": "The team reviewed the desktop roadmap and agreed on the order of work.",
+    "decisions": [
+      "Ship the keyboard first."
+    ],
+    "nextSteps": [
+      {
+        "text": "Write the spec",
+        "owner": "Maya"
+      },
+      {
+        "text": "Book a design review"
+      }
+    ],
+    "generatedAtMs": 1790000600000,
+    "excerpted": false
+  },
+  "chapters": [
+    {
+      "title": "Roadmap",
+      "summary": "Priorities for the desktop app.",
+      "startMs": 0
+    },
+    {
+      "title": "Owners",
+      "summary": "Who writes what.",
+      "startMs": 12500
+    }
+  ],
+  "chaptersRefined": true
+}
