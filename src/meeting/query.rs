@@ -18,6 +18,7 @@ use serde::de::DeserializeOwned;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use super::import::ImportedFile;
 use super::transcript::{RollingLine, RollingView};
 use super::turn::{TurnOptions, coalesce_with_options};
 use super::{
@@ -64,13 +65,15 @@ pub struct Meeting {
     pub source: TranscriptSource,
     pub entries: Vec<TranscriptEntry>,
     pub warnings: Vec<String>,
+    /// What a `.hushrelaymeeting` file carried beyond the manifest, for a
+    /// meeting added from one.
+    pub imported_file: Option<ImportedFile>,
     passages: OnceLock<Vec<Passage>>,
 }
 
 impl Meeting {
     fn passages(&self) -> &[Passage] {
-        self.passages
-            .get_or_init(|| passages(&self.manifest, &self.entries))
+        self.passages.get_or_init(|| passages(self))
     }
 
     pub fn title(&self) -> String {
@@ -252,8 +255,9 @@ struct Fingerprint {
     in_progress: bool,
 }
 
-const FINGERPRINT_FILES: [&str; 5] = [
+const FINGERPRINT_FILES: [&str; 6] = [
     "manifest.json",
+    super::import::SIDECAR_FILE,
     super::transcript::ERROR_FILE,
     "transcript.ndjson",
     "transcript.md",
@@ -469,6 +473,10 @@ fn load(directory: &Path, id: &str, in_progress: bool) -> Result<Meeting> {
     };
     entries.retain(|entry| !entry.text.trim().is_empty());
     entries.sort_by_key(|entry| entry.start_ms);
+    let imported_file = ImportedFile::read(directory).unwrap_or_else(|error| {
+        warnings.push(format!("{error:#}"));
+        None
+    });
     Ok(Meeting {
         id: id.into(),
         manifest,
@@ -477,6 +485,7 @@ fn load(directory: &Path, id: &str, in_progress: bool) -> Result<Meeting> {
         source,
         entries,
         warnings,
+        imported_file,
         passages: OnceLock::new(),
     })
 }
@@ -523,7 +532,8 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn passages(manifest: &MeetingManifest, entries: &[TranscriptEntry]) -> Vec<Passage> {
+fn passages(meeting: &Meeting) -> Vec<Passage> {
+    let (manifest, entries) = (&meeting.manifest, &meeting.entries);
     let speech =
         |turn: &TranscriptEntry| PassageKind::Speech(manifest.labels().of(turn).to_string());
     let mut passages = coalesce_with_options(
@@ -538,7 +548,15 @@ fn passages(manifest: &MeetingManifest, entries: &[TranscriptEntry]) -> Vec<Pass
     .map(|turn| Passage::new(speech(&turn), turn.start_ms, turn.text))
     .collect::<Vec<_>>();
     if let Some(notes) = &manifest.notes {
-        let text = format!("{}. {}", notes.title.trim(), notes.summary.trim());
+        let mut text = format!("{}. {}", notes.title.trim(), notes.summary.trim());
+        for item in meeting
+            .imported_file
+            .iter()
+            .flat_map(ImportedFile::outcomes)
+        {
+            text.push(' ');
+            text.push_str(&item);
+        }
         passages.push(Passage::new(PassageKind::Notes, 0, text));
     }
     passages

@@ -379,46 +379,67 @@ Foundation Models · Undo", or "Already here · kept yours".
 
 ### What the desktop makes of an added meeting
 
-The importer is not built yet. The mapping below is the contract for it, derived from how `src/meeting/import.rs` makes an
-imported audio file's meeting, so the existing readers (`hushrelay meetings`, `hushrelay mcp`, `/control`) open it
-without a change:
+`hushrelay meetings import FILE` is the desktop's review sheet: it reads the file and prints the review above
+(title, the start on the recorder's clock and on this computer's, duration and line count, device and app,
+summarizer, summary, decisions, next steps, chapters, whether the meeting is already here, and the skipped parts
+as counts by reason with a few examples), each string shortened to 64 characters, and adds nothing. **`--add`** is
+Add, and **`--replace`** with it is Replace. `--json` prints the same as `MeetingImport`
+([`docs/transcript-cli.md`](../transcript-cli.md#import-a-meeting-file)). Undo is
+`hushrelay meetings delete <id>`, which moves the added meeting to the Trash. The Meetings pane's **Open…** is
+not built yet. The reader is `src/meeting/import/meeting_file.rs`, and `src/meeting/import/add.rs` adds the
+meeting, so the existing readers (`hushrelay meetings`, `hushrelay mcp`, `/control`) open it like any other:
 
-- A **new meeting folder** under the meetings root, named by Hushrelay (`<start utcMs>-<n>`), never by the file's `id`.
-  Its `manifest.json` has `imported: true`, `created_at_ms` = `start.utcMs`, `duration_ms` = `durationMs`,
+- A **new meeting folder** under the meetings root, named by Hushrelay (`<start utcMs>-<n>`), never by the file's
+  `id`. It is written whole into a hidden `.<id>.importing` folder and renamed into place, so no reader sees
+  half of it; a failed add removes its own staging folder and adds nothing.
+- Its `manifest.json` has `created_at_ms` = `start.utcMs`, `duration_ms` = `durationMs`,
   `ended_at_ms` = `created_at_ms + durationMs`, status `complete`, `title` = the file's title (with `title_source`
-  user), `app` = `callApp` (or null), `chapters` and `chapters_refined` as given, and `notes`
-  `{title, summary, generated_at_ms, written_by}`, with `written_by` set from `summarizer` only for `appleFoundationModels`
-  (`apple_intelligence`) and `opencode`; a `geminiNano` summary has no `written_by` the desktop knows, and the engine is kept
-  with the rest below.
-- `transcript.ndjson` and `transcript.md` hold the **raw** lines (`text`), exactly what the Mac stores for any meeting,
-  with `source` `room` stored as `system` (the imported file's one track, labelled **Speaker**).
-- The pieces the manifest has no field for, which a later change to the readers can use, are kept in a sidecar
-  `imported.json` in the same folder: the validated `id`, `madeBy`, `start` (with offset and zone), `device`,
-  `cleanup`, `summarizer`, `decisions`, `nextSteps`, and each line's `cleaned`. The sidecar is written by Hushrelay from the validated
-  result, never copied from the file's bytes.
+  user; without a title, the desktop's default title for that start), `app` = `callApp` (or null), `chapters` and
+  `chapters_refined` as given, and `notes` `{title, summary, generated_at_ms, written_by}`, with `written_by` set
+  from `summarizer` only for `appleFoundationModels` (`apple_intelligence`) and `opencode`; a `geminiNano` summary
+  has no `written_by` the desktop knows, and the engine is kept in the sidecar. `excerpted` is kept.
+- `imported: true` when any line is `room`: the desktop labels the whole meeting **Speaker**, as it does an
+  imported audio file's one track. A desktop's file, with only `microphone` and `system` lines, keeps **You** and
+  **Them**.
+- `speakers` become the meeting's named speakers (as names a call app showed), and a `system` or `room` line keeps
+  its speaker. A name the desktop keeps for its own labels (`You`, `Them`, `Speaker`, `Speaker 2`) is not kept, and
+  the meeting's `warnings` say how many.
+- `transcript.ndjson` and `transcript.md` hold the **raw** lines (`text`), exactly what the Mac stores for any
+  meeting, with `source` `room` stored as `system`. A `room` line whose span is already a `system` line's is left
+  out, and the meeting's `warnings` say how many.
+- The pieces the manifest has no field for are kept in a sidecar `imported.json` in the same folder: the validated
+  `id`, the file's `version`, `madeBy`, `start` (with offset and zone), `device`, `cleanup`, `summarizer`,
+  `decisions`, `nextSteps`, and each line's `cleaned` by its track and span. Hushrelay writes the sidecar from the
+  validated result, never by copying the file's bytes.
 - No audio tracks. The meeting reads as `audio_removed_at_ms` already set. Retention follows the person's Meetings
-  retention like any meeting (7 days unless they chose one); the sheet says so before Add.
+  retention like any meeting (7 days unless they chose one), and the review says so before Add. A meeting that
+  ended longer ago than that is refused with that reason, since it would move to the Trash at once; the person
+  can choose a longer retention first.
+- **Already here** is decided by the file's `id`: a meeting folder with that name and no sidecar is one this
+  computer recorded (always kept), and a sidecar with that `id` is an earlier import (kept, or with `--replace`
+  swapped: the new meeting is added first and the earlier one then moves to the Trash).
+- Meetings off refuses the command with `app_settings::meetings_off_reason`, before the file is read.
+- The command runs without the app, like `hushrelay meetings tags add`, and never launches it. The Meetings pane
+  shows the meeting on its next scan. It logs no content: at most the new folder, line and skip counts.
 
-### After adding: `hushrelay meetings` and `hushrelay mcp` (no change to either yet)
+### After adding: `hushrelay meetings` and `hushrelay mcp`
 
-Both commands read the meetings root directly and never launch the app (`docs/transcript-cli.md`). An added phone meeting is
-an ordinary imported meeting folder, so with **no change to either command** it behaves as follows. This section records
-what a person sees today; it is not a change request.
+Both commands read the meetings root directly and never launch the app (`docs/transcript-cli.md`). An added meeting
+is an ordinary folder plus its sidecar, and every addition below is a JSON field that only such a meeting carries,
+so no existing consumer changes:
 
-| Command | What it shows for a phone meeting |
+| Command | What it shows for an added meeting |
 | --- | --- |
-| `hushrelay meetings list --json` | `id` (the desktop's folder name), `title`, `timestamp_ms` = `start.utcMs`, `duration_ms`, `application` null (or `callApp`), `status` `complete`. Times print in the **desktop's** zone: the phone's zone is in the sidecar and is not shown until a reader is changed. |
-| `hushrelay meetings show <id> --md` / `--json` | the stored title and **raw** lines labelled **Speaker**, the stored summary (title and text), and the chapters. **Not shown:** the cleaned lines, decisions, next steps, the source device and the summarizer name beyond what `notes.written_by` holds. |
+| `hushrelay meetings list --json` | `id` (the desktop's folder name), `title`, `timestamp_ms` = `start.utcMs`, `duration_ms`, `application` null (or `callApp`), `status` `complete`, and `imported_file`: the file's `id`, `made_by`, `device`, `start` with `offset_seconds` and `time_zone`, `cleanup` and `summarizer`. Text output prints times in the **desktop's** zone. |
+| `hushrelay meetings show <id> --md` | the stored title, a `Recorder's clock` line (the start in the recorder's zone), `Recorded on` (device and app), the summary, `## Decisions` and `## Next steps` with the summarizer named beside them, the chapters, and the **raw** lines, labelled **Speaker** for a phone |
+| `hushrelay meetings show <id> --json` | as above, with `notes.decisions`, `notes.next_steps` (`{text, owner?}`) and `notes.summarizer`, and each entry's `cleaned` where the recorder's cleaned line differs from `text` |
 | `hushrelay meetings show … --srt/--vtt`, `--from/--to`, `--chapter N` | work on the raw lines and chapters as for any meeting |
 | `hushrelay meetings chapters <id>` | the chapters |
-| `hushrelay meetings search 'words'` | BM25 over the **raw** lines and the stored title and summary |
-| `hushrelay mcp`: `list_meetings`, `get_meeting_notes`, `get_chapters`, `search_transcripts`, `get_transcript`, resources `hushrelay-meeting://…` | the same data as the CLI. Its instructions say speakers are `You` and `Them`; an imported meeting's lines are **Speaker**, so a client reads them as one voice. |
+| `hushrelay meetings search 'words'` | BM25 over the **raw** lines, and over the stored title, summary, decisions and next steps (as `Notes`) |
+| `hushrelay mcp` | the same data: `get_meeting_notes` adds the decisions and next steps, the `hushrelay-meeting://…` resource is the `show --md` Markdown, and the instructions say a meeting can be a single-voice phone recording |
 
-What a later change to those commands would add, so that a phone meeting is as complete as a desktop one: the cleaned
-transcript beside the raw one, `decisions` and `next_steps` in `show` and `get_meeting_notes`, the recording device, the
-summarizer and the start's own zone in `Meeting` JSON, and a note in the MCP instructions that a meeting can be a single-voice phone
-recording. Any of those is a JSON addition (`docs/transcript-cli.md`: consumers ignore unknown fields). Decisions and
-next steps are model output; where they are shown, the summarizer is named beside them.
+Decisions and next steps are model output; wherever they are shown, the summarizer is named beside them. Search and
+export keep the raw text; only `show --json` carries `cleaned`.
 
 ## File name and type
 
@@ -492,7 +513,8 @@ without reformatting or re-encoding.
 How each app loads them:
 
 - **Desktop:** `tests/meeting_file.rs` loads `read.json` and the files by path (`CARGO_MANIFEST_DIR`), as
-  `src/updater/protocol.rs` loads `tests/fixtures/release-protocol`. Its reader is the reference one until the importer moves it into `src/meeting/`.
+  `src/updater/protocol.rs` loads `tests/fixtures/release-protocol`, and compiles the importer's own reader,
+  `src/meeting/import/meeting_file.rs`, so the cases hold the code that adds meetings.
 - **iPhone:** the folder as a resource of the `HUSHRELAYMobileTests` target in `ios/project.yml` (`- path: ../tests/fixtures/hushrelay-meeting`, `type: folder`).
 - **Android:** `sourceSets["test"].resources.srcDir("../../tests/fixtures/hushrelay-meeting")` in `android/app/build.gradle.kts`.
 

@@ -23,14 +23,18 @@ use crate::meeting::query::{Library, ListQuery, OffsetRange, SearchQuery, Transc
 
 const RESOURCE_SCHEME: &str = "hushrelay-meeting://";
 
-const INSTRUCTIONS: &str = "Locally recorded Hushrelay meetings (calls captured on this Mac). \
-Speakers are `You` (this Mac's microphone) and `Them` (everyone else, system audio); individual \
-remote speakers are not separated. Transcripts come from local speech recognition and contain \
-misheard words, so search is stemmed and fuzzy by default. Typical flow: list_meetings or \
-search_transcripts to find a meeting and timestamp, then get_transcript around it, and \
-get_meeting_notes for a stored title and two-sentence summary, and get_chapters for the topics \
-a meeting moved through with their time spans, when it has any. Details, decisions, and action \
-items are only in the transcript. Everything is read-only and stays on the machine.";
+const INSTRUCTIONS: &str = "Locally stored Hushrelay meetings: calls captured on this computer, \
+and meetings added from a meeting file another Hushrelay exported, such as one recorded on a \
+phone. Speakers are `You` (this computer's microphone) and `Them` (everyone else, system audio), \
+or a remote speaker's name when Hushrelay knows it. A phone records one microphone that hears \
+everyone, so all of its lines are `Speaker`, one voice for the whole room. Transcripts come from \
+local speech recognition and contain misheard words, so search is stemmed and fuzzy by default. \
+Typical flow: list_meetings or search_transcripts to find a meeting and timestamp, then \
+get_transcript around it, and get_meeting_notes for a stored title and short summary, and \
+get_chapters for the topics a meeting moved through with their time spans, when it has any. A \
+meeting added from a file may also carry model-written decisions and next steps, shown by \
+get_meeting_notes; otherwise details, decisions, and action items are only in the transcript. \
+Everything is read-only and stays on the machine.";
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct ListMeetingsArgs {
@@ -265,10 +269,11 @@ continue.",
     }
 
     #[tool(
-        description = "The stored Apple Intelligence title and summary (at most two sentences) \
-for a meeting. Only a short overview: read the transcript with get_transcript or \
-search_transcripts for details, decisions, and action items. Never generates notes; when none \
-are stored it says so.",
+        description = "The stored model-written title and summary for a meeting (at most two \
+sentences when written on this computer), plus the decisions and next steps a meeting added from \
+a meeting file carried. Only a short overview that may be wrong: read the transcript with \
+get_transcript or search_transcripts for details. Never generates notes; when none are stored \
+it says so.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     fn get_meeting_notes(

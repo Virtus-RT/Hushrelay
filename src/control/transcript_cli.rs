@@ -18,6 +18,8 @@ use crate::meeting::query::{
     TimeRange, TranscriptSource, search_texts,
 };
 
+mod import;
+pub use import::ImportArgs;
 mod subtitles;
 use subtitles::{SubtitleFormat, render_subtitles};
 mod tags;
@@ -165,6 +167,10 @@ pub enum MeetingsCommand {
     /// List, add, and remove meeting tags (Labs › Meeting tags).
     #[command(subcommand)]
     Tags(TagsCommand),
+    /// Open a `.hushrelaymeeting` file another Hushrelay exported, such as a
+    /// meeting recorded on a phone, and show what it holds; with --add, add
+    /// it to Meetings as a new meeting.
+    Import(ImportArgs),
     /// Start recording a meeting in the running Hushrelay, visibly, as the menu
     /// bar's Record Meeting does (needs meetings.enabled).
     Record {
@@ -624,6 +630,10 @@ struct MeetingRow<'a> {
     /// on.
     #[serde(skip_serializing_if = "Option::is_none")]
     tags: Option<&'a [String]>,
+    /// Where and how a meeting added from a `.hushrelaymeeting` file was
+    /// recorded; only such meetings carry the field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    imported_file: Option<serde_json::Value>,
 }
 
 /// A meeting's JSON row; with `tags` (Labs › Meeting tags on) it carries
@@ -645,6 +655,7 @@ fn meeting_row(meeting: &Meeting, now: u64, tags: bool) -> MeetingRow<'_> {
         warnings: &meeting.warnings,
         speakers: Some(&meeting.manifest.speakers).filter(|speakers| !speakers.is_empty()),
         tags: tags.then_some(meeting.manifest.tags.as_slice()),
+        imported_file: meeting.imported_file.as_ref().map(import::file_json),
     }
 }
 
@@ -654,12 +665,16 @@ fn meeting_json(
     now: u64,
     tags: bool,
 ) -> Result<serde_json::Value> {
-    let notes = meeting.manifest.notes.as_ref().map(|notes| serde_json::json!({
-        "title": notes.title, "summary": notes.summary, "generated_at_ms": notes.generated_at_ms,
-    }));
+    let notes = meeting.manifest.notes.as_ref().map(|notes| {
+        let mut json = serde_json::json!({
+            "title": notes.title, "summary": notes.summary, "generated_at_ms": notes.generated_at_ms,
+        });
+        import::add_outcomes(&mut json, meeting);
+        json
+    });
     let mut json = serde_json::json!({
         "version": 1, "meeting": meeting_row(meeting, now, tags), "notes": notes,
-        "entries": meeting.entries_in(range, now)?,
+        "entries": import::entries_json(meeting, meeting.entries_in(range, now)?)?,
     });
     if range.is_bounded() {
         json["range"] = serde_json::json!({
@@ -698,7 +713,7 @@ fn meeting_chapter_json(
 ) -> Result<serde_json::Value> {
     let view = meeting.chapter(number, now)?;
     let mut json = meeting_json(meeting, OffsetRange::default(), now, tags)?;
-    json["entries"] = serde_json::to_value(&view.entries)?;
+    json["entries"] = import::entries_json(meeting, &view.entries)?;
     json["chapter"] = chapter_json(&view);
     Ok(json)
 }
@@ -875,6 +890,9 @@ fn meetings_to(
         MeetingsCommand::Tags(command) => {
             require_tags(tags)?;
             tags::run(&library, command, &mut out)
+        }
+        MeetingsCommand::Import(args) => {
+            import::run(library.root(), args, import::meetings_on(), now, &mut out)
         }
         // `main` sends these to the running Hushrelay.
         MeetingsCommand::Record { .. }

@@ -29,9 +29,11 @@ impl Library {
             }
             return Ok(output);
         };
+        let imported = meeting.imported_file.as_ref();
         let _ = writeln!(
             output,
-            "Apple Intelligence title and summary, generated {}{}",
+            "{} title and summary, generated {}{}",
+            imported.map_or("Apple Intelligence", |file| file.summarizer.engine.shown()),
             iso_local(notes.generated_at_ms),
             if notes.excerpted() {
                 " from an excerpt of the transcript"
@@ -52,6 +54,22 @@ impl Library {
                 summary
             }
         );
+        if let Some(file) = imported
+            && file.outcomes().next().is_some()
+        {
+            for (heading, items) in outcomes(file) {
+                let _ = writeln!(output, "{heading}:");
+                for item in items {
+                    let _ = writeln!(output, "- {item}");
+                }
+            }
+            let _ = writeln!(
+                output,
+                "\nModel-written on the recording device and may be wrong. Read the transcript with \
+get_transcript or search_transcripts for details."
+            );
+            return Ok(output);
+        }
         let _ = writeln!(
             output,
             "\nThis is only a short model-written overview and may be wrong. Read the transcript \
@@ -75,6 +93,21 @@ with get_transcript or search_transcripts for details, decisions, and action ite
         }
         if let Some(notes) = &meeting.manifest.notes {
             let _ = write!(output, "\n{}\n", notes_markdown(notes));
+        }
+        if let Some(file) = &meeting.imported_file
+            && file.outcomes().next().is_some()
+        {
+            for (heading, items) in outcomes(file) {
+                let _ = write!(output, "\n## {heading}\n\n");
+                for item in items {
+                    let _ = writeln!(output, "- {item}");
+                }
+            }
+            let _ = writeln!(
+                output,
+                "\nWritten by {} on the recording device; may be wrong.",
+                file.summarizer.engine.shown()
+            );
         }
         let chapters = meeting.chapter_views(now_ms);
         if !chapters.is_empty() {
@@ -177,6 +210,13 @@ fn markdown_header(meeting: &Meeting, now_ms: u64) -> String {
     let mut output = format!("# {}\n\n", meeting.title());
     let _ = writeln!(output, "- Meeting: {}", meeting.id);
     let _ = writeln!(output, "- Started: {}", iso_local(meeting.start_ms()));
+    if let Some(file) = &meeting.imported_file {
+        let _ = writeln!(output, "- Recorder's clock: {}", file.recorder_start());
+        let recorded_on = file.recorded_on();
+        if !recorded_on.is_empty() {
+            let _ = writeln!(output, "- Recorded on: {recorded_on}");
+        }
+    }
     let _ = writeln!(
         output,
         "- Duration: {}",
@@ -192,4 +232,26 @@ fn markdown_header(meeting: &Meeting, now_ms: u64) -> String {
         meeting.source.label()
     );
     output
+}
+
+/// The decisions and next steps a meeting file carried, as non-empty lists
+/// of one-line items.
+fn outcomes(file: &ImportedFile) -> Vec<(&'static str, Vec<String>)> {
+    let one_line = |text: String| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    [
+        (
+            "Decisions",
+            file.decisions.iter().cloned().map(one_line).collect(),
+        ),
+        (
+            "Next steps",
+            file.next_steps
+                .iter()
+                .map(|step| one_line(crate::meeting::import::next_step_line(step)))
+                .collect::<Vec<_>>(),
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, items)| !items.is_empty())
+    .collect()
 }
