@@ -62,6 +62,7 @@ struct ExperimentsSettingsPage: View {
         SettingsPageScaffold(title: "Labs") {
             dictationSection
             outputSection
+            meetingsSection
             layoutSection
             typingSection
 
@@ -157,6 +158,27 @@ struct ExperimentsSettingsPage: View {
                     revision += 1
                 }
             }
+        }
+    }
+
+    /// Meetings experiments: read when Record is pressed, so a change applies to the next meeting.
+    @ViewBuilder
+    private var meetingsSection: some View {
+        SettingsSectionHeader(title: "Meetings")
+
+        SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Speakers in meetings"),
+                detail: String(localized: "Tells voices apart on this iPhone so each line can show who spoke, and lets you mark yourself and name others. Voice prints stay in memory and are erased when the meeting stops; nothing about a voice is saved. Lines are cut shorter, so a meeting uses more battery."),
+                isOn: toggleBinding({ MeetingLabs().speakers }, { MeetingLabs().speakers = $0 })
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Live meeting notes"),
+                detail: cleanupAvailability.reason ?? String(localized: "While Hushrelay is open, Apple's on-device model writes chapters, decisions and next steps every few minutes of a meeting. Pauses in the background, when the iPhone is hot and in Low Power Mode."),
+                isOn: toggleBinding({ MeetingLabs().liveNotes }, { MeetingLabs().liveNotes = $0 })
+            )
+            .disabled(!cleanupAvailability.isAvailable)
         }
     }
 

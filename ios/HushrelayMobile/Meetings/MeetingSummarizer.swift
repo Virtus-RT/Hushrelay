@@ -1,9 +1,17 @@
 import Foundation
 
-/// One heard line of a meeting, as the summarizer reads it: the cleaned words and when they began.
+/// One heard line of a meeting, as the summarizer reads it: the cleaned words, when they began, and the
+/// voice that said them (`s1`) when speakers were told apart.
 nonisolated struct MeetingLine: Equatable, Sendable {
     var startMs: Int
     var text: String
+    var speaker: String?
+
+    init(startMs: Int, text: String, speaker: String? = nil) {
+        self.startMs = startMs
+        self.text = text
+        self.speaker = speaker
+    }
 }
 
 /// What the model wrote about one stretch of a meeting.
@@ -22,6 +30,10 @@ protocol MeetingNotesGenerating: Sendable {
     func notes(forTranscript transcript: String) async throws -> MeetingChunkNotes
     /// One summary of `notes`, the summaries of earlier stretches in order.
     func summary(ofNotes notes: String) async throws -> String
+    /// Notes on `transcript`, lines `L1`… with speakers from `legend`; each next step's owner is a legend
+    /// letter or `unassigned`, and cites the line that commits it. Owners are checked afterwards.
+    func attributedNotes(forTranscript transcript: String, legend: MeetingSpeakerLegend, lineCount: Int) async throws
+        -> MeetingAttributedNotes
 }
 
 nonisolated struct MeetingSummarization: Equatable, Sendable {
@@ -42,19 +54,25 @@ nonisolated struct MeetingSummarizer: Sendable {
     static let maxFolds = 8
 
     let generator: any MeetingNotesGenerating
+    /// The meeting's speakers; with one, lines are read with who said them and owners are checked.
+    var legend: MeetingSpeakerLegend?
 
     /// nil when there is too little to summarize or the model gave nothing usable.
     func summarize(_ lines: [MeetingLine], now: Date = Date()) async -> MeetingSummarization? {
         let lines = lines.filter { HushrelayWordsText.hasLetterOrDigit($0.text) }
         guard lines.reduce(0, { $0 + $1.text.count }) >= Self.minimumCharacters else { return nil }
 
-        let stretches = Self.stretches(of: lines, maxCharacters: Self.stretchCharacters)
+        let legend = legend.flatMap { legend in
+            !legend.isEmpty && lines.contains(where: { $0.speaker != nil }) ? legend : nil
+        }
+        let stretches = legend == nil
+            ? Self.stretches(of: lines, maxCharacters: Self.stretchCharacters)
+            : Self.stretches(of: lines, maxCharacters: MeetingAttribution.stretchCharacters, overhead: MeetingAttribution.lineOverhead)
         var notes: [(MeetingChunkNotes, startMs: Int)] = []
         var skippedAny = false
         for stretch in stretches {
             guard !Task.isCancelled else { return nil }
-            let transcript = stretch.map(\.text).joined(separator: "\n")
-            if let result = try? await generator.notes(forTranscript: transcript), HushrelayWordsText.hasLetterOrDigit(result.summary) {
+            if let result = await stretchNotes(stretch, legend: legend), HushrelayWordsText.hasLetterOrDigit(result.summary) {
                 notes.append((result, stretch[0].startMs))
             } else {
                 skippedAny = true
@@ -73,6 +91,18 @@ nonisolated struct MeetingSummarizer: Sendable {
         // One stretch is one topic: chapters are for meetings long enough to have several.
         let chapters = stretches.count > 1 ? Self.chapters(from: notes) : []
         return MeetingSummarization(summary: summary, chapters: chapters)
+    }
+
+    /// One stretch's notes: with speakers, owners checked against the cited line.
+    private func stretchNotes(_ stretch: [MeetingLine], legend: MeetingSpeakerLegend?) async -> MeetingChunkNotes? {
+        guard let legend else {
+            return try? await generator.notes(forTranscript: stretch.map(\.text).joined(separator: "\n"))
+        }
+        let transcript = MeetingAttribution.transcript(stretch, legend: legend)
+        guard let raw = try? await generator.attributedNotes(forTranscript: transcript, legend: legend, lineCount: stretch.count) else {
+            return nil
+        }
+        return MeetingAttribution.verified(raw, lines: stretch, legend: legend)
     }
 
     /// Folds summaries into one; when a fold fails the rest are joined as they are, and the
@@ -110,19 +140,21 @@ nonisolated struct MeetingSummarizer: Sendable {
     // MARK: Pieces
 
     /// Consecutive lines in stretches of at most `maxCharacters`; a line longer than that is a stretch of its own, cut.
-    static func stretches(of lines: [MeetingLine], maxCharacters: Int) -> [[MeetingLine]] {
+    /// `overhead` is what each line's prefix adds to it.
+    static func stretches(of lines: [MeetingLine], maxCharacters: Int, overhead: Int = 0) -> [[MeetingLine]] {
         var stretches: [[MeetingLine]] = []
         var current: [MeetingLine] = []
         var size = 0
+        let longest = max(1, maxCharacters - overhead)
         for var line in lines {
-            if line.text.count > maxCharacters { line.text = String(line.text.prefix(maxCharacters)) }
-            if size + line.text.count + 1 > maxCharacters, !current.isEmpty {
+            if line.text.count > longest { line.text = String(line.text.prefix(longest)) }
+            if size + line.text.count + overhead + 1 > maxCharacters, !current.isEmpty {
                 stretches.append(current)
                 current = []
                 size = 0
             }
             current.append(line)
-            size += line.text.count + 1
+            size += line.text.count + overhead + 1
         }
         if !current.isEmpty { stretches.append(current) }
         return stretches

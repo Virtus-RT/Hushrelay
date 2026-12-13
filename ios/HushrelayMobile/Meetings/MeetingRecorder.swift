@@ -2,8 +2,8 @@ import AVFAudio
 import Foundation
 import os
 
-/// Records the iPhone's microphone for a meeting, in 16 kHz mono chunks of about 20 to 40 s
-/// (`MeetingChunker`), each a WAV file in a private temporary folder that the caller reads and
+/// Records the iPhone's microphone for a meeting, in 16 kHz mono chunks of about 20 to 40 s, or 4 to 15 s
+/// with speakers told apart (`MeetingChunker`), each a WAV file in a private temporary folder that the caller reads and
 /// deletes once it is transcribed. The audio session keeps Hushrelay running in the background
 /// (`UIBackgroundModes: audio`). Only the microphone: other apps' call audio isn't available to it.
 @MainActor
@@ -29,14 +29,19 @@ final class MeetingRecorder {
     var onInterruption: ((Bool) -> Void)?
 
     /// Starts the microphone; each finished chunk goes to `onChunk` from any thread.
-    func start(folder: URL, startedAt: Date, onChunk: @escaping @Sendable (Chunk) -> Void) throws {
+    func start(
+        folder: URL,
+        startedAt: Date,
+        chunker: MeetingChunker = MeetingChunker(),
+        onChunk: @escaping @Sendable (Chunk) -> Void
+    ) throws {
         guard !isRunning else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP])
         try session.setActive(true)
 
-        writer = MeetingChunkWriter(folder: folder, startedAt: startedAt, emit: onChunk)
+        writer = MeetingChunkWriter(folder: folder, startedAt: startedAt, chunker: chunker, emit: onChunk)
         do {
             try startEngine()
         } catch {
@@ -153,12 +158,18 @@ nonisolated final class MeetingChunkWriter: @unchecked Sendable {
     private var chunkStartMs = 0
     private var index = 0
     private var peak: Float = 0
-    private var chunker = MeetingChunker()
+    private var chunker: MeetingChunker
     private var converter: AVAudioConverter?
 
-    init(folder: URL, startedAt: Date, emit: @escaping @Sendable (MeetingRecorder.Chunk) -> Void) {
+    init(
+        folder: URL,
+        startedAt: Date,
+        chunker: MeetingChunker = MeetingChunker(),
+        emit: @escaping @Sendable (MeetingRecorder.Chunk) -> Void
+    ) {
         self.folder = folder
         self.startedAt = startedAt
+        self.chunker = chunker
         self.emit = emit
     }
 

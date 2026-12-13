@@ -20,11 +20,16 @@ nonisolated enum MeetingPipeline {
     /// The meeting as the person's iPhone leaves it once recording is over: duration set, cleanup
     /// `rules`, and a summary with decisions, next steps and chapters when this iPhone can write
     /// one. With no `generator` the transcript stands alone and the summarizer is `none`.
+    ///
+    /// With speakers told apart, lines are read with who said them and next-step owners are checked
+    /// against the line they cite. `liveChapters` (Labs › Live meeting notes), two or more, replace the
+    /// stretch-by-stretch chapters, whose boundaries fall wherever a stretch fills.
     static func finish(
         _ stored: StoredMeeting,
         durationMs: Int? = nil,
         generator: (any MeetingNotesGenerating)?,
         unavailableReason: String?,
+        liveChapters: [HushrelayMeetingChapter] = [],
         now: Date = Date()
     ) async -> StoredMeeting {
         var stored = stored
@@ -38,14 +43,20 @@ nonisolated enum MeetingPipeline {
         stored.meeting.summarizer = HushrelayMeetingSummarizer(engine: .none)
         stored.summaryNote = nil
 
-        let lines = stored.meeting.segments.compactMap { segment -> MeetingLine? in
-            let text = segment.cleaned.isEmpty ? segment.text : segment.cleaned
-            return MeetingLine(startMs: segment.startMs, text: text)
+        let voices = MeetingVoices.shown(stored)
+        let lines = stored.meeting.segments.map { segment in
+            MeetingLine(
+                startMs: segment.startMs,
+                text: segment.cleaned.isEmpty ? segment.text : segment.cleaned,
+                speaker: voices.isEmpty ? nil : segment.speaker
+            )
         }
+        if liveChapters.count >= 2 { stored.meeting.chapters = liveChapters }
         if let generator {
-            if let result = await MeetingSummarizer(generator: generator).summarize(lines, now: now) {
+            let legend = voices.isEmpty ? nil : MeetingSpeakerLegend(voices: voices)
+            if let result = await MeetingSummarizer(generator: generator, legend: legend).summarize(lines, now: now) {
                 stored.meeting.summary = result.summary
-                stored.meeting.chapters = result.chapters
+                if liveChapters.count < 2 { stored.meeting.chapters = result.chapters }
                 stored.meeting.summarizer = HushrelayMeetingSummarizer(engine: .appleFoundationModels)
             } else if !lines.isEmpty {
                 stored.summaryNote = String(localized: "There was too little speech to summarize, or Apple Intelligence gave no summary.")

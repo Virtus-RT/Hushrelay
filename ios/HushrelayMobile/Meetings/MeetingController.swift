@@ -28,12 +28,19 @@ final class MeetingController {
     /// The meeting being recorded, with the lines heard so far.
     private(set) var current: StoredMeeting?
     private(set) var isInterrupted = false
+    /// Live chapters, decisions and next steps while recording (Labs › Live meeting notes); nil when off.
+    private(set) var live: MeetingLiveNotes?
     /// What went wrong, in words, for the person.
     var notice: String?
 
     @ObservationIgnored private let dictation: DictationController
     @ObservationIgnored private let store: MeetingStore
     @ObservationIgnored private let settings: MeetingsSettings
+    @ObservationIgnored private let labs: MeetingLabs
+    /// Labs › Speakers in meetings, for the meeting being recorded: voice prints in RAM only.
+    @ObservationIgnored private var diarizer: MeetingDiarizer?
+    @ObservationIgnored private var embedder: (any MeetingVoiceEmbedding)?
+    @ObservationIgnored private var liveRunner: MeetingLiveRunner?
     @ObservationIgnored private let transcriber: any MeetingTranscribing
     @ObservationIgnored private let recorder = MeetingRecorder()
     @ObservationIgnored private let liveActivity = MeetingLiveActivity()
@@ -55,11 +62,13 @@ final class MeetingController {
         dictation: DictationController,
         store: MeetingStore = .standard,
         settings: MeetingsSettings = MeetingsSettings(),
+        labs: MeetingLabs = MeetingLabs(),
         transcriber: (any MeetingTranscribing)? = nil
     ) {
         self.dictation = dictation
         self.store = store
         self.settings = settings
+        self.labs = labs
         isEnabled = settings.isEnabled
         self.transcriber = transcriber ?? LocalMeetingTranscriber(dictation: dictation)
         recorder.onInterruption = { [weak self] paused in
@@ -127,9 +136,14 @@ final class MeetingController {
         meeting.cleanup = .rules
         let stored = StoredMeeting(meeting: meeting, status: .recording)
 
+        let speakers = labs.speakers
         let (stream, continuation) = AsyncStream.makeStream(of: MeetingRecorder.Chunk.self)
         do {
-            try recorder.start(folder: Self.audioFolder(for: stored.id), startedAt: now) { continuation.yield($0) }
+            try recorder.start(
+                folder: Self.audioFolder(for: stored.id),
+                startedAt: now,
+                chunker: speakers ? .speakers : MeetingChunker()
+            ) { continuation.yield($0) }
         } catch {
             continuation.finish()
             phase = .idle
@@ -142,6 +156,9 @@ final class MeetingController {
         failedChunks = 0
         isInterrupted = false
         chunkContinuation = continuation
+        diarizer = speakers ? MeetingDiarizer() : nil
+        embedder = speakers ? SpectralVoiceEmbedder() : nil
+        startLiveNotes()
         phase = .recording
         liveActivity.start(at: now)
         worker = Task { [weak self] in
@@ -167,11 +184,24 @@ final class MeetingController {
         liveActivity.update(.summarizing, startedAt: startedAt)
         await worker?.value
         worker = nil
+        let liveChapters = liveRunner?.stop() ?? []
+        liveRunner = nil
+        live = nil
 
         var stored = current ?? started
+        // Every line labelled again from all of the meeting's voice prints, then every print zeroed,
+        // off the main thread: the last line has been heard, so nothing else touches the diarizer.
+        if let diarizer {
+            self.diarizer = nil
+            let result = await Task.detached(priority: .userInitiated) { diarizer.finish() }.value
+            MeetingVoices.apply(result, to: &stored)
+        }
+        embedder = nil
         stored.status = .processing
         try? store.save(stored)
-        let finished = await Self.finish(stored, durationMs: durationMs, language: transcriber.languageIdentifier)
+        let finished = await Self.finish(
+            stored, durationMs: durationMs, language: transcriber.languageIdentifier, liveChapters: liveChapters
+        )
         try? store.save(finished)
         if failedChunks > 0 {
             notice = String(localized: "Some of the audio couldn't be transcribed, so the transcript has gaps.")
@@ -187,7 +217,13 @@ final class MeetingController {
     func summarizeAgain(_ id: String) async {
         guard phase == .idle, let stored = meetings.first(where: { $0.id == id }) else { return }
         phase = .finishing
-        let finished = await Self.finish(stored, durationMs: nil, language: transcriber.languageIdentifier)
+        // Without a summary, any chapters are the live ones (a summary's own are written again).
+        let finished = await Self.finish(
+            stored,
+            durationMs: nil,
+            language: transcriber.languageIdentifier,
+            liveChapters: stored.meeting.summary == nil ? stored.meeting.chapters : []
+        )
         try? store.save(finished)
         meetings = store.all()
         phase = .idle
@@ -198,29 +234,110 @@ final class MeetingController {
         meetings = store.all()
     }
 
+    // MARK: Speakers
+
+    /// "This is me" on voice `voiceID` of meeting `id`; nil means nobody.
+    func markRecorder(_ voiceID: String?, in id: String) {
+        update(id) { MeetingVoices.markRecorder(voiceID, in: &$0) }
+    }
+
+    /// Names a voice; false when the name is one of Hushrelay's own labels or has nothing usable.
+    @discardableResult
+    func rename(_ voiceID: String, in id: String, to name: String) -> Bool {
+        var renamed = false
+        update(id) { renamed = MeetingVoices.rename(voiceID, to: name, in: &$0) }
+        return renamed
+    }
+
+    private func update(_ id: String, _ change: (inout StoredMeeting) -> Void) {
+        if var stored = current, stored.id == id {
+            change(&stored)
+            current = stored
+            try? store.save(stored)
+        } else if var stored = meetings.first(where: { $0.id == id }) {
+            change(&stored)
+            try? store.save(stored)
+            meetings = store.all()
+        }
+    }
+
     // MARK: Hearing
 
     private func hear(_ chunk: MeetingRecorder.Chunk) async {
         defer { try? FileManager.default.removeItem(at: chunk.url) }
+        // Voice prints are taken while the chunk's audio still exists, and kept only in RAM.
+        let prints = await voicePrints(chunk.url)
+        var kept = false
+        defer { if !kept { prints.forEach { $0.zeroize() } } }
         do {
             guard let heard = try await transcriber.transcribe(chunk.url),
                   let segment = MeetingPipeline.segment(
                       startMs: chunk.startMs, endMs: chunk.endMs, heard: heard, language: transcriber.languageIdentifier
                   ), var stored = current else { return }
             stored.meeting.segments.append(segment)
+            if let diarizer {
+                let index = stored.meeting.segments.count - 1
+                let voice = diarizer.add(segment: index, startMs: segment.startMs, endMs: segment.endMs, prints: prints)
+                kept = true
+                MeetingVoices.applyLive(voice, segment: index, to: &stored)
+            }
             current = stored
             try? store.save(stored)
+            liveRunner?.consider()
         } catch {
             failedChunks += 1
         }
     }
 
-    private static func finish(_ stored: StoredMeeting, durationMs: Int?, language: String) async -> StoredMeeting {
+    private func voicePrints(_ url: URL) async -> [MeetingVoicePrint] {
+        guard diarizer != nil, let embedder else { return [] }
+        return await Task.detached(priority: .utility) { MeetingChunkSamples.prints(url, embedder: embedder) }.value
+    }
+
+    // MARK: Live notes
+
+    private func startLiveNotes() {
+        guard labs.liveNotes else { return }
+        let language = transcriber.languageIdentifier
+        let runner = MeetingLiveRunner(
+            generator: MeetingSummaryAvailability.generator(language: language),
+            unavailableReason: MeetingSummaryAvailability.unavailableReason(language: language),
+            lines: { [weak self] in
+                (self?.current?.meeting.segments ?? []).map {
+                    MeetingLine(startMs: $0.startMs, text: $0.cleaned.isEmpty ? $0.text : $0.cleaned)
+                }
+            },
+            timelineMs: { [weak self] in
+                guard let self else { return 0 }
+                return Int(Date().timeIntervalSince(startedAt) * 1000)
+            },
+            changed: { [weak self] notes in self?.liveChanged(notes) }
+        )
+        liveRunner = runner
+        runner.start()
+    }
+
+    /// Live chapters are kept with the meeting as they confirm, so a meeting cut short keeps them.
+    private func liveChanged(_ notes: MeetingLiveNotes) {
+        live = notes
+        guard var stored = current, stored.meeting.chapters != notes.chapters.chapters else { return }
+        stored.meeting.chapters = notes.chapters.chapters
+        current = stored
+        try? store.save(stored)
+    }
+
+    private static func finish(
+        _ stored: StoredMeeting,
+        durationMs: Int?,
+        language: String,
+        liveChapters: [HushrelayMeetingChapter] = []
+    ) async -> StoredMeeting {
         await MeetingPipeline.finish(
             stored,
             durationMs: durationMs,
             generator: MeetingSummaryAvailability.generator(language: language),
-            unavailableReason: MeetingSummaryAvailability.unavailableReason(language: language)
+            unavailableReason: MeetingSummaryAvailability.unavailableReason(language: language),
+            liveChapters: liveChapters
         )
     }
 

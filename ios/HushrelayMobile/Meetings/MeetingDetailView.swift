@@ -17,9 +17,16 @@ struct MeetingDetailView: View {
         SettingsPageScaffold(title: "Meeting") {
             if let stored {
                 header(stored)
+                let voices = MeetingVoices.shown(stored)
+                if !voices.isEmpty {
+                    MeetingSpeakerChips(controller: controller, meetingID: id, voices: voices)
+                }
+                if controller.current?.id == id, let live = controller.live {
+                    MeetingLiveNotesCard(notes: live)
+                }
                 summary(stored)
                 if !stored.meeting.chapters.isEmpty { chapters(stored.meeting.chapters) }
-                transcript(stored.meeting)
+                transcript(stored)
                 actions(stored)
             }
         }
@@ -136,7 +143,9 @@ struct MeetingDetailView: View {
     }
 
     @ViewBuilder
-    private func transcript(_ meeting: HushrelayMeeting) -> some View {
+    private func transcript(_ stored: StoredMeeting) -> some View {
+        let meeting = stored.meeting
+        let labels = Dictionary(uniqueKeysWithValues: MeetingVoices.shown(stored).map { ($0.id, $0.label) })
         if !meeting.segments.isEmpty {
             SettingsSectionHeader(title: "Transcript")
             Picker("Transcript", selection: $showCleaned) {
@@ -151,10 +160,17 @@ struct MeetingDetailView: View {
                         Text(verbatim: MeetingFormat.duration(ms: segment.startMs))
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(HushrelayTheme.textMuted)
-                        Text(verbatim: isolated(showCleaned && !segment.cleaned.isEmpty ? segment.cleaned : segment.text))
-                            .font(.body)
-                            .foregroundStyle(HushrelayTheme.textBase)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let label = segment.speaker.flatMap({ labels[$0] }) {
+                                Text(verbatim: isolated(label))
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(HushrelayTheme.textMuted)
+                            }
+                            Text(verbatim: isolated(showCleaned && !segment.cleaned.isEmpty ? segment.cleaned : segment.text))
+                                .font(.body)
+                                .foregroundStyle(HushrelayTheme.textBase)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
