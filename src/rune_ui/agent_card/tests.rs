@@ -77,7 +77,9 @@ fn window(scene: &str, home: &std::path::Path, env: Option<cli::Environment>) ->
 fn mac(root: &TempDir) -> (cli::Environment, std::path::PathBuf) {
     let home = root.path().join("home");
     let homebrew = root.path().join("homebrew");
-    let exe = root.path().join("Applications/Hushrelay.app/Contents/MacOS/hushrelay");
+    let exe = root
+        .path()
+        .join("Applications/Hushrelay.app/Contents/MacOS/hushrelay");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::create_dir_all(&homebrew).unwrap();
     std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -738,7 +740,9 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
         node(&foreign, "agent-cli")["description"],
         "Owned by another program: ~/.local/bin/hushrelay"
     );
-    assert!(shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/hushrelay"));
+    assert!(
+        shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/hushrelay")
+    );
     // Hushrelay's own link in a folder PATH doesn't name: the row warns in place
     // of calling it installed.
     let mut off_path = AgentCard::fixture(Fixture::Foreign);
@@ -807,7 +811,8 @@ fn the_sheet_keeps_its_height_and_fits_the_smallest_window() {
         "/usr/local/bin/hushrelay: Permission denied (os error 13), and a good deal more to say about it than fits on one line"
             .to_owned(),
     );
-    failed.error = Some("/Users/you/.claude/skills/hushrelay/SKILL.md: Read-only file system".to_owned());
+    failed.error =
+        Some("/Users/you/.claude/skills/hushrelay/SKILL.md: Read-only file system".to_owned());
     let rt = sheet(failed, small);
     let dialog = rect(&rt, "agent-setup");
     assert!(

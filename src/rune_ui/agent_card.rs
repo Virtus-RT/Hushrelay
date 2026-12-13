@@ -331,8 +331,18 @@ impl AgentCard {
                     skills[1],
                     ".claude/skills/hushrelay/SKILL.md",
                 ),
-                agent(Agent::Codex, true, skills[2], ".agents/skills/hushrelay/SKILL.md"),
-                agent(Agent::Pi, false, Missing, ".pi/agent/skills/hushrelay/SKILL.md"),
+                agent(
+                    Agent::Codex,
+                    true,
+                    skills[2],
+                    ".agents/skills/hushrelay/SKILL.md",
+                ),
+                agent(
+                    Agent::Pi,
+                    false,
+                    Missing,
+                    ".pi/agent/skills/hushrelay/SKILL.md",
+                ),
             ],
             cli: Some(cli::Status {
                 state: link,

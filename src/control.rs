@@ -1348,7 +1348,11 @@ mod tests {
         let whisper = TranscriptionModelId::WhisperLargeV3Turbo.as_str();
         let error = model_request(&settings, whisper, Some("en,es")).unwrap_err();
         assert_eq!(error.code, "disabled");
-        assert!(error.message.contains("hushrelay labs on only-my-languages"));
+        assert!(
+            error
+                .message
+                .contains("hushrelay labs on only-my-languages")
+        );
 
         settings.labs.only_my_languages = true;
         let (selection, languages) = model_request(&settings, whisper, Some("en, es")).unwrap();

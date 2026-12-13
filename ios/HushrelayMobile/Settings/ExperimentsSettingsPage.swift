@@ -257,8 +257,6 @@ struct ExperimentsSettingsPage: View {
         _ = revision
         return SignatureSettings().isEnabled
     }
-        }
-    }
 
     @ViewBuilder
     private var layoutSection: some View {

@@ -198,7 +198,9 @@ async fn apply_appearance(bus: &Connection, tray: &Weak<rune::Tray>, light: bool
         return false;
     };
     let symbolic = crate::linux::icons::install_tray_symbolic(light)
-        .inspect_err(|error| tracing::warn!(%error, "could not update Hushrelay's symbolic tray icon"))
+        .inspect_err(
+            |error| tracing::warn!(%error, "could not update Hushrelay's symbolic tray icon"),
+        )
         .unwrap_or_default();
     if symbolic.wrote {
         log_reload_result(tokio::time::timeout(RELOAD_TIMEOUT, emit_icon_changed(bus)).await);

@@ -304,7 +304,8 @@ mod tests {
         assert!(reset.is_empty());
         assert_eq!(paths, listed);
 
-        let (reset, paths) = list_after(&listed, &["hushrelay-dictation", "hushrelay-model-switch"]);
+        let (reset, paths) =
+            list_after(&listed, &["hushrelay-dictation", "hushrelay-model-switch"]);
         assert_eq!(reset, ["hushrelay-paste-last"]);
         assert_eq!(
             paths,

@@ -732,7 +732,11 @@ mod tests {
             None
         );
         assert_eq!(
-            policy::rule_key(Some("http://localhost:4325/hushrelay/annotate/"), None, None),
+            policy::rule_key(
+                Some("http://localhost:4325/hushrelay/annotate/"),
+                None,
+                None
+            ),
             None
         );
     }

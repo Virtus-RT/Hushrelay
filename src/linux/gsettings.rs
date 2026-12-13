@@ -139,7 +139,11 @@ mod tests {
         );
         assert_eq!(string_value("'a\\\\b\\'c'").as_deref(), Some("a\\b'c"));
         assert_eq!(string_value("'caf\\u00e9'").as_deref(), Some("café"));
-        for value in ["Hushrelay", "it's \\ ok", "'/home/a b/hushrelay' paste-last"] {
+        for value in [
+            "Hushrelay",
+            "it's \\ ok",
+            "'/home/a b/hushrelay' paste-last",
+        ] {
             assert_eq!(string_value(&string_text(value)).as_deref(), Some(value));
         }
         assert_eq!(string_value("@as []"), None);

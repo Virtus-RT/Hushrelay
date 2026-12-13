@@ -371,7 +371,8 @@ mod tests {
 
     #[test]
     fn computer_audio_under_minus_75_dbfs_is_silence() {
-        let dir = std::env::temp_dir().join(format!("hushrelay-recording-level-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("hushrelay-recording-level-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let level = dir.join("level.wav");

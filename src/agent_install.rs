@@ -286,7 +286,9 @@ pub(crate) fn install_hushrelay(paths: &Paths, agent: Agent) -> Result<PathBuf, 
 /// installed, one whose skill is current, and one whose skill is managed
 /// through a symlink are skipped. Codex's shared copy serves Pi too, so it
 /// is written once.
-pub(crate) fn install_all_detected_hushrelay(paths: &Paths) -> Vec<(Agent, Result<PathBuf, String>)> {
+pub(crate) fn install_all_detected_hushrelay(
+    paths: &Paths,
+) -> Vec<(Agent, Result<PathBuf, String>)> {
     let mut written = Vec::new();
     for agent in Agent::ALL {
         // Read as each turn comes: Codex's write may be the copy Pi reads.
@@ -621,7 +623,9 @@ pub(crate) mod cli {
                 AutoLink::Failed(error) => {
                     tracing::debug!(%error, "could not link the hushrelay command-line tool");
                 }
-                outcome => tracing::debug!(?outcome, "left the hushrelay command-line tool as it is"),
+                outcome => {
+                    tracing::debug!(?outcome, "left the hushrelay command-line tool as it is")
+                }
             });
         if let Err(error) = spawned {
             tracing::debug!(%error, "could not start the command-line link thread");
@@ -1041,7 +1045,8 @@ mod tests {
         );
         assert_eq!(
             overridden.hushrelay_skill_path(Agent::OpenCode),
-            temp.path().join("config-home/opencode/skills/hushrelay/SKILL.md")
+            temp.path()
+                .join("config-home/opencode/skills/hushrelay/SKILL.md")
         );
         assert_eq!(
             overridden.hushrelay_skill_path(Agent::Pi),
@@ -1076,7 +1081,10 @@ mod tests {
         assert_eq!(after[1].skill, SkillState::Current);
         assert_eq!(after[2].skill, SkillState::Current);
         assert_eq!(after[3].skill, SkillState::Current);
-        assert_eq!(after[3].path, home.join(".agents/skills/hushrelay/SKILL.md"));
+        assert_eq!(
+            after[3].path,
+            home.join(".agents/skills/hushrelay/SKILL.md")
+        );
         assert!(!home.join(".pi/agent/skills/hushrelay").exists());
         assert!(
             !home.join(".config").exists(),
@@ -1377,7 +1385,8 @@ mod tests {
 
         /// Where a test's launches keep their marker.
         fn marker(env: &Environment) -> PathBuf {
-            env.home.join("Library/Application Support/hushrelay/cli-linked")
+            env.home
+                .join("Library/Application Support/hushrelay/cli-linked")
         }
 
         /// Every hushrelay under `root`, so a test can say nothing was linked.
@@ -1439,7 +1448,10 @@ mod tests {
             };
             assert_eq!(linked.state, State::Installed);
             assert_eq!(linked.path, homebrew.join("hushrelay"));
-            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), env.exe);
+            assert_eq!(
+                std::fs::read_link(homebrew.join("hushrelay")).unwrap(),
+                env.exe
+            );
             assert!(marker(&env).is_file(), "the launch remembers it linked");
             assert_eq!(
                 auto_install(&env, &marker(&env)),
@@ -1465,7 +1477,8 @@ mod tests {
                 "another program"
             );
             assert!(
-                !homebrew.join("hushrelay").exists() && !env.home.join(".local/bin/hushrelay").exists(),
+                !homebrew.join("hushrelay").exists()
+                    && !env.home.join(".local/bin/hushrelay").exists(),
                 "no second hushrelay was put in front of it"
             );
             assert!(!marker(&env).exists());
@@ -1478,7 +1491,10 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Foreign(homebrew.join("hushrelay"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), other);
+            assert_eq!(
+                std::fs::read_link(homebrew.join("hushrelay")).unwrap(),
+                other
+            );
 
             // A dangling link to something that isn't Hushrelay.
             let (env, homebrew, _) = environment(&root, "dangling");
@@ -1488,7 +1504,10 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Foreign(homebrew.join("hushrelay"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), gone);
+            assert_eq!(
+                std::fs::read_link(homebrew.join("hushrelay")).unwrap(),
+                gone
+            );
         }
 
         #[test]
@@ -1561,7 +1580,10 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Linked(_)
             ));
-            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), env.exe);
+            assert_eq!(
+                std::fs::read_link(homebrew.join("hushrelay")).unwrap(),
+                env.exe
+            );
         }
 
         #[test]
@@ -1574,7 +1596,10 @@ mod tests {
                 auto_install(&env, &marker(&env)),
                 AutoLink::Present(homebrew.join("hushrelay"))
             );
-            assert_eq!(std::fs::read_link(homebrew.join("hushrelay")).unwrap(), other);
+            assert_eq!(
+                std::fs::read_link(homebrew.join("hushrelay")).unwrap(),
+                other
+            );
         }
 
         #[test]

@@ -255,7 +255,8 @@ mod tests {
 
     #[test]
     fn the_entry_is_found_by_its_app_id() {
-        let directory = std::env::temp_dir().join(format!("hushrelay-web-apps-{}", std::process::id()));
+        let directory =
+            std::env::temp_dir().join(format!("hushrelay-web-apps-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(
             directory.join(format!("chrome-{ID}-Default.desktop")),

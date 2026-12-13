@@ -1711,7 +1711,8 @@ mod host_transport {
     fn header_folder_is_renamed_only_in_the_header() {
         let host = r"C:\Users\u\captures\a.hushrelayannotation";
         let seen = "/mnt/c/Users/u/captures/a.hushrelayannotation";
-        let summary = format!("[hushrelay-annotate 0:09 · App · {host}]\n- #1 (0:01) “see {host}”\n");
+        let summary =
+            format!("[hushrelay-annotate 0:09 · App · {host}]\n- #1 (0:01) “see {host}”\n");
         assert_eq!(
             header_folder_as(&summary, host, seen),
             format!("[hushrelay-annotate 0:09 · App · {seen}]\n- #1 (0:01) “see {host}”\n")

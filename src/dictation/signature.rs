@@ -241,6 +241,9 @@ mod tests {
             append("I love Hushrelay", "Hushrelay", true),
             Some("I love Hushrelay\nHushrelay".to_owned())
         );
-        assert_eq!(append_with("we ship friday, Hushrelay", "Hushrelay", true, true), None);
+        assert_eq!(
+            append_with("we ship friday, Hushrelay", "Hushrelay", true, true),
+            None
+        );
     }
 }

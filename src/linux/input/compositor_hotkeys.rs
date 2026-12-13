@@ -325,7 +325,11 @@ impl Hotkeys {
                 self.answers[index] = Some(Answer::Refused);
             }
             xx_hotkey_v1::Event::Revoked { message } => {
-                tracing::warn!(name, message, "the compositor withdrew a Hushrelay shortcut");
+                tracing::warn!(
+                    name,
+                    message,
+                    "the compositor withdrew a Hushrelay shortcut"
+                );
                 self.answers[index] = Some(Answer::Refused);
                 self.release(shortcut);
             }
