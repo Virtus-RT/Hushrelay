@@ -5,6 +5,11 @@ options:
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "2660"
+  # XcodeGen keeps the old workspace between builds. Seed SwiftPM with the
+  # committed pin so resolution doesn't apply new traits to an old checkout.
+  postGenCommand: >-
+    mkdir -p HushrelayMobile.xcodeproj/project.xcworkspace/xcshareddata/swiftpm &&
+    cp Package.resolved HushrelayMobile.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 packages:
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio.git
@@ -14,7 +19,17 @@ packages:
     traits: []
 settings:
   base:
-    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4
+    # Override DEVELOPMENT_TEAM, HUSHRELAY_BUNDLE_ID_PREFIX, and signing settings for your
+    # Apple Developer account (see ios/Signing/README.md).
+    DEVELOPMENT_TEAM: ""
+    HUSHRELAY_BUNDLE_ID_PREFIX: com.example.hushrelay
+    HUSHRELAY_CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "Apple Development"
+    HUSHRELAY_PROFILE_APP: ""
+    HUSHRELAY_PROFILE_KEYBOARD: ""
+    HUSHRELAY_PROFILE_WIDGETS: ""
+    HUSHRELAY_APP_ENTITLEMENTS: HushrelayMobile/HushrelayMobile.entitlements
+    HUSHRELAY_KEYBOARD_ENTITLEMENTS: HushrelayKeyboard/HushrelayKeyboard.entitlements
     SWIFT_VERSION: 6.0
     # The compiler finds the interface's strings for the String Catalogs (Localizable.xcstrings).
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -28,6 +43,10 @@ targets:
       - HushrelayShared
       - HushrelayActivity
       - path: ../app/AppIcon.icon
+        buildPhase: resources
+      # Hushrelay: the neural language model, copied in from outside the repository (ios/NeuralLM/README.md).
+      - path: NeuralLM
+        includes: ["hushrelay-lm.bin"]
         buildPhase: resources
     dependencies:
       - package: FluidAudio
@@ -71,8 +90,8 @@ targets:
                 - hushrelaywords
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
-        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Hushrelay transcribes on this iPhone by default. If you enable remote dictation, your private server sends audio to the provider you choose.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition for local dictation.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -92,16 +111,24 @@ targets:
       base:
         ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: HushrelayMobile/HushrelayMobile.entitlements
+        CODE_SIGN_STYLE: $(HUSHRELAY_CODE_SIGN_STYLE)
+        PROVISIONING_PROFILE_SPECIFIER: $(HUSHRELAY_PROFILE_APP)
+        CODE_SIGN_ENTITLEMENTS: $(HUSHRELAY_APP_ENTITLEMENTS)
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile
+        PRODUCT_BUNDLE_IDENTIFIER: $(HUSHRELAY_BUNDLE_ID_PREFIX)
         PRODUCT_NAME: Hushrelay
+    # Hushrelay, not Hushrelay, wherever a person reads it (scripts/check-hushrelay-name.py): the sources before
+    # they compile, and the built app's plists and compiled strings after.
+    preBuildScripts:
+      - name: Check the Hushrelay name in sources
+        basedOnDependencyAnalysis: false
+        script: |
+          /usr/bin/python3 "$SRCROOT/scripts/check-hushrelay-name.py" source "$SRCROOT"
     postBuildScripts:
       - name: Audit public privacy boundary
         basedOnDependencyAnalysis: false
@@ -109,6 +136,10 @@ targets:
           if [ "$CONFIGURATION" = "Release" ]; then
             "$SRCROOT/../scripts/audit-ios-privacy.sh" "$TARGET_BUILD_DIR/$WRAPPER_NAME"
           fi
+      - name: Check the Hushrelay name in the built app
+        basedOnDependencyAnalysis: false
+        script: |
+          /usr/bin/python3 "$SRCROOT/scripts/check-hushrelay-name.py" bundle "$TARGET_BUILD_DIR/$WRAPPER_NAME"
     scheme:
       gatherCoverageData: false
       testTargets:
@@ -122,15 +153,19 @@ targets:
       # The app's String Catalog, so the keyboard's words (the Hushrelay key menu first) follow
       # the iPhone's language where Hushrelay is translated.
       - HushrelayMobile/Localizable.xcstrings
+      # Hushrelay: the neural language model, copied in from outside the repository (ios/NeuralLM/README.md).
+      - path: NeuralLM
+        includes: ["hushrelay-lm.bin"]
+        buildPhase: resources
     dependencies:
       # Dictation › Speech model in keyboard: Parakeet in the keyboard (KeyboardParakeet).
       - package: FluidAudio
     info:
       path: HushrelayKeyboard/Info.plist
       properties:
-        CFBundleDisplayName: Hushrelay Keyboard
-        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        CFBundleDisplayName: Hushrelay
+        NSMicrophoneUsageDescription: Hushrelay transcribes on this iPhone by default. If you enable remote dictation, your private server sends audio to the provider you choose.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition for local dictation.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -144,14 +179,15 @@ targets:
     settings:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
-        CODE_SIGN_ENTITLEMENTS: HushrelayKeyboard/HushrelayKeyboard.entitlements
+        CODE_SIGN_ENTITLEMENTS: $(HUSHRELAY_KEYBOARD_ENTITLEMENTS)
         COREML_CODEGEN_LANGUAGE: None
-        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_STYLE: $(HUSHRELAY_CODE_SIGN_STYLE)
+        PROVISIONING_PROFILE_SPECIFIER: $(HUSHRELAY_PROFILE_KEYBOARD)
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: $(HUSHRELAY_BUNDLE_ID_PREFIX).keyboard
         PRODUCT_NAME: HushrelayKeyboard
         SKIP_INSTALL: YES
   HushrelayWidgets:
@@ -172,12 +208,13 @@ targets:
     settings:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
-        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_STYLE: $(HUSHRELAY_CODE_SIGN_STYLE)
+        PROVISIONING_PROFILE_SPECIFIER: $(HUSHRELAY_PROFILE_WIDGETS)
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(HUSHRELAY_BUNDLE_ID_PREFIX).widgets
         PRODUCT_NAME: HushrelayWidgets
         SKIP_INSTALL: YES
   HushrelayMobileTests:
@@ -200,6 +237,9 @@ targets:
     settings:
       base:
         BUNDLE_LOADER: $(TEST_HOST)
+        # Hushrelay: Swift 6.3.3 (Xcode 26.6) rejects or crashes on nested test helpers that mutate
+        # captured vars; the test target compiles in Swift 5 mode, the app and keyboard stay on 6.
+        SWIFT_VERSION: 5.0
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.tests
@@ -256,8 +296,8 @@ targets:
                 - hushrelaywords
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
-        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Hushrelay transcribes on this iPhone by default. If you enable remote dictation, your private server sends audio to the provider you choose.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition for local dictation.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -311,8 +351,8 @@ targets:
       path: HushrelayResearchKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Hushrelay Research Keyboard
-        NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Hushrelay transcribes on this iPhone by default. If you enable remote dictation, your private server sends audio to the provider you choose.
+        NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition for local dictation.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

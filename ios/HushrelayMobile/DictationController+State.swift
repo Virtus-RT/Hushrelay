@@ -116,6 +116,10 @@ extension DictationController {
         let keyboardJobID: String?
         let preferences: DictationPipeline.Preferences
         let usesCleanup: Bool
+        let allowsAstra: Bool
+        let astraContext: AstraContext
+        let attempt: AstraAttempt?
+        let stream: AstraStream?
         /// Snapshot of the speech engine active when capture started, for cleanup ASR policy.
         let engine: DictationEngine
         /// Whether the keyboard gets the raw transcript to learn from.
@@ -179,5 +183,20 @@ extension DictationController {
             if case .failed(let message, _) = self { return message }
             return nil
         }
+    }
+}
+
+/// The App Group switches `DictationController.defaultTranscriber` picks the engine by, beside
+/// the dictation language: Settings › Dictation › Model: Multilingual and Labs › 14-language
+/// speech model.
+nonisolated struct EngineSettings: Equatable, Sendable {
+    var multilingual: Bool
+    var cohereNano: Bool
+
+    static func current(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) -> EngineSettings {
+        EngineSettings(
+            multilingual: MultilingualParakeetSettings(defaults: defaults).isEnabled,
+            cohereNano: CohereNanoSettings(defaults: defaults).isEnabled
+        )
     }
 }

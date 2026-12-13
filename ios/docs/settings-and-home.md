@@ -11,9 +11,9 @@ Home fits one screen: the
 Hushrelay header (with "Ready" or "Finish setup ›" on the right, swapping with the recording and warm-mic pills),
 Dictate, and four rows that each open a short page, then **iOS Settings ↗**
 (Hushrelay's page in iOS Settings), **Run setup again** and **What's new** (see
-[What's new](#whats-new)), and last **Privacy
+[What's new](#whats-new-hexmobilewhatsnew)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
-[Send feedback](#send-feedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
+[Send feedback](#send-feedback-hexmobilefeedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
 Linux** (the desktop app, at `https://virtusrt.ai/hushrelay`), then **Acknowledgements**.
 After 10 completed dictations (counted silently in the App Group under
 `successful_dictation_count`), the container app invokes Apple's native StoreKit review
@@ -67,11 +67,20 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   default until you choose, Medium or Strong; choosing one plays a key tick at it), Emoji key,
   Emoji suggestions (Full only; the strip's emoji, with or without the key) and Clear emoji
   history while either is on, which asks first; and a field to try the keyboard in.
-- **Privacy:** "Everything stays on this iPhone", Learn how I type (what it
+- **Privacy:** "Typing data stays on this iPhone", Learn how I type (what it
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in four groups: **Dictation**: Two-language dictation, Voice isolation and Clean up with Apple Intelligence;
+- **Labs › Dictation** includes **Provider** only when a relay is configured.
+  Choose an entry and enable [Remote dictation or Astra dictation](dictation.md#astra-dictation).
+  Switching provider turns remote dictation off and resets consent and recent
+  reports. **Work context** is available with prompt support. **Stream while
+  speaking** enables uploads during recording. **Transcribe during pauses**
+  appears after enabling streaming and permits early model calls even if you
+  later cancel. Each option starts off and requires confirmation. Diagnostics
+  show the provider, recent attempts, a relay check and a local clear button.
+  Privacy explains the audio route and timing reports.
+- **Other Labs** include **Dictation** options such as Voice isolation and Clean up with Apple Intelligence,
   **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
   Korean keyboard (두벌식), Swipe typing in more languages (on until turned off) and German spatial autocorrect
   (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Keyboard

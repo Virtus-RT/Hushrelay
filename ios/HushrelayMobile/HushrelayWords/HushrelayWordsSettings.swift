@@ -250,7 +250,7 @@ struct WordsFilePage: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text(status ?? String(localized: "Exports your Custom vocabulary terms and Word replacements as hushrelay-words.hushrelaywords, which Hushrelay on a Mac, a PC, an iPhone or an Android phone can open."))
+            Text(status ?? String(localized: "Exports your Custom vocabulary terms and Word replacements as hushrelay-words.hushrelaywords, a file you can open on another phone or computer."))
                 .font(.subheadline)
                 .foregroundStyle(HushrelayTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)

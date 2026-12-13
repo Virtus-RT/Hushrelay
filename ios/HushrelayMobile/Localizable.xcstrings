@@ -1,6 +1,506 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Streaming for phrase transcription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传音频以便分段转写"
+          }
+        }
+      }
+    },
+    "Phrase mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分段模式"
+          }
+        }
+      }
+    },
+    "Transcribe during pauses" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停顿时开始转写"
+          }
+        }
+      }
+    },
+    "Phrase transcription unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分段转写不可用"
+          }
+        }
+      }
+    },
+    "iOS supplied no field ID at start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始时 iOS 未提供输入栏标识"
+          }
+        }
+      }
+    },
+    "Streaming was requested" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已请求边说边上传"
+          }
+        }
+      }
+    },
+    "Upload permission unconfirmed · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未确认上传权限 · 本机听写"
+          }
+        }
+      }
+    },
+    "Incognito · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐身模式 · 本机听写"
+          }
+        }
+      }
+    },
+    "Protected field · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受保护的输入栏 · 本机听写"
+          }
+        }
+      }
+    },
+    "Field changed · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入栏已更改 · 本机听写"
+          }
+        }
+      }
+    },
+    "Upload interrupted · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传中断 · 本机听写"
+          }
+        }
+      }
+    },
+    "Can’t reach relay · Check Tailscale" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接中继服务器 · 请检查 Tailscale"
+          }
+        }
+      }
+    },
+    "Relay timed out · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器超时 · 本机听写"
+          }
+        }
+      }
+    },
+    "Relay denied access · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器拒绝访问 · 本机听写"
+          }
+        }
+      }
+    },
+    "Relay busy · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器忙 · 本机听写"
+          }
+        }
+      }
+    },
+    "Under 0.3s · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不足 0.3 秒 · 本机听写"
+          }
+        }
+      }
+    },
+    "Incompatible audio · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频格式不兼容 · 本机听写"
+          }
+        }
+      }
+    },
+    "Starts or finishes dictation and copies the text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始或结束听写并复制文本。"
+          }
+        }
+      }
+    },
+    "Press once to record, again to transcribe and copy the text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一次录音，再按一次转写并复制文本。"
+          }
+        }
+      }
+    },
+    "Astra diagnostics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astra 诊断"
+          }
+        }
+      }
+    },
+    "Check relay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查中继服务器"
+          }
+        }
+      }
+    },
+    "Checks the connection and phone access without sending audio." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查网络连接和手机访问权限，不发送音频。"
+          }
+        }
+      }
+    },
+    "No recent attempts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有最近的尝试"
+          }
+        }
+      }
+    },
+    "Recent attempts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近的尝试"
+          }
+        }
+      }
+    },
+    "Clear on this iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除此 iPhone 上的记录"
+          }
+        }
+      }
+    },
+    "Relay ready" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器已就绪"
+          }
+        }
+      }
+    },
+    "Check Tailscale and the phone allowlist, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 Tailscale 和手机访问许可名单，然后重试。"
+          }
+        }
+      }
+    },
+    "No transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无转写结果"
+          }
+        }
+      }
+    },
+    "Audio %lld ms · Decision %lld ms · Total after stop %lld ms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %lld 毫秒 · 引擎决定 %lld 毫秒 · 停止后总耗时 %lld 毫秒"
+          }
+        }
+      }
+    },
+    "Hushrelay app" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 应用"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令"
+          }
+        }
+      }
+    },
+    "Keyboard auto-start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘自动开始"
+          }
+        }
+      }
+    },
+    "Warm mic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风保温"
+          }
+        }
+      }
+    },
+    "Warm mic auto-start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风保温自动开始"
+          }
+        }
+      }
+    },
+    "Opened Hushrelay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开了 Hushrelay"
+          }
+        }
+      }
+    },
+    "Streamed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边说边上传"
+          }
+        }
+      }
+    },
+    "Sent after stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止后发送"
+          }
+        }
+      }
+    },
+    "No upload" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未上传"
+          }
+        }
+      }
+    },
+    "Hushrelay keeps the last 20 eligible attempts here and sends the build, start method, upload mode, outcome and timings to your relay. Reports contain no audio, text, field IDs or app names. Clearing this list only affects this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 会在此保留最近 20 条符合条件的尝试记录，并向中继服务器发送构建版本、启动方式、上传模式、结果状态和耗时。报告不包含音频、文本、输入栏标识或应用名称。清除此列表仅影响此 iPhone。"
+          }
+        }
+      }
+    },
+    "Stream while speaking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边说边上传"
+          }
+        }
+      }
+    },
+    "Upload audio to your private server as you speak." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时同步将音频上传到你的私人服务器。"
+          }
+        }
+      }
+    },
+    "Stream to your private server?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要边说边上传到你的私人服务器吗？"
+          }
+        }
+      }
+    },
+    "Streaming unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法实时上传"
+          }
+        }
+      }
+    },
+    "Astra" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astra"
+          }
+        }
+      }
+    },
+    "Streaming to relay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传到中继服务器"
+          }
+        }
+      }
+    },
+    "Checking the private server…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查私人服务器…"
+          }
+        }
+      }
+    },
+    "Can’t reach your private server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到你的私人服务器"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
+    },
+    "Off in Labs. Dictation stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在实验室中关闭。听写仅在此 iPhone 上进行。"
+          }
+        }
+      }
+    },
+    "Astra dictation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astra 听写"
+          }
+        }
+      }
+    },
     "While dictating" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1416,12 +1916,12 @@
         }
       }
     },
-    "Everything stays on this iPhone" : {
+    "Typing data stays on this iPhone" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有内容都保留在这台 iPhone 上"
+            "value" : "键入数据保留在此 iPhone 上"
           }
         }
       }
@@ -1675,16 +2175,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hushrelay 无法转录这段内容。请重试。"
-          }
-        }
-      }
-    },
-    "Hushrelay for Mac, Windows & Linux" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac、Windows 和 Linux 版 Hushrelay"
           }
         }
       }
@@ -2835,26 +3325,6 @@
         }
       }
     },
-    "Privacy policy" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐私政策"
-          }
-        }
-      }
-    },
-    "Rate Hushrelay on the App Store" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 App Store 为 Hushrelay 评分"
-          }
-        }
-      }
-    },
     "Ready" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3215,26 +3685,6 @@
         }
       }
     },
-    "Starts or finishes on-device dictation and copies the text." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始或结束设备端听写，并拷贝文字。"
-          }
-        }
-      }
-    },
-    "Press once to record, again to transcribe on device and copy the text." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按一下开始录音，再按一下在设备端转录并拷贝文字。"
-          }
-        }
-      }
-    },
     "Stops recording, transcribes on device and copies the text." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3271,16 +3721,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在建议中显示脏话"
-          }
-        }
-      }
-    },
-    "Support" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持"
           }
         }
       }
@@ -3751,12 +4191,12 @@
         }
       }
     },
-    "Your voice never leaves this iPhone." : {
+    "Dictation is on this iPhone by default." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的声音不会离开这台 iPhone。"
+            "value" : "听写默认在此 iPhone 上进行。"
           }
         }
       }
@@ -5317,12 +5757,12 @@
         }
       }
     },
-    "Hushrelay sends nothing unless you tap Send in Send feedback. The form lists exactly what goes with it. Your dictations, what you type and what Hushrelay learned are never included." : {
+    "Feedback is sent only when you tap Send. It excludes dictations, typing and learned words." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "除非你在“发送反馈”中轻点“发送”，否则 Hushrelay 不会发送任何内容。表单会列出随之发送的所有内容。你的听写、输入的内容以及 Hushrelay 学到的内容都不会包含在内。"
+            "value" : "仅在轻点“发送”时才会发送反馈。反馈不包含听写、键入的内容或已学习的词语。"
           }
         }
       }
@@ -6197,12 +6637,12 @@
         }
       }
     },
-    "Exports your Custom vocabulary terms and Word replacements as hushrelay-words.hushrelaywords, which Hushrelay on a Mac, a PC, an iPhone or an Android phone can open." : {
+    "Exports your Custom vocabulary terms and Word replacements as hushrelay-words.hushrelaywords, a file you can open on another phone or computer." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将你的自定词汇和词语替换导出为 hushrelay-words.hushrelaywords，Mac、PC、iPhone 或 Android 手机上的 Hushrelay 都能打开。"
+            "value" : "将你的自定词汇和词语替换导出为 hushrelay-words.hushrelaywords，可在另一部手机或电脑上打开。"
           }
         }
       }
@@ -6877,6 +7317,26 @@
         }
       }
     },
+    "Pull down to undo autocorrect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉撤销自动更正"
+          }
+        }
+      }
+    },
+    "Drag down from the suggestion bar right after a correction to put your word back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单词被自动更正后，立即从建议栏向下拖动即可恢复原词"
+          }
+        }
+      }
+    },
     "14-language speech model" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7377,6 +7837,16 @@
         }
       }
     },
+    "Clipboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板"
+          }
+        }
+      }
+    },
     "Clipboard history" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7687,12 +8157,582 @@
         }
       }
     },
+    "Edit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑“%@”"
+          }
+        }
+      }
+    },
+    "Edit fix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑修正"
+          }
+        }
+      }
+    },
+    "Fixed to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正为"
+          }
+        }
+      }
+    },
+    "Remove fix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除此修正"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
+    "Show all (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示全部（%lld）"
+          }
+        }
+      }
+    },
+    "Show fewer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
+    "Typed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入的词"
+          }
+        }
+      }
+    },
     "Unpin" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消置顶"
+          }
+        }
+      }
+    },
+    "Don't suggest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再建议"
+          }
+        }
+      }
+    },
+    "Never suggested again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后不会再建议"
+          }
+        }
+      }
+    },
+    "Not saved while Incognito is on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无痕模式开启时不会保存"
+          }
+        }
+      }
+    },
+    "Not saved without Full Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开启完全访问时不会保存"
+          }
+        }
+      }
+    },
+    "Don't suggest words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再建议某些词"
+          }
+        }
+      }
+    },
+    "Hold a suggested word to stop the keyboard offering it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住建议的词，键盘便不再提供它"
+          }
+        }
+      }
+    },
+    "Hold a suggested word in the keyboard, then tap Don't suggest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在键盘中按住建议的词，然后轻点“不再建议”"
+          }
+        }
+      }
+    },
+    "Tap × to have a word suggested again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点 × 让该词重新被建议"
+          }
+        }
+      }
+    },
+    "Suggest %@ again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新建议“%@”"
+          }
+        }
+      }
+    },
+    "%@ on stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止后用 %@"
+          }
+        }
+      }
+    },
+    "%@ unavailable · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不可用 · 本机听写"
+          }
+        }
+      }
+    },
+    "Audio only · No work context" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅音频 · 不支持工作上下文"
+          }
+        }
+      }
+    },
+    "Can’t load providers. Check Tailscale, Incognito and access to your relay." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载服务提供方。请检查 Tailscale、隐身模式和中继服务器的访问权限。"
+          }
+        }
+      }
+    },
+    "Check Tailscale and choose an available provider. Dictation is still on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 Tailscale 并选择可用的服务提供方。听写仍在此 iPhone 上进行。"
+          }
+        }
+      }
+    },
+    "Check Tailscale and the work profile on your relay. Dictation still works without a profile." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 Tailscale 和中继服务器上的工作资料。没有工作资料也可以听写。"
+          }
+        }
+      }
+    },
+    "Check Tailscale and your relay version. Hushrelay will still try after you stop." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 Tailscale 和中继服务器版本。停止录音后，Hushrelay 仍会尝试转写。"
+          }
+        }
+      }
+    },
+    "Check the relay connection and work profile." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查中继服务器连接和工作资料。"
+          }
+        }
+      }
+    },
+    "Checking the work profile…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查工作资料…"
+          }
+        }
+      }
+    },
+    "Checking your relay…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查中继服务器…"
+          }
+        }
+      }
+    },
+    "Dictation diagnostics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写诊断"
+          }
+        }
+      }
+    },
+    "Dictations up to 30 seconds, including auto-start and shortcuts, go through your relay to %@. The relay or provider may keep audio or text, even on failure. Hushrelay shares timing and outcome with the relay. Incognito stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最长 30 秒的听写（包括自动开始和快捷指令）会通过你的中继服务器发送给 %@。即使转写失败，中继服务器或服务提供方也可能保留音频或文本。Hushrelay 会向中继服务器报告耗时和结果状态。隐身模式下仅在此 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "Hushrelay can send up to 60 seconds of audio. Each call to your provider includes your relay’s work profile, even before Stop if you use phrase transcription. Hushrelay may indicate a message, search or post. App names and surrounding text stay private. The relay or provider may keep audio, text and profile details. Incognito stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 最多可发送 60 秒的录音。每次请求都包含中继服务器上的工作资料。如果你使用分段转写，停止录音前就可能发送这些资料。Hushrelay 可能会注明是消息、搜索还是帖子。应用名称和光标附近的文本不会发送。中继服务器或服务提供方可能保留音频、文本和工作资料。隐身模式下仅在此 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "On in Labs. Short dictations, including auto-start and shortcuts, go through your private server to %@. Incognito stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在实验室开启。短听写（包括自动开始和快捷指令）会通过你的私人服务器发送给 %@。隐身模式下仅在此 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "Over the recording limit · On-device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过录音时限 · 本机听写"
+          }
+        }
+      }
+    },
+    "Prefer this provider for short dictations, including auto-start. Tap the cloud or phone icon to see which engine ran." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短听写优先使用此服务，包括自动开始的听写。轻点云朵或手机图标可查看所用的引擎。"
+          }
+        }
+      }
+    },
+    "Provider" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务提供方"
+          }
+        }
+      }
+    },
+    "Provider calls %lld · Started before stop %lld · Overlap %lld ms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务调用 %lld 次 · 停止前已开始 %lld 次 · 与录音重叠 %lld 毫秒"
+          }
+        }
+      }
+    },
+    "Relay and work profile ready" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器和工作资料已就绪"
+          }
+        }
+      }
+    },
+    "Remote dictation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程听写"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择"
+          }
+        }
+      }
+    },
+    "Send dictation audio to %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将听写录音发送给 %@？"
+          }
+        }
+      }
+    },
+    "Send phrases to %@ before you stop?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止录音前就将音频片段发送给 %@？"
+          }
+        }
+      }
+    },
+    "Share your work profile with %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 共享你的工作资料？"
+          }
+        }
+      }
+    },
+    "Switch provider" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换服务提供方"
+          }
+        }
+      }
+    },
+    "Switch provider?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换服务提供方？"
+          }
+        }
+      }
+    },
+    "Switching to %@ turns off remote dictation, Work context and streaming. It clears recent diagnostics on this iPhone. Confirm the new provider in Labs before dictating." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 %@ 会关闭远程听写、工作上下文和流式上传，并清除此 iPhone 上的近期诊断记录。请在实验室中确认新的服务提供方后再听写。"
+          }
+        }
+      }
+    },
+    "The saved provider is unavailable. Choose a provider and turn dictation on again in Labs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的服务提供方不可用。请选择服务提供方，然后在实验室中重新开启听写。"
+          }
+        }
+      }
+    },
+    "This relay has no provider list. It supports the original Astra setup." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此中继服务器没有服务提供方列表，支持原来的 Astra 配置。"
+          }
+        }
+      }
+    },
+    "Transcribe completed phrases while you speak. You get one transcript after you stop." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时转写已说完的片段。停止录音后，你会收到完整的听写结果。"
+          }
+        }
+      }
+    },
+    "Transcribed by %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 转写"
+          }
+        }
+      }
+    },
+    "Use your relay’s names, projects and technical terms. Dictate for up to 60 seconds." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中继服务器上的名称、项目和技术术语。最长可听写 60 秒。"
+          }
+        }
+      }
+    },
+    "Waiting for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 %@"
+          }
+        }
+      }
+    },
+    "Work context" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作上下文"
+          }
+        }
+      }
+    },
+    "Work context unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作上下文不可用"
+          }
+        }
+      }
+    },
+    "Work context used" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用工作上下文"
+          }
+        }
+      }
+    },
+    "Your relay lists the providers you configured. Checking this list sends no audio. Choose a provider, then enable dictation in Labs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继服务器会列出你配置的服务提供方。查看列表不会发送音频。请选择服务提供方，然后在实验室中开启听写。"
+          }
+        }
+      }
+    },
+    "Your server can send phrases to %@ before you stop, even if you cancel or go over %lld seconds. Each recording can use up to three calls. The relay or provider may keep audio or text. Incognito stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的服务器可能在停止录音前就向 %@ 发送音频片段，即使你取消录音或录音超过 %lld 秒。每段录音最多调用三次服务。中继服务器或服务提供方可能保留音频或文本。隐身模式下仅在此 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "Your server receives up to %lld seconds as you speak, even if you cancel. Only finished recordings go to %@. The relay or provider may keep audio or text. Incognito stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时，你的服务器会接收最多 %lld 秒的录音，即使取消也一样。只有完成的录音才会发给 %@。中继服务器或服务提供方可能保留音频或文本。隐身模式下仅在此 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "Choose a provider" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择服务提供方"
           }
         }
       }

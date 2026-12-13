@@ -24,6 +24,26 @@ What the simulator proves and what only a physical iPhone can.
   record with the microphone on with Hushrelay closed, Hushrelay open and idle, a warm
   session on, and during in-keyboard dictation (WebKit's `videoChat` session,
   which Hushrelay can't change), and compare.
+- **[Remote dictation](dictation.md#astra-dictation)** uses synthetic samples and
+  a test transport in `AstraProviderTests`, `AstraDictationTests`, `AstraRoutingTests`, `AstraStreamTests`
+  and `DictationStateMachineTests`. They cover auto-start, unnamed and changing
+  fields, shortcuts, handoff permits, sample order, commit digest, cancellation,
+  local fallback, icon hit targets and the bounded report schema. Multi-second
+  fixtures check that a short Core Audio read cannot truncate or cancel a valid
+  recording. Tests compare all samples through the 30-second limit and the full
+  digest of a streamed clip. On an enrolled phone, use **Settings › Labs ›
+  Dictation diagnostics › Check relay** (**Astra diagnostics** for the original
+  route). Verify switching provider turns off every upload option, clears
+  reports and requires fresh confirmation. A missing provider should fall back
+  locally. Try a tap and an auto-start with streaming off and on.
+  Match each checked cloud to
+  a report and one inference with **Transcribe during pauses** off. Turn it
+  on and try two sentences with a deliberate pause. Check for one insertion,
+  the filled upload cloud, and one to three calls with the early count and
+  overlap in diagnostics. A continuous clip can have zero early calls.
+  Cancel after a pause and expect no final text, even if the provider already
+  received a phrase. Confirm Incognito adds no report. Disconnect
+  Tailscale and confirm local text, a slashed cloud and a local failure record.
 - **Live words (In bar and Into field):** `LiveDictationTests` cover how results become the
   words shown, the defaults, the end of a long dictation, and Into field's
   typing, revising, taking back, stopping when the field changes or an app reports no text,

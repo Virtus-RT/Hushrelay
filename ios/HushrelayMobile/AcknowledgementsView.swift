@@ -146,7 +146,7 @@ struct AcknowledgementsView: View {
             probabilities into HXTM v3. The capitalization list is the share of \
             each word the Brazilian counts write with a capital first letter. The validity list holds Brazil's \
             spellings outside the model and Portugal's own spellings from the Portuguese counts, each word's \
-            count quantized to a cost. Hushrelay's own chat words (such as vc, pra and tá) were written for Hushrelay.
+            count quantized to a cost. Hushrelay's own chat words (such as vc, pra and tá) were written for it.
             """
         ),
         Entry(
@@ -250,15 +250,14 @@ struct AcknowledgementsView: View {
         Entry(
             title: "FineWeb, OpenAssistant and Aya",
             body: """
-            Settings › Labs › Smart context autocorrect downloads a typing model that Hushrelay trained \
-            from scratch on text from FineWeb, FineWeb-Edu and FineWeb-2 by Hugging Face \
+            The optional upstream typing model was trained from scratch on text from FineWeb, FineWeb-Edu and FineWeb-2 by Hugging Face \
             (huggingface.co/datasets/HuggingFaceFW/fineweb, fineweb-edu and fineweb-2), made \
             available under the Open Data Commons Attribution License v1.0 \
             (opendatacommons.org/licenses/by/1-0), and on the human-written messages of \
             OpenAssistant's oasst1 and oasst2 (huggingface.co/datasets/OpenAssistant/oasst1 and \
             oasst2) and of the Aya Dataset by Cohere Labs \
             (huggingface.co/datasets/CohereLabs/aya_dataset), licensed under the Apache License, \
-            Version 2.0 (apache.org/licenses/LICENSE-2.0). Hushrelay cleaned and sampled the text; the \
+            Version 2.0 (apache.org/licenses/LICENSE-2.0). The upstream authors cleaned and sampled the text; the \
             model holds what it learned from it, not the text itself.
             """
         ),

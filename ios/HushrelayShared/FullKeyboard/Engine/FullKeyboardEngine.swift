@@ -22,6 +22,9 @@ final class FullKeyboardEngine {
     /// Apple's space bar turns into the trackpad 330 to 365 ms after touch-down (iOS 27.2, the
     /// cursor's first move after holds of 250 to 550 ms), and travel before then doesn't count.
     static let trackpadHoldDelay: TimeInterval = 0.35
+    /// Hushrelay's space bar (`SpaceCursor`) moves the cursor after a shorter hold: long enough that a
+    /// tap (60 to 150 ms) stays a space, short enough not to feel like a wait.
+    static let spaceCursorHoldDelay: TimeInterval = 0.25
     /// A finger on the strip's bottom 8 pt rim this soon after a key went down or came up (or
     /// while one is down) types the row-1 key below it (`takesStripTouch(at:)`).
     static let stripTouchGuard: TimeInterval = 0.12
@@ -74,6 +77,7 @@ final class FullKeyboardEngine {
                 suggestionWorker.invalidate()
                 continuationCache = nil
                 wordStartMass = nil
+                stripState.language = nil
                 autocorrect.contextModel = letterOdds
                 primeWordStarts()
             }
@@ -83,9 +87,9 @@ final class FullKeyboardEngine {
     var letterReach: CGFloat = 5
     /// Nats of odds (ln of how many times likelier) a letter needs for each point it claims.
     var letterOddsPerPoint = 0.8
-    private var continuationCache: (prefix: [UInt8], mass: [Double]?)?
+    var continuationCache: (prefix: [UInt8], mass: [Double]?)?
     /// The first letters' frequencies, the costliest to add up (every word), kept apart.
-    private var wordStartMass: [Double]??
+    var wordStartMass: [Double]??
 
     private(set) var activeAccentMenu: AccentMenu?
     private var activeAccentTouchID: Int?
@@ -95,6 +99,7 @@ final class FullKeyboardEngine {
     /// types the key's own); then the cell under the finger is the one.
     private var accentOpenCell: Int?
     private(set) var suggestions: [KeyboardSuggestion] = []
+    private var stripState = SuggestionStripState()
 
     let suggestionWorker: SuggestionWorker
     private let continuationWorker: SuggestionWorker
@@ -107,7 +112,7 @@ final class FullKeyboardEngine {
     }
 
     var learning: TypingJournal? {
-        guard let journal, TypingJournal.allows(field: field, target: target) else { return nil }
+        guard !incognito, let journal, TypingJournal.allows(field: field, target: target) else { return nil }
         return journal
     }
     /// Record typing logs (Privacy › Advanced); nil while it is off, in fields it skips, and in the
@@ -139,7 +144,7 @@ final class FullKeyboardEngine {
     var hitOffsets: [Character: CGVector] = [:]
 
     private func syncAdaptiveField() {
-        adaptiveLearning = adaptiveTouch.flatMap { AdaptiveTouch.allows(field: field, target: target) ? $0 : nil }
+        adaptiveLearning = incognito ? nil : adaptiveTouch.flatMap { AdaptiveTouch.allows(field: field, target: target) ? $0 : nil }
     }
     var width: CGFloat = 375 { didSet { if width != oldValue { rebuildLayout() } } }
     var orientation: KeyboardOrientation = .portrait { didSet { if orientation != oldValue { rebuildLayout() } } }
@@ -227,6 +232,25 @@ final class FullKeyboardEngine {
     /// switches language (`onLanguageSwipe`) and the cursor slides once the space bar is held
     /// (`trackpadHoldDelay`), as on SwiftKey. With one, a slide before the hold is still a tap.
     var switchesLanguage = false
+    /// Settings › Labs › 2D trackpad: the space bar moves the cursor as Apple's does, in two
+    /// dimensions (`TrackpadCursor`). Off, Hushrelay's `SpaceCursor`: along and by lines, one move at a time.
+    var trackpad2D = false
+    /// Settings › Keyboard › Cursor speed: the space-bar cursor's travel per character and line.
+    var spaceCursorSpeed = SpaceCursorSpeed.normal
+    /// Settings › Keyboard › Long-press delay: how long a character key is held before its
+    /// accents open (`KeyboardKeyPlaneView`'s hold timer). `accentHoldDelay` by default.
+    var longPressDelay: TimeInterval = FullKeyboardEngine.accentHoldDelay
+    /// Settings › Keyboard › Incognito (`KeyboardIncognito`): nothing learned from this
+    /// typing. The stores refuse their own writes too; this also stops Adaptive touch learning
+    /// and the journal's bookkeeping.
+    var incognito = false {
+        didSet { if incognito != oldValue { syncAdaptiveField() } }
+    }
+    /// Hushrelay's space-bar cursor after its finger lifted with a line move still under way: it
+    /// finishes on the host's answers (`spaceCursorHostChanged`), and the next key drops it.
+    var liftedSpaceCursor: SpaceCursor?
+    /// How long the space bar is held before it moves the cursor.
+    var spaceHoldDelay: TimeInterval { trackpad2D ? Self.trackpadHoldDelay : Self.spaceCursorHoldDelay }
     private(set) var layout = KeyboardLayout(width: 375)
     private(set) var layoutRevision = 0
     private var batchDepth = 0
@@ -278,7 +302,7 @@ final class FullKeyboardEngine {
 
     /// What the field asks for, or no automatic capitals with Auto-capitalization off.
     var autoCapitalizationMode: AutoCapitalization.Mode {
-        guard language != .korean, autoCapitalizes else { return .none }
+        guard !needsLiteralText, language != .korean, autoCapitalizes else { return .none }
         return AutoCapitalization.Mode(target.autocapitalizationType)
     }
 
@@ -334,6 +358,8 @@ final class FullKeyboardEngine {
     func textDidChange() {
         adoptLazyDocumentIdentifierIfNeeded()
         commitHangulIfHostMoved()
+        // The host following the space bar's cursor: the rest waits for the finger to lift.
+        if spaceCursorHostChanged() { return }
         if isOwnEditEcho {
             let alreadyRefreshed = hostShadow?.refreshedSuggestions == true
             settleTypingContext()
@@ -396,15 +422,24 @@ final class FullKeyboardEngine {
     var stripDecodeUs = 0
     var spaceDecodeUs = 0
 
-    func refreshSuggestions() {
+    /// `neuralReady`: the typing model's odds for this boundary just arrived
+    /// (`neuralBoundaryReady`). The strip keeps what it shows until the search that reads
+    /// them is done, rather than borrowing the empty left slot first and flickering.
+    func refreshSuggestions(neuralReady: Bool = false) {
         if batchDepth > 0 {
             needsBatchedSuggestionRefresh = true
             return
         }
         suggestionWorker.invalidate()
+        if needsLiteralText {
+            syncTypingLM(before: nil)
+            publishSuggestions([])
+            return
+        }
         syncLearning()
         if let swipeSuggestions {
             if !isSwiping { syncTypingLM(before: swipeLeftContext) }
+            stripState.clear(contextPrefix: nil, layoutRevision: layoutRevision, language: autocorrect.language)
             publishSuggestions(displayed(swipeSuggestions))
             return
         }
@@ -430,18 +465,27 @@ final class FullKeyboardEngine {
         let model = letterOdds
         let prefix = model?.encode(token.lowercased())
         let layoutRevision = layoutRevision
-        // A tap on a strip cell from the previous word must never replace this new buffer.
-        publishSuggestions(displayed(offeringRevert([KeyboardSuggestion(displayText: "“\(token)”", replacement: token, kind: .keepLiteral)])))
+        // Keep slots 1–2 visually stable while the background search runs; stale tail taps are
+        // rejected via `stripState` until `finishSuggestions` publishes the current buffer's results.
+        if !neuralReady && suggestionWorker.execution != .immediate {
+            let tail = stripState.carriedTail(
+                before: before, token: token, current: suggestions,
+                layoutRevision: layoutRevision, language: autocorrect.language, display: displayed
+            )
+            let literal = KeyboardSuggestion(displayText: "“\(token)”", replacement: token, kind: .keepLiteral)
+            publishSuggestions(displayed(offeringRevert([literal] + tail)))
+        }
+        let needsMass = prefix != nil && continuationCache?.prefix != prefix
         suggestionWorker.submit({
             let started = DispatchTime.now().uptimeNanoseconds
             let results = (mine.run(), theirs?.run())
-            let mass = prefix.flatMap { model?.continuations(after: $0) }
+            let mass: [Double]?? = needsMass ? .some(prefix.flatMap { model?.continuations(after: $0) }) : nil
             return (results, mass, Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000))
         }, completion: { [weak self] result in
             guard let self, self.stripBefore == before, self.layoutRevision == layoutRevision,
                   self.letterOdds === model, self.autocorrect.workingPartner === partner else { return }
             self.stripDecodeUs = result.2
-            if let prefix { self.continuationCache = (prefix, result.1) }
+            if let prefix, let computed = result.1 { self.continuationCache = (prefix, computed) }
             self.autocorrect.preparedSuggestions = result.0.0
             partner?.preparedSuggestions = result.0.1
             defer {
@@ -453,13 +497,16 @@ final class FullKeyboardEngine {
     }
 
     private func finishSuggestions(before: String?, field: KeyboardFieldKind, type: UITextAutocorrectionType?, capitalizes: Bool) {
+        stripState.recordFresh(before: before, layoutRevision: layoutRevision, language: autocorrect.language)
         publishSuggestions(displayed(offeringRevert(autocorrect.suggestions(
             beforeInput: before, field: field, autocorrectionType: type,
             predictionModel: letterOdds, capitalizesNext: capitalizes
         ))))
     }
 
-    private func publishSuggestions(_ next: [KeyboardSuggestion]) {
+    /// Every result, late ones too, loses Don't suggest's words here (`SuggestionBlockList`).
+    private func publishSuggestions(_ offered: [KeyboardSuggestion]) {
+        let next = autocorrect.blockedSuggestions.filtered(offered)
         guard next != suggestions else { return }
         suggestions = next
         typingLog?.suggestionsChanged(next)
@@ -476,6 +523,7 @@ final class FullKeyboardEngine {
     }
 
     func acceptSuggestion(_ suggestion: KeyboardSuggestion) {
+        guard !needsLiteralText else { return }
         // `typeHeldSpace` asks `spacePending`, so the record stays until the pick's own insert
         // replaces it; every delete below counts the token in the host's text (`textBefore`).
         typeHeldSpace(before: suggestion)
@@ -484,6 +532,7 @@ final class FullKeyboardEngine {
            AutocorrectEngine.currentToken(in: typingContext) != nil
             || typingContext.map({ !($0.isEmpty || $0.last == " " || $0.last!.isNewline) }) == true
             || !suggestions.contains(suggestion) { return }
+        if stripState.rejects(suggestion) { return }
         // The strip shows a swipe's readings: mid-swipe they're only shown, after it one
         // takes the swiped word's place.
         if isSwiping { return }
@@ -554,21 +603,6 @@ final class FullKeyboardEngine {
         insert(text, source: source)
     }
 
-    /// The word list's next-letter frequencies after the word being typed, or nil when they
-    /// can't help: inside something that isn't a word, or a word the list doesn't have.
-    func continuationMass(_ model: TypingDecoderModel) -> [Double]? {
-        let before = typingContext ?? ""
-        let token = AutocorrectEngine.currentToken(in: before)
-        if token == nil, let last = before.last, last.isLetter || last.isNumber || last == "'" { return nil }
-        guard let prefix = model.encode((token ?? "").lowercased()) else { return nil }
-        if prefix.isEmpty {
-            if let cached = wordStartMass { return cached }
-            return nil
-        }
-        if let cache = continuationCache, cache.prefix == prefix { return cache.mass }
-        return nil
-    }
-
     // MARK: - Touches
 
     func commitHeldRolloverTouches() {
@@ -585,7 +619,11 @@ final class FullKeyboardEngine {
                     TypingLogField("chosen", .string(menu.selectedOption)),
                     TypingLogField("rollover", .bool(true)),
                 ])
-                commitAccentSelection(menu.selectedOption)
+                if menu.selectedOption == touch.key.hint {
+                    typeSecondary(menu.selectedOption, source: "hint")
+                } else {
+                    commitAccentSelection(menu.selectedOption)
+                }
                 activeAccentMenu = nil
                 activeAccentTouchID = nil
             } else if !commitFlick(touch) {
@@ -597,6 +635,7 @@ final class FullKeyboardEngine {
     }
 
     func touchBegan(id: Int, at point: CGPoint, recordsTap: Bool = true) {
+        liftedSpaceCursor = nil
         // A key while a selection's actions show only dismisses them: it types nothing, and
         // neither does a third finger while both thumbs are still down.
         if selectionActionsShown {
@@ -670,32 +709,25 @@ final class FullKeyboardEngine {
         let dx = touch.point.x - touch.startPoint.x
         let dy = touch.point.y - touch.startPoint.y
         guard (dx * dx + dy * dy).squareRoot() <= Self.accentSlop else { return false }
-        guard let options = AccentCatalog.options(for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters),
-              options.count > 1 else { return false }
-        if let cell = layout.metrics.accentCellWidth {
-            // Docked on an iPad: Apple's iPad menu, two rows, in place of the iPhone's arrangement.
-            let arrangement = AccentMenu.padArrangement(options, opensLeft: touch.key.frame.midX > layout.width * 0.52)
-            activeAccentMenu = AccentMenu.build(
-                for: touch.key.frame, arrangement: arrangement, in: layout.width, horizontalInset: layout.horizontalInset,
-                cellWidth: cell, cellHeight: AccentMenu.padCellHeight
-            )
-        } else if let arrangement = AccentCatalog.arrangement(for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters) {
+        let accents = AccentCatalog.options(for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters)
+        // Hushrelay: a key with a Gboard hint (`KeyboardHints`) offers it first, under the finger, then
+        // its own letter and accents.
+        let hint = layerState.layer == .letters ? touch.key.hint : nil
+        if let hint {
             activeAccentMenu = AccentMenu.build(
                 for: touch.key.frame,
-                arrangement: arrangement,
+                rawOptions: [hint] + (accents ?? [isUppercase ? base.uppercased() : base]),
                 in: layout.width,
                 horizontalInset: layout.horizontalInset
             )
+        } else if let options = accents, options.count > 1 {
+            openAccentMenu(options, base: base, keyFrame: touch.key.frame)
         } else {
-            activeAccentMenu = AccentMenu.build(
-                for: touch.key.frame,
-                rawOptions: options,
-                in: layout.width,
-                horizontalInset: layout.horizontalInset
-            )
+            return false
         }
         activeAccentTouchID = id
         accentOpenCell = activeAccentMenu?.index(for: touch.point)
+        // Settings › Labs › Quick accents still opens on the letter's main accent.
         preselectQuickAccent(for: base)
         typingLog?.ui("accent_open", [
             TypingLogField("id", .int(id)),
@@ -704,6 +736,33 @@ final class FullKeyboardEngine {
         ])
         onChange?()
         return true
+    }
+
+    /// A held key's own callout: Apple's iPad menu docked on an iPad, else the system keyboard's
+    /// arrangement where it was read, else the options in a row.
+    private func openAccentMenu(_ options: [String], base: String, keyFrame: CGRect) {
+        if let cell = layout.metrics.accentCellWidth {
+            // Docked on an iPad: Apple's iPad menu, two rows, in place of the iPhone's arrangement.
+            let arrangement = AccentMenu.padArrangement(options, opensLeft: keyFrame.midX > layout.width * 0.52)
+            activeAccentMenu = AccentMenu.build(
+                for: keyFrame, arrangement: arrangement, in: layout.width, horizontalInset: layout.horizontalInset,
+                cellWidth: cell, cellHeight: AccentMenu.padCellHeight
+            )
+        } else if let arrangement = AccentCatalog.arrangement(for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters) {
+            activeAccentMenu = AccentMenu.build(
+                for: keyFrame,
+                arrangement: arrangement,
+                in: layout.width,
+                horizontalInset: layout.horizontalInset
+            )
+        } else {
+            activeAccentMenu = AccentMenu.build(
+                for: keyFrame,
+                rawOptions: options,
+                in: layout.width,
+                horizontalInset: layout.horizontalInset
+            )
+        }
     }
 
     /// Fixtures: select a callout option as sliding to it does.
@@ -871,7 +930,11 @@ final class FullKeyboardEngine {
                     TypingLogField("index", .int(index)),
                     TypingLogField("chosen", .string(chosen)),
                 ])
-                commitAccentSelection(chosen)
+                if chosen == touch.key.hint {
+                    typeSecondary(chosen, source: "hint")
+                } else {
+                    commitAccentSelection(chosen)
+                }
             }
             onChange?()
             return
@@ -980,92 +1043,6 @@ final class FullKeyboardEngine {
         if hadTouches { onChange?() }
     }
 
-    // MARK: - Delete
-
-    /// The delete key repeats after 360 ms, accelerates at 850 ms, and removes whole words after 1.4 s.
-    static let repeatDelay: TimeInterval = 0.36
-    static let repeatInterval: TimeInterval = 0.075
-    static let fastRepeatAfter: TimeInterval = 0.85
-    static let wordDeleteAfter: TimeInterval = 1.4
-
-    /// Delete right after an autocorrection takes only the space or mark after it, as Apple's
-    /// keyboard does (black box, iOS 27.2), and the strip then offers what you typed
-    /// (`offeringRevert`); Adaptive touch keeps the word's taps for that revert.
-    func deleteBackward(takesSwipeBack: Bool = true, source: String = "key") {
-        if deleteHangulBackward() { return }
-        if source == "key", undoRetroactiveRepairIfNeeded() { return }
-        // The held space is a boundary question that deletes nothing: ask it before forgetting
-        // what Hushrelay typed, and keep the record when it answers, as the text has not changed.
-        if takesSwipeBack, dropsHeldSpace() { return }
-        retroactiveRepair.clearTransient()
-        // Right after a swipe, delete takes back its whole word (and the space it added),
-        // unless its experiment asks for one character at a time, as anywhere else.
-        let swiped = swipedWord
-        swipedWord = nil
-        swipeRetries.willDelete(letterOf: takesSwipeBack && deletesSwipedWordsLetterByLetter ? swiped : nil)
-        if takesSwipeBack, !deletesSwipedWordsLetterByLetter, let swiped, deleteSwipedWord(swiped) { return }
-        let before = typingContext
-        learning?.willErase(word: AutocorrectEngine.currentToken(in: before))
-        if autocorrect.revertibleCorrection(before: before.map { String($0.dropLast()) }) == nil {
-            adaptiveLearning?.willDelete(before: before)
-        }
-        if let log = typingLog {
-            let deleted = (rawLastCharacterBeforeCursor ?? before?.last).map { String($0) }
-            log.edit("delete", [
-                deleted.map { TypingLogField("deleted", .string($0)) } ?? TypingLogField("deletedCount", .int(1)),
-                TypingLogField("src", .string(source)),
-            ])
-        }
-        if let last = before?.last, last.isLetter || last == "'", !tokenTaps.isEmpty {
-            tokenTaps.removeLast()
-        } else {
-            tokenTaps.removeAll()
-        }
-        rememberShadowDelete(before: before, count: 1)
-        withOwnEdit { target.deleteBackward() }
-        autocorrect.noteDeleteAcrossCorrection(beforeDelete: before, afterDelete: typingContext)
-        lastSpaceAt = nil
-        didEdit()
-    }
-
-    func deleteWordBackward() {
-        commitHangulComposition()
-        retroactiveRepair.clearTransient()
-        swipedWord = nil
-        adaptiveTouch?.forget()
-        guard let before = typingContext, !before.isEmpty else {
-            deleteBackward(takesSwipeBack: false, source: "repeat_word")
-            return
-        }
-        learning?.willErase(word: AutocorrectEngine.currentToken(in: before))
-        var count = 0
-        var index = before.endIndex
-        while index > before.startIndex, before[before.index(before: index)].isWhitespace {
-            index = before.index(before: index)
-            count += 1
-        }
-        while index > before.startIndex, !before[before.index(before: index)].isWhitespace {
-            index = before.index(before: index)
-            count += 1
-        }
-        tokenTaps.removeAll()
-        let deleteCount = max(1, count)
-        typingLog?.edit("delete_word", [
-            TypingLogField("deleted", .string(String(before.suffix(deleteCount)))),
-            TypingLogField("src", .string("repeat_word")),
-        ])
-        rememberShadowDelete(before: before, count: deleteCount)
-        withOwnEdit {
-            for _ in 0..<deleteCount {
-                target.deleteBackward()
-            }
-        }
-        autocorrect.noteDeleteAcrossCorrection(beforeDelete: before, afterDelete: typingContext)
-        lastSpaceAt = nil
-        didEdit()
-        typingLog?.context("delete_word")
-    }
-
     // MARK: - Typing
 
     /// `down`: where a tap's finger went down, for Adaptive touch (nil for a slide from shift).
@@ -1132,7 +1109,7 @@ final class FullKeyboardEngine {
     private func applyTextReplacement(ending: String) -> Bool {
         let decodeStarted = DispatchTime.now().uptimeNanoseconds
         let before = typingContext
-        guard field.takesWords, target.autocorrectionType != .no,
+        guard !needsLiteralText, field.takesWords, target.autocorrectionType != .no,
               let replaced = autocorrect.textReplacement(before: before) else { return false }
         let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
         adaptiveLearning?.finish(token: replaced.typed, corrected: replaced.replacement, before: before)
@@ -1177,6 +1154,7 @@ final class FullKeyboardEngine {
     /// it, and revises the word before it now that this one follows (`RetroactiveWordRepair`).
     /// `sureOnly` (a "/"): only this word, and only a sure fix; nothing joined or revised.
     private func finishWord(ending: String, sureOnly: Bool = false) -> Bool {
+        guard !needsLiteralText else { return false }
         let decodeStarted = DispatchTime.now().uptimeNanoseconds
         defer { spaceDecodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000) }
         let before = typingContext ?? ""
@@ -1229,7 +1207,8 @@ final class FullKeyboardEngine {
         let fixLanguage = autocorrect.lastFixLanguage
         let word = fix?.replacement ?? token
         if !sureOnly, let finished = finishedWord,
-           let revised = evaluateRetroactiveRevision(finished: finished, plainToken: token, nextWord: word, ending: ending, before: before) {
+           let revised = evaluateRetroactiveRevision(finished: finished, plainToken: token, nextWord: word, ending: ending, before: before),
+           !autocorrect.blockedSuggestions.blocks(revised.to) {
             spaceDecodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
             swipedWord = nil
             stagedOwnWord = nil
@@ -1297,6 +1276,10 @@ final class FullKeyboardEngine {
     private func typeSpace(at point: CGPoint? = nil) {
         spaceDecodeUs = 0
         commitHangulComposition()
+        if needsLiteralText {
+            insert(" ", source: "key")
+            return
+        }
         // Space never autocorrects a swiped word: it is a reading, not a typo.
         let previousSwiped = swipedWord
         let afterSwipe = previousSwiped != nil

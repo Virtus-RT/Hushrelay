@@ -18,6 +18,11 @@ final class KeyboardLocalDictation {
         let document: UUID?
         var preferences: DictationPipeline.Preferences
         var interrupted = false
+        var route: AstraKeyboardRoute?
+        var attempt: AstraAttempt?
+        var stoppedWithAstra = false
+        var stream: AstraStream?
+        var astraStatus: AstraStatus?
         /// The finished recording's file name and length, once it stopped.
         var recording: (fileName: String, seconds: TimeInterval)?
         /// Where the recording stopped when the keyboard closed during it.
@@ -54,7 +59,7 @@ final class KeyboardLocalDictation {
 
         mutating func discard() {
             stopLive()
-            _ = pcmFile.close()
+            pcmFile.cancel()
             try? FileManager.default.removeItem(at: pcmFile.url)
         }
     }
@@ -194,6 +199,7 @@ final class KeyboardLocalDictation {
             Self.releaseGeneration &+= 1
             Self.warmDucking.end()
         }
+        if session.job !== next.job { session.job?.stream?.cancel() }
         session = next
         if next.isHoldingAudioSession {
             Self.activeAudioHolders.insert(ownerID)
@@ -264,12 +270,23 @@ final class KeyboardLocalDictation {
     static let armedTimeout: TimeInterval = 3
     /// Learn how I type's dictation fixes, read when a dictation starts; empty while off.
     var corrections: () -> [DictationCorrection] = { [] }
+    var astraField: () -> AstraField? = { nil }
+
+    func checkAstraField() {
+        guard let job = session.job, let route = job.route, route.permitted,
+              !route.validate(astraField()) else { return }
+        job.stream?.cancel()
+        job.astraStatus = route.context.block
+    }
+
     /// The field the keyboard is in, read when a dictation starts.
     var currentDocument: () -> UUID? = { nil }
 
     /// Updates the active job's style when the user cycles style on the recording panel.
     func updateActiveStyle(_ style: DictationStyle) {
-        session.job?.preferences.style = style
+        guard let job = session.job else { return }
+        job.preferences.style = style
+        job.stream?.styleChanged(verbatim: style == .verbatim) { job.astraStatus = $0 }
     }
 
     static var isSupported: Bool {
@@ -312,7 +329,14 @@ final class KeyboardLocalDictation {
             setSession(.idle)
             return nil
         }
-        return phase.snapshot(now: now, loudnessDB: session.loudness)
+        var snap = phase.snapshot(now: now, loudnessDB: session.loudness)
+        if let start = snap?.recordingStartedAt, let job = session.job,
+           job.astraStatus?.canUpload == true, now - start > (job.attempt?.work ?? .off).maxSeconds {
+            job.stream?.cancel()
+            job.astraStatus = .tooLong
+        }
+        if phase.isActive { snap?.activeAstraStatus = session.job?.astraStatus }
+        return snap
     }
 
     func markDelivered(resultID: String) {
@@ -520,13 +544,14 @@ final class KeyboardLocalDictation {
     /// records, and `releaseAudioSession` asks them to resume afterwards.
     /// `pressedAt` is the Hushrelay key's touch-down (wall clock), where the start's timeline begins.
     /// A capture armed at touch-down becomes this dictation.
-    func start(in host: UIView, microphone: MicrophoneChoice, pressedAt: TimeInterval? = nil) {
+    func start(in host: UIView, microphone: MicrophoneChoice, pressedAt: TimeInterval? = nil,
+               automatic: Bool = false) {
         if case .armed = session {
             keepArmed()
             return
         }
         guard !isActive else { return }
-        begin(in: host, microphone: microphone, pressedAt: pressedAt, armed: false)
+        begin(in: host, microphone: microphone, pressedAt: pressedAt, armed: false, automatic: automatic)
     }
 
     /// The touch became a slide (the style menu) or was cancelled: the touch-down capture
@@ -568,7 +593,8 @@ final class KeyboardLocalDictation {
 
     /// Opens the microphone for a new job, armed (touch-down) or recording; nil when it can't.
     @discardableResult
-    private func begin(in host: UIView, microphone: MicrophoneChoice, pressedAt: TimeInterval?, armed: Bool) -> String? {
+    private func begin(in host: UIView, microphone: MicrophoneChoice, pressedAt: TimeInterval?,
+                       armed: Bool, automatic: Bool) -> String? {
         let log = KeyboardProbeLog.shared
         let appAllowed = KeyboardBridge().appMicrophoneAllowed
         guard Self.microphoneAllowed else {
@@ -584,6 +610,13 @@ final class KeyboardLocalDictation {
             corrections: corrections()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        if !armed, let field = astraField() {
+            let route = AstraKeyboardRoute(field: field, warm: false, automatic: automatic)
+            let lab = AstraDictation()
+            job.route = route
+            job.attempt = AstraAttempt(lab: lab, context: route.context)
+            job.astraStatus = lab.recordingStatus(eligible: route.permitted, block: route.context.block)
+        }
         let timeline = CaptureTimeline(
             pressedAt: min(pressedAt ?? requestedTime, requestedTime),
             requestedAt: requestedTime
@@ -726,11 +759,20 @@ final class KeyboardLocalDictation {
         }
     }
 
+    private func streamAudio(for job: Job, url: URL) {
+        guard job.attempt != nil else { return }
+        job.stream = AstraDictation().startStream(file: url, verbatim: job.preferences.style == .verbatim,
+                                                  attempt: job.attempt, allowed: { [weak self, weak job] in
+            guard let self, let job, self.session.job === job, !job.interrupted else { return false }
+            return job.route?.validate(self.astraField()) == true
+        }, status: { [weak job] status in job?.astraStatus = job?.route?.context.block ?? status })
+    }
+
     private func handle(_ event: KeyboardWebCapture.Event, jobID: String, requestedAt: Date) {
         let log = KeyboardProbeLog.shared
         switch event {
         case .started(let sampleRate, let bufferFrames, let device, let steps):
-            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz from \(device) \(KeyboardProbeLog.memory())")
+            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz (-> \(Int(KeyboardPCMFile.targetSampleRate)) Hz) from \(device) \(KeyboardProbeLog.memory())")
             var openError: Error?
             var accepted = false
             let matched = mutateCapturing(jobID: jobID) { state in
@@ -741,7 +783,8 @@ final class KeyboardLocalDictation {
                 }
                 do {
                     let url = FileManager.default.temporaryDirectory.appendingPathComponent("keyboard-\(jobID).wav")
-                    let pcmFile = try KeyboardPCMFile(url: url, sampleRate: sampleRate)
+                    let pcmFile = try KeyboardPCMFile(url: url, inputSampleRate: sampleRate)
+                    if state.job.route?.permitted == true { streamAudio(for: state.job, url: url) }
                     let live = KeyboardLiveDictation.start(sampleRate: sampleRate, text: liveText)
                     state.resources = .awaitingFirstAudio(
                         sink: AudioSink(pcmFile: pcmFile, live: live),
@@ -839,6 +882,7 @@ final class KeyboardLocalDictation {
 
     func stop() {
         guard case .active(var state) = session else { return }
+        state.job.stoppedWithAstra = state.job.route?.validate(astraField()) == true
         switch state.resources {
         case .awaitingAudioSession, .awaitingPage, .awaitingFirstAudio:
             guard !state.stopRequested else { return }
@@ -887,7 +931,7 @@ final class KeyboardLocalDictation {
               case .streaming(var sink, var startedAt) = state.resources,
               let held = sink.sendHeld else { return }
         sink.sendHeld = nil
-        let ms = Int(Double(held.reduce(0) { $0 + $1.count } / 2) / sink.pcmFile.sampleRate * 1000)
+        let ms = Int(Double(held.reduce(0) { $0 + $1.count } / 2) / sink.pcmFile.inputSampleRate * 1000)
         KeyboardProbeLog.shared.write("\(sent ? "a send" : "not a send"): \(held.count) chunks (\(ms) ms) held since the field read empty go to the \(sent ? "new" : "same") dictation")
         if sent {
             guard let refreshed = startAfresh(sink: &sink, startedAt: startedAt) else { return }
@@ -905,6 +949,8 @@ final class KeyboardLocalDictation {
     /// length (`KeyboardParakeetBudget.longestAudio`). Every chunk the page sends lands in
     /// exactly one dictation's file, so none is lost or transcribed twice.
     private func startAfresh(sink: inout AudioSink, startedAt: TimeInterval) -> TimeInterval? {
+        session.job?.stream?.cancel()
+        session.job?.stream = nil
         let old = sink.pcmFile
         let frames = old.close()
         try? FileManager.default.removeItem(at: old.url)
@@ -913,13 +959,19 @@ final class KeyboardLocalDictation {
             text.begin(showsPreview: text.showsPreview, typesIntoField: text.typesIntoField)
         }
         do {
-            sink.pcmFile = try KeyboardPCMFile(url: old.url, sampleRate: old.sampleRate)
+            sink.pcmFile = try KeyboardPCMFile(url: old.url, inputSampleRate: old.inputSampleRate)
         } catch {
             capture?.stop()
             fail(UserFacingError.Context.microphone.fallback, detail: "Could not create audio file: \(Self.describe(error))")
             return nil
         }
-        sink.live = KeyboardLiveDictation.start(sampleRate: old.sampleRate, text: liveText)
+        if let job = session.job, let route = job.route, route.validate(astraField()) {
+            job.stoppedWithAstra = false
+            job.attempt = AstraAttempt(lab: AstraDictation(), context: route.context)
+            job.astraStatus = .afterStop
+            streamAudio(for: job, url: sink.pcmFile.url)
+        }
+        sink.live = KeyboardLiveDictation.start(sampleRate: old.inputSampleRate, text: liveText)
         let restartedAt = Date().timeIntervalSince1970
         KeyboardProbeLog.shared.write("sent after \(String(format: "%.1f", restartedAt - startedAt)) s, frames=\(frames): a new dictation from the next chunk \(KeyboardProbeLog.memory())")
         return restartedAt
@@ -1100,14 +1152,25 @@ final class KeyboardLocalDictation {
         endCaptureOwnership()
         releaseAudioSession()
         let job = state.job
+        job.stream?.freeze()
         let file = sink.pcmFile
         let seconds = Date().timeIntervalSince1970 - startedAt
-        let frames = file.close()
+        let frames: AVAudioFramePosition
+        do {
+            frames = try file.finish()
+        } catch {
+            try? FileManager.default.removeItem(at: file.url)
+            fail(
+                UserFacingError.Context.microphone.fallback,
+                detail: "Could not save audio file: \(Self.describe(error))"
+            )
+            return
+        }
         KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames) \(KeyboardProbeLog.memory())")
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
         #endif
-        guard !EmptyCapture.isTooShort(frames: frames, sampleRate: file.sampleRate) else {
+        guard !EmptyCapture.isTooShort(frames: frames, sampleRate: file.outputSampleRate) else {
             try? FileManager.default.removeItem(at: file.url)
             if state.stopRequested {
                 fail(
@@ -1139,7 +1202,20 @@ final class KeyboardLocalDictation {
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
             do {
-                let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                let remote = try await AstraDictation().transcript(
+                    file: url, seconds: seconds, verbatim: preferences.style == .verbatim,
+                    stream: job.stream, attempt: job.attempt, block: { job.route?.context.block },
+                    status: { if job.astraStatus != nil { job.astraStatus = $0 } },
+                    allowed: {
+                        guard let self, job.attempt != nil, job.stoppedWithAstra, !job.interrupted,
+                              self.session.job === job else { return false }
+                        return job.route?.validate(self.astraField()) == true
+                    }
+                )
+                let (heard, language, engine) = try await KeyboardTranscription.transcribe(
+                    url, hints: hints, audioSeconds: seconds, astra: remote,
+                    remoteEngine: job.attempt?.provider.engineName ?? "Astra"
+                )
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
                 let locale = language.identifier
@@ -1184,6 +1260,7 @@ final class KeyboardLocalDictation {
                         formatted: steps.formatted
                     )
                     : nil
+                if job.route?.permitted == true { job.attempt?.finish(completed: !text.isEmpty) }
                 self.setSession(.finished(
                     job: job,
                     result: KeyboardResult(
@@ -1191,10 +1268,12 @@ final class KeyboardLocalDictation {
                         transcript: text,
                         heard: learnable,
                         stages: stages,
-                        translationFailure: steps.translationFailure
+                        translationFailure: steps.translationFailure,
+                        astraStatus: job.astraStatus
                     )
                 ))
             } catch {
+                if !job.interrupted, job.route?.permitted == true { job.attempt?.finish(completed: false) }
                 // Given up on with the keyboard gone, its recording waits for the next keyboard.
                 if !(job.interrupted && Task.isCancelled) {
                     try? FileManager.default.removeItem(at: url)

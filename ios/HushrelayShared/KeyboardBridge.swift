@@ -55,12 +55,16 @@ nonisolated struct KeyboardCommand: Codable, Equatable, Sendable {
     let jobID: String
     let style: DictationStyle
     let sentAt: TimeInterval
+    let allowsAstra: Bool?
+    let astraContext: AstraContext?
 
     init(
         id: String = UUID().uuidString,
         kind: KeyboardCommandKind,
         jobID: String,
         style: DictationStyle = .polished,
+        allowsAstra: Bool? = nil,
+        astraContext: AstraContext? = nil,
         sentAt: TimeInterval = Date().timeIntervalSince1970
     ) {
         self.id = id
@@ -68,6 +72,8 @@ nonisolated struct KeyboardCommand: Codable, Equatable, Sendable {
         self.jobID = jobID
         self.style = style
         self.sentAt = sentAt
+        self.allowsAstra = allowsAstra
+        self.astraContext = astraContext
     }
 }
 
@@ -207,6 +213,9 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
     let resultExpiresAt: TimeInterval?
     let transcript: String?
     let message: String?
+    /// Active capture and completed result can coexist on a warm snapshot.
+    var activeAstraStatus: AstraStatus?
+    let resultAstraStatus: AstraStatus?
     /// The raw transcript behind `transcript`, before cleanup and formatting, sent only while
     /// Learn how I type is on so the keyboard can tell misheard words from formatting.
     /// Nil when it can't be learned from (translated) or the experiment is off.
@@ -227,6 +236,7 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case state, heartbeat, expiresAt, recordingStartedAt, audioLevel, loudnessDB, jobID
         case resultID, resultExpiresAt, transcript, message, heard, stages, translationFailure, messageAt
+        case activeAstraStatus, resultAstraStatus
         case appDucking = "appDucksOtherAudio"
     }
 
@@ -246,6 +256,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
         stages: DictationStages? = nil,
         translationFailure: TranslationFailure? = nil,
         messageAt: TimeInterval? = nil,
+        activeAstraStatus: AstraStatus? = nil,
+        resultAstraStatus: AstraStatus? = nil,
         appDucksOtherAudio: Bool = false
     ) {
         self.state = state
@@ -263,6 +275,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
         self.stages = stages
         self.translationFailure = translationFailure
         self.messageAt = messageAt
+        self.activeAstraStatus = activeAstraStatus
+        self.resultAstraStatus = resultAstraStatus
         self.appDucking = appDucksOtherAudio
     }
 
@@ -337,7 +351,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
             heard: heard,
             stages: stages,
             translationFailure: translationFailure,
-            messageAt: messageAt
+            messageAt: messageAt,
+            resultAstraStatus: resultAstraStatus
         )
     }
 
@@ -374,6 +389,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
             heard: heard,
             stages: stages,
             translationFailure: translationFailure,
+            activeAstraStatus: activeAstraStatus,
+            resultAstraStatus: resultAstraStatus,
             appDucksOtherAudio: appDucksOtherAudio
         )
     }
@@ -503,7 +520,7 @@ nonisolated enum KeyboardFullAccess: Equatable, Sendable {
 
 @MainActor
 struct KeyboardBridge {
-    nonisolated static let appGroup = "group.ai.virtus.hushrelay.mobile"
+    nonisolated static let appGroup = "group.com.example.hushrelay"
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
     nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
@@ -519,6 +536,7 @@ struct KeyboardBridge {
 
     private enum Key {
         static let command = "keyboard.command"
+        static let streamPermit = "keyboard.streamPermit"
         static let modelInstalled = "model.installed"
         static let snapshot = "keyboard.snapshot"
         static let warmDuration = "settings.warmDuration"
@@ -552,16 +570,31 @@ struct KeyboardBridge {
         _ kind: KeyboardCommandKind,
         jobID: String,
         style: DictationStyle? = nil,
+        allowsAstra: Bool? = nil,
+        astraContext: AstraContext? = nil,
         sentAt: TimeInterval = Date().timeIntervalSince1970
     ) {
         let command = KeyboardCommand(
             kind: kind,
             jobID: jobID,
             style: style ?? self.style,
+            allowsAstra: allowsAstra,
+            astraContext: astraContext,
             sentAt: sentAt
         )
         guard let data = try? encoder.encode(command) else { return }
         defaults?.set(data, forKey: Key.command)
+    }
+
+    // A warm capture lives in the app, which cannot inspect the keyboard's field.
+    // Publish a job-bound timestamp only. No document, context or audio crosses here.
+    func confirmStream(jobID: String, at time: TimeInterval) {
+        defaults?.set([jobID: time], forKey: Key.streamPermit)
+    }
+
+    func confirmedStream(jobID: String, after readAt: TimeInterval) -> Bool {
+        guard let at = defaults?.dictionary(forKey: Key.streamPermit)?[jobID] as? Double else { return false }
+        return at >= readAt && at - readAt <= 1.5
     }
 
     func latestCommand() -> KeyboardCommand? {

@@ -10,7 +10,7 @@ final class KeyboardSetupMonitor {
     #if HUSHRELAY_RESEARCH
     static let keyboardBundleID = "ai.virtus.hushrelay.mobile.research.keyboard"
     #else
-    static let keyboardBundleID = "ai.virtus.hushrelay.mobile.keyboard"
+    static let keyboardBundleID = "com.example.hushrelay.keyboard"
     #endif
 
     private let bridge: KeyboardBridge

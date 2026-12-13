@@ -39,8 +39,8 @@
 		<string>$(PRODUCT_MODULE_NAME).KeyboardViewController</string>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.</string>
+	<string>Hushrelay transcribes on this iPhone by default. If you enable remote dictation, your private server sends audio to the provider you choose.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.</string>
+	<string>Hushrelay uses Apple's on-device speech recognition for local dictation.</string>
 </dict>
 </plist>

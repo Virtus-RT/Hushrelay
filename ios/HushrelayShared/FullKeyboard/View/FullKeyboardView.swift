@@ -74,6 +74,15 @@ final class FullKeyboardView: UIView {
     /// A word you typed whose slot you held: the strip offers Add to vocabulary until the text
     /// changes (`FullKeyboardView+Vocabulary`).
     var vocabularyOffer: String?
+    /// A suggested word whose slot you held, with Labs › Don't suggest words on: the strip
+    /// offers Don't suggest until the text changes (`FullKeyboardView+SuggestionBlocks`).
+    var suggestionBlockOffer: String?
+    /// Labs › Don't suggest words, as last synced.
+    var suggestionBlockSettings = SuggestionBlockSettings()
+    var suggestionBlocksEnabled = false
+    /// Words blocked where they can't be saved (Incognito, or no Full Access): kept only while
+    /// this keyboard runs.
+    var sessionSuggestionBlocks: [String] = []
     private var undoHideWork: DispatchWorkItem?
     /// The Hushrelay key was tapped without Full Access: the strip says what dictation needs.
     var showsFullAccessHint = false
@@ -94,7 +103,7 @@ final class FullKeyboardView: UIView {
     private var keyTicks = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(.light))
     /// Settings › Labs › Steadier key haptics (on by default): drives key ticks directly
     /// through `CHHapticEngine` instead of `keyTicks`.
-    var usesCoreHapticsKeyTicks = true
+    var usesCoreHapticsKeyTicks = false
     var coreHapticsTicks: CoreHapticsKeyTickDriver?
 
     func activeCoreHapticsTicks() -> CoreHapticsKeyTickDriver {
@@ -126,11 +135,16 @@ final class FullKeyboardView: UIView {
         return feedback
     }()
     let clipboard = KeyboardClipboardTracker()
-    /// Settings › Labs › Keyboard › Clipboard history (`FullKeyboardView+Clipboard.swift`).
+    /// Settings › Keyboard › Clipboard history (`FullKeyboardView+Clipboard.swift`).
     var clipboardHistoryOverride: Bool? { didSet { syncClipboardHistory(checkPasteboard: false); refreshStrip() } }
     var clipboardStore: ClipboardHistoryStore = .shared
     lazy var clipboardReader = ClipboardHistoryReader(store: clipboardStore, tracker: clipboard)
     var clipboardPanel: ClipboardPanelView?
+    /// Where the switch to the next keyboard lands (`KeyboardInputModes.route`); tests pass their own.
+    var appleKeyboardRoute: (_ numberPad: Bool) -> KeyboardInputModes.Route? = { KeyboardInputModes.route(numberPad: $0) }
+    /// Settings › Keyboard › Switch for passwords (`PasswordsHandOver`), cached by `syncSettings`.
+    var switchesForPasswords = false
+    var passwordsHandOver = PasswordsHandOver()
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -221,6 +235,10 @@ final class FullKeyboardView: UIView {
             self.engine.acceptSuggestion(suggestion)
         }
         stripView.onHoldSuggestion = { [weak self] suggestion in self?.offerVocabulary(suggestion) }
+        stripView.onPullUndo = { [weak self] in
+            guard let self, self.engine.undoCorrectionFromPull() else { return }
+            self.keyFeedback()
+        }
         stripView.onUndoDictation = { [weak self] in self?.undoDictation() }
         stripView.onPaste = { [weak self] in self?.pasteFromClipboard() }
         stripView.onHoldPaste = { [weak self] in self?.openClipboardPanelFromHold() }
@@ -236,6 +254,10 @@ final class FullKeyboardView: UIView {
             if self.dictationBlockNotice != nil { return self.model.openHushrelayForDictationBlock() }
             if self.showsAllowPasteHint {
                 self.openPasteSettingsFromHint()
+                return
+            }
+            if let word = self.suggestionBlockOffer {
+                self.blockSuggestion(word)
                 return
             }
             if let word = self.vocabularyOffer {
@@ -303,6 +325,7 @@ final class FullKeyboardView: UIView {
             }
             self.hideUndo()
             self.vocabularyOffer = nil
+            self.suggestionBlockOffer = nil
             self.hideFullAccessHint()
             self.hideAllowPasteHint()
             self.hideModelNotice()
@@ -338,9 +361,11 @@ final class FullKeyboardView: UIView {
             StripMotion.animatesSuggestions = initialSettings.animateSuggestions
             engine.trackpadSelectionState.enabled = initialSettings.twoThumbSelection
             engine.trackpadSelectionState.hapticsEnabled = initialSettings.trackpadHaptics
+            engine.trackpad2D = initialSettings.trackpad2D
             usesCoreHapticsKeyTicks = initialSettings.coreHapticsKeyTicks
             engine.deletesSwipedWordsLetterByLetter = initialSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = initialSettings.quickAccents
+            stripView.pullUndoEnabled = initialSettings.pullDownToUndoAutocorrect
             syncEmojiShortcodes()
             hidesWordSuggestions = initialSettings.hideWordSuggestions
             syncHushrelayPlacement()
@@ -597,9 +622,10 @@ final class FullKeyboardView: UIView {
     }
 
     /// With two or more languages the space bar names the keyboard's; otherwise, with Full
-    /// Access, the dictation language's.
+    /// Access, the dictation language's; else (Hushrelay, as Gboard's) the keyboard's language.
     private func refreshSpaceLabel() {
         plane.spaceLabel = languages.spaceLabel ?? (model.hasFullAccess ? model.languageSummary : nil)
+            ?? (KeyboardHints.isEnabled ? languages.current.shortName : nil)
     }
 
     /// Fixtures pin where the Hushrelay key sits; otherwise Settings › Keyboard › Hushrelay key.
@@ -901,10 +927,19 @@ final class FullKeyboardView: UIView {
             autocorrectionType: engine.target.autocorrectionType,
             fieldIsEmpty: fieldIsEmpty,
             hasFullAccess: model.hasFullAccess,
-            canSwitchKeyboard: currentPosture.map { !$0.splitsKeyboard } ?? false
+            canSwitchKeyboard: currentPosture.map { !$0.splitsKeyboard } ?? false,
+            appleKeyboardRoute: appleKeyboardRoute
         )
         if hidesPasteInPasswordField, clipboardOffer == .paste {
             clipboardOffer = nil
+        }
+        if hostController != nil, passwordsHandOver.claim(
+            offer: clipboardOffer, fieldIsEmpty: fieldIsEmpty, enabled: switchesForPasswords,
+            field: engine.target.documentIdentifier
+        ) {
+            // Settings › Keyboard › Switch for passwords: to Apple's keyboard, where AutoFill shows.
+            typingLog?.ui("passwords_auto")
+            DispatchQueue.main.async { [weak self] in self?.hostController?.advanceToNextInputMode() }
         }
         // A dictation that didn't go in by itself comes before a copy, but not in a code field.
         if model.hasFullAccess, model.offeredDictation != nil {
@@ -944,7 +979,8 @@ final class FullKeyboardView: UIView {
             clipboard: clipboardOffer,
             fullAccessHint: showsFullAccessHint && !model.hasFullAccess,
             notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? modelNotice,
-            showsClipboardHistory: showsClipboardHistoryInStrip
+            showsClipboardHistory: showsClipboardHistoryInStrip,
+            astraResult: model.astraResult
         )
     }
 
@@ -991,7 +1027,8 @@ final class FullKeyboardView: UIView {
         guard let panel = recordingPanel, showsRecording else { return }
         panel.update(
             phase: model.dotScopePhase,
-            style: model.style
+            style: model.style,
+            status: model.activeAstraStatus
         )
     }
 

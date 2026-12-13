@@ -1,16 +1,28 @@
 import SwiftUI
 
-/// Settings › Labs: unfinished features grouped by domain (Dictation, Languages,
-/// Keyboard layout, Typing), off until turned on, except Adaptive touch, Shift key targets,
-/// Smart context autocorrect, Swipe typing in more languages, Trackpad haptics, and Steadier
-/// key haptics, which are on until turned off. They live in the App Group so the keyboard reads
-/// them too. Smart context autocorrect is the one with a download (`TypingLMDownload`), shown
-/// under its switch.
+/// Settings › Labs: the experiments Hushrelay keeps, grouped by domain (Dictation, Keyboard layout,
+/// Typing), off until turned on, except Learn where I tap (Adaptive touch), which is on until
+/// turned off. They live in the App Group so the keyboard reads them too. The rest were
+/// promoted or pinned off (`RetiredLabs`).
 struct ExperimentsSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revision = 0
     @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
+    @State private var showingDiagnostics = false
+    @State private var choosingProvider = false
+    @State private var checkingAstra = false
+    @State private var astraUnavailable = false
+    @State private var confirmingAstra = false
+    @State private var confirmingStream = false
+    @State private var checkingStream = false
+    @State private var streamUnavailable = false
+    @State private var confirmingPhrases = false
+    @State private var checkingPhrases = false
+    @State private var phrasesUnavailable = false
+    @State private var confirmingWork = false
+    @State private var checkingWork = false
+    @State private var workUnavailable = false
     @State private var confirmingTouchReset = false
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
@@ -43,38 +55,58 @@ struct ExperimentsSettingsPage: View {
         return AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil)
     }
 
+    private var astraEnabled: Bool {
+        _ = revision
+        return AstraDictation().isEnabled
+    }
+
+    private var selectedProvider: AstraProvider? {
+        _ = revision
+        return AstraDictation().selectedProvider
+    }
+
+    private var provider: AstraProvider { selectedProvider ?? .legacy }
+
+    private var providerRow: some View {
+        Button { choosingProvider = true } label: {
+            HStack(spacing: 12) {
+                SettingsRowLabel(title: String(localized: "Provider"))
+                Spacer(minLength: 8)
+                Text(verbatim: selectedProvider?.name ?? String(localized: "Choose a provider"))
+                    .foregroundStyle(HushrelayTheme.textMuted)
+                    .multilineTextAlignment(.trailing)
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(HushrelayTheme.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(checkingAstra || checkingStream || checkingPhrases || checkingWork)
+        .sheet(isPresented: $choosingProvider) {
+            DictationProviderPicker(current: selectedProvider) { selection in
+                AstraDictation().selectProvider(selection)
+                revision += 1
+            }
+        }
+    }
+
+    private var suggestionBlocksOn: Bool {
+        _ = revision
+        return SuggestionBlockSettings().isEnabled
+    }
+
     private var keyboardThemesOn: Bool {
         _ = revision
         return FullKeyboardSettings().keyboardThemesEnabled
     }
 
-    private var clipboardHistoryOn: Bool {
-        _ = revision
-        return ClipboardHistorySettings().isEnabled
-    }
-
-    /// Smart context autocorrect as the keyboard runs it: its switch, on an iPhone that runs it.
-    private var cohereNanoOn: Bool {
-        _ = revision
-        return CohereNanoSettings().isEnabled
-    }
-
-    private var smartContextOn: Bool {
-        _ = revision
-        return FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible()
-    }
-
-    private var spatialAutocorrectOn: Bool {
-        _ = revision
-        let settings = FullKeyboardSettings()
-        return settings.autocorrect && settings.spatialAutocorrect
-    }
-
     var body: some View {
         SettingsPageScaffold(title: "Labs") {
             dictationSection
-            languagesSection
-            ClipboardHistorySettingsSection(revision: $revision)
             layoutSection
             typingSection
 
@@ -88,13 +120,118 @@ struct ExperimentsSettingsPage: View {
         }
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
-        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: clipboardHistoryOn)
-        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
-        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: smartContextOn)
+        .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: suggestionBlocksOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
             refreshAdaptiveTouchStatus()
             revision += 1
+        }
+    }
+
+    private var workRow: some View {
+        SettingsToggleRow(
+            title: String(localized: "Work context"),
+            detail: checkingWork ? String(localized: "Checking the work profile…")
+                : String(localized: "Use your relay’s names, projects and technical terms. Dictate for up to 60 seconds."),
+            isOn: toggleBinding({ AstraDictation().usesWorkContext }, { on in
+                if on { confirmingWork = true } else { AstraDictation().usesWorkContext = false }
+            })
+        )
+        .disabled(checkingWork || checkingStream || checkingPhrases)
+        .task(id: checkingWork) {
+            guard checkingWork else { return }
+            let lab = AstraDictation()
+            let ready = await lab.ready(streaming: lab.streamsAudio, phrases: lab.transcribesPhrases, context: true)
+            guard !Task.isCancelled else { return }
+            checkingWork = false
+            if ready && lab.isEnabled {
+                lab.usesWorkContext = true
+                revision += 1
+            } else {
+                workUnavailable = true
+            }
+        }
+        .alert("Share your work profile with \(provider.name)?", isPresented: $confirmingWork) {
+            Button("Cancel", role: .cancel) {}
+            Button("Turn On") { checkingWork = true }
+        } message: {
+            Text(AstraDictation.workDisclosure)
+        }
+        .alert("Work context unavailable", isPresented: $workUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check Tailscale and the work profile on your relay. Dictation still works without a profile.")
+        }
+    }
+
+    private var streamRow: some View {
+        SettingsToggleRow(
+            title: String(localized: "Stream while speaking"),
+            detail: checkingStream ? String(localized: "Checking the private server…")
+                : String(localized: "Upload audio to your private server as you speak."),
+            isOn: toggleBinding({ AstraDictation().streamsAudio }, { on in
+                if on { confirmingStream = true } else { AstraDictation().streamsAudio = false }
+            })
+        )
+        .disabled(checkingStream || checkingPhrases || checkingWork)
+        .task(id: checkingStream) {
+            guard checkingStream else { return }
+            let ready = await AstraDictation().ready(streaming: true)
+            guard !Task.isCancelled else { return }
+            checkingStream = false
+            if ready {
+                AstraDictation().streamsAudio = true
+                revision += 1
+            } else {
+                streamUnavailable = true
+            }
+        }
+        .alert("Stream to your private server?", isPresented: $confirmingStream) {
+            Button("Cancel", role: .cancel) {}
+            Button("Turn On") { checkingStream = true }
+        } message: {
+            Text(AstraDictation().streamDisclosure)
+        }
+        .alert("Streaming unavailable", isPresented: $streamUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check Tailscale and your relay version. Hushrelay will still try after you stop.")
+        }
+    }
+
+    private var phraseRow: some View {
+        SettingsToggleRow(
+            title: String(localized: "Transcribe during pauses"),
+            detail: checkingPhrases ? String(localized: "Checking the private server…")
+                : String(localized: "Transcribe completed phrases while you speak. You get one transcript after you stop."),
+            isOn: toggleBinding({ AstraDictation().transcribesPhrases }, { on in
+                if on { confirmingPhrases = true } else { AstraDictation().transcribesPhrases = false }
+            })
+        )
+        .disabled(checkingPhrases || checkingWork)
+        .task(id: checkingPhrases) {
+            guard checkingPhrases else { return }
+            let lab = AstraDictation()
+            let ready = await lab.ready(phrases: true)
+            guard !Task.isCancelled else { return }
+            checkingPhrases = false
+            if ready && lab.streamsAudio {
+                lab.transcribesPhrases = true
+                revision += 1
+            } else {
+                phrasesUnavailable = true
+            }
+        }
+        .alert("Send phrases to \(provider.name) before you stop?", isPresented: $confirmingPhrases) {
+            Button("Cancel", role: .cancel) {}
+            Button("Turn On") { checkingPhrases = true }
+        } message: {
+            Text(AstraDictation().phraseDisclosure)
+        }
+        .alert("Phrase transcription unavailable", isPresented: $phrasesUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check Tailscale and your relay version. Hushrelay will still try after you stop.")
         }
     }
 
@@ -103,19 +240,62 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Dictation")
 
         SettingsCard {
-            whileDictatingRow
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Two-language dictation"),
-                detail: String(localized: "Checks a second keyboard language and keeps the better match"),
-                isOn: toggleBinding(
-                    { TwoLanguageDictationSettings().isEnabled },
-                    { TwoLanguageDictationSettings().isEnabled = $0 }
+            if AstraDictation.endpoint != nil {
+                providerRow
+                SettingsDivider()
+            }
+            if let provider = selectedProvider {
+                SettingsToggleRow(
+                    title: provider.dictationTitle,
+                    detail: checkingAstra ? String(localized: "Checking the private server…") : String(localized: "Prefer this provider for short dictations, including auto-start. Tap the cloud or phone icon to see which engine ran."),
+                    isOn: toggleBinding({ AstraDictation().isEnabled }, { on in
+                        if on { confirmingAstra = true } else { AstraDictation().isEnabled = false }
+                    })
                 )
-            )
-
-            SettingsDivider()
+                .disabled(checkingAstra || checkingStream || checkingPhrases || checkingWork)
+                .task(id: checkingAstra) {
+                    guard checkingAstra else { return }
+                    let ready = await AstraDictation().ready()
+                    guard !Task.isCancelled else { return }
+                    checkingAstra = false
+                    if ready {
+                        AstraDictation().isEnabled = true
+                        revision += 1
+                    } else {
+                        astraUnavailable = true
+                    }
+                }
+                .alert("Can’t reach your private server", isPresented: $astraUnavailable) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Check Tailscale and choose an available provider. Dictation is still on this iPhone.")
+                }
+                .alert("Send dictation audio to \(provider.name)?", isPresented: $confirmingAstra) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Turn On") { checkingAstra = true }
+                } message: {
+                    Text("Dictations up to 30 seconds, including auto-start and shortcuts, go through your relay to \(provider.name). The relay or provider may keep audio or text, even on failure. Hushrelay shares timing and outcome with the relay. Incognito stays on this iPhone.")
+                }
+                SettingsDivider()
+                if astraEnabled {
+                    if provider.context {
+                        workRow
+                        SettingsDivider()
+                    }
+                    streamRow
+                    SettingsDivider()
+                    if AstraDictation().streamsAudio {
+                        phraseRow
+                        SettingsDivider()
+                    }
+                    Button { showingDiagnostics = true } label: {
+                        SettingsLinkLabel(title: provider.diagnosticsTitle)
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $showingDiagnostics) { AstraDiagnosticsView() }
+                    SettingsDivider()
+                }
+            }
 
             SettingsToggleRow(
                 title: String(localized: "Voice isolation"),
@@ -137,153 +317,18 @@ struct ExperimentsSettingsPage: View {
                 )
             )
             .disabled(!cleanupAvailability.isAvailable)
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "14-language speech model"),
-                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi)."),
-                isOn: toggleBinding(
-                    { CohereNanoSettings().isEnabled },
-                    { enabled in
-                        CohereNanoSettings().isEnabled = enabled
-                        if enabled {
-                            CohereNanoDownload.shared.switchTurnedOn()
-                        } else {
-                            CohereNanoDownload.shared.switchTurnedOff()
-                        }
-                        DictationController.shared.cohereNanoChanged()
-                    }
-                )
-            )
-
-            if cohereNanoOn || CohereNanoDownload.shared.isInstalled {
-                CohereNanoStatus(download: CohereNanoDownload.shared) {
-                    DictationController.shared.cohereNanoChanged()
-                    revision += 1
-                }
-            }
-        }
-    }
-
-    private var whileDictatingRow: some View {
-        let _ = revision
-        let selected = WhileDictatingAudioSettings().behavior
-        return VStack(alignment: .leading, spacing: 4) {
-            SettingsAdaptiveRow(title: String(localized: "While dictating")) {
-                Menu {
-                    ForEach(WhileDictatingAudioBehavior.allCases, id: \.self) { candidate in
-                        Button {
-                            WhileDictatingAudioSettings().behavior = candidate
-                            revision += 1
-                        } label: {
-                            if selected == candidate {
-                                Label(candidate.label, systemImage: "checkmark")
-                            } else {
-                                Text(candidate.label)
-                            }
-                        }
-                    }
-                } label: {
-                    SettingsMenuValue(value: selected.label)
-                }
-                .accessibilityLabel(String(localized: "While dictating"))
-            }
-            Text("Controls other apps’ audio when Hushrelay records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
-                .font(.footnote)
-                .foregroundStyle(HushrelayTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 50)
-    }
-
-    @ViewBuilder
-    private var languagesSection: some View {
-        SettingsSectionHeader(title: "Languages")
-
-        SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Hinglish (Hindi in Latin letters)"),
-                detail: String(localized: "Adds Hinglish to dictation languages"),
-                isOn: toggleBinding(
-                    { HinglishSettings().isEnabled },
-                    { HinglishSettings().isEnabled = $0 }
-                )
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Greeklish (Greek in Latin letters)"),
-                detail: String(localized: "Adds Greeklish to dictation languages"),
-                isOn: toggleBinding(
-                    { GreeklishSettings().isEnabled },
-                    { GreeklishSettings().isEnabled = $0 }
-                )
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Korean keyboard (두벌식)"),
-                detail: String(localized: "Adds 한국어, composing syllables as you type"),
-                isOn: keyboardBinding(\.koreanKeyboard)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Swipe typing in more languages"),
-                detail: String(localized: "French and Polish, and German with German spatial autocorrect"),
-                isOn: keyboardBinding(\.swipeMoreLanguages)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "German spatial autocorrect"),
-                detail: String(localized: "Needs Spatial autocorrect"),
-                isOn: keyboardBinding(\.germanSpatialAutocorrect)
-            )
-            .disabled(!spatialAutocorrectOn)
         }
     }
 
     @ViewBuilder
     private var layoutSection: some View {
-        SettingsSectionHeader(title: "Keyboard layout")
+        SettingsSectionHeader(title: "Keys")
 
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Comma and period keys"),
                 detail: String(localized: "Comma and period beside the space bar"),
                 isOn: keyboardBinding(\.commaPeriodKeys)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Dvorak punctuation keys"),
-                detail: String(localized: "Adds comma, period and semicolon keys to the English Dvorak keyboard"),
-                isOn: keyboardBinding(\.dvorakPunctuation)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Quick accents"),
-                detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."),
-                isOn: keyboardBinding(\.quickAccents)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "ABC under the emoji key"),
-                detail: String(localized: "In the emoji panel, ABC takes the emoji key's place"),
-                isOn: keyboardBinding(\.emojiLettersUnderEmojiKey)
             )
 
             SettingsDivider()
@@ -308,17 +353,6 @@ struct ExperimentsSettingsPage: View {
                     )
                 )
             }
-
-            // Only relevant on foldable hardware (iPhone Duo): hide on slab iPhones.
-            if FullKeyboardView.isFoldable {
-                SettingsDivider()
-
-                SettingsToggleRow(
-                    title: String(localized: "Join the keyboard when unfolded"),
-                    detail: String(localized: "On the iPhone Duo unfolded, keeps the keys on one keyboard instead of splitting them"),
-                    isOn: keyboardBinding(\.joinsKeyboardWhenUnfolded)
-                )
-            }
         }
     }
 
@@ -328,33 +362,8 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Smart context autocorrect"),
-                detail: String(localized: "Understands the sentence to catch wrong words across languages"),
-                isOn: toggleBinding(
-                    { FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible() },
-                    { enabled in
-                        FullKeyboardSettings().smartContextAutocorrect = enabled
-                        if enabled {
-                            TypingLMDownload.shared.switchTurnedOn()
-                        } else {
-                            TypingLMDownload.shared.switchTurnedOff()
-                        }
-                    }
-                )
-            )
-            .disabled(!TypingLMHardwareGate.isEligible())
-
-            // Its model's state while it is on, and wherever the model is still on the
-            // iPhone, so Remove is always in reach; on an iPhone that can't run it, why.
-            if smartContextOn || !TypingLMHardwareGate.isEligible() || TypingLMDownload.shared.isInstalled {
-                SmartContextStatus(download: TypingLMDownload.shared)
-            }
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Adaptive touch"),
-                detail: String(localized: "Learns where you tap each key"),
+                title: String(localized: "Learn where I tap"),
+                detail: String(localized: "Moves each key's target to where you actually tap it"),
                 isOn: toggleBinding(
                     { AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil) },
                     { enabled in
@@ -375,13 +384,8 @@ struct ExperimentsSettingsPage: View {
 
                 SettingsDivider()
 
-                SettingsToggleRow(
-                    title: String(localized: "Shift key targets"),
-                    detail: String(localized: "Moves each key's tap area slightly to match where your thumbs land"),
-                    isOn: keyboardBinding(\.adaptiveTouchHitTest)
-                )
-
-                SettingsDivider()
+                // Hushrelay: upstream's Labs › Shift key targets (adaptive hit-testing) isn't offered; it
+                // stays off (`FullKeyboardSettings.adaptiveTouchHitTest`) until it earns a default.
 
                 Button {
                     confirmingTouchReset = true
@@ -406,16 +410,8 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Two-thumb selection"),
-                detail: String(localized: "On the space bar trackpad, a second thumb selects text"),
+                detail: String(localized: "While you hold the space bar to move the cursor, a second thumb selects text"),
                 isOn: keyboardBinding(\.twoThumbSelection)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Trackpad haptics"),
-                detail: String(localized: "On the space bar trackpad, ticks at words, lines, and edges"),
-                isOn: keyboardBinding(\.trackpadHaptics)
             )
 
             SettingsDivider()
@@ -429,16 +425,9 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Delete swiped words letter by letter"),
-                isOn: keyboardBinding(\.deletesSwipedWordsLetterByLetter)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Hide word suggestions"),
-                detail: String(localized: "Autocorrect still works"),
-                isOn: keyboardBinding(\.hideWordSuggestions)
+                title: String(localized: "Pull down to undo autocorrect"),
+                detail: String(localized: "Drag down from the suggestion bar right after a correction to put your word back"),
+                isOn: keyboardBinding(\.pullDownToUndoAutocorrect)
             )
 
             SettingsDivider()
@@ -452,13 +441,19 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
-                title: String(localized: "Learn each language separately"),
-                detail: String(localized: "Learned words and fixes stay with their language"),
+                title: String(localized: "Don't suggest words"),
+                detail: String(localized: "Hold a suggested word to stop the keyboard offering it"),
                 isOn: toggleBinding(
-                    { TypingJournalSettings().learnsPerLanguage },
-                    { TypingJournalSettings().learnsPerLanguage = $0 }
+                    { SuggestionBlockSettings().isEnabled },
+                    { SuggestionBlockSettings().isEnabled = $0 }
                 )
             )
+
+            if suggestionBlocksOn {
+                SuggestionBlocksEditor()
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+            }
         }
     }
 

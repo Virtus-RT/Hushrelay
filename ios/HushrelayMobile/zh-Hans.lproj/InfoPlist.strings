@@ -1,8 +1,8 @@
 /* The microphone permission prompt. */
-"NSMicrophoneUsageDescription" = "Hushrelay 在这台 iPhone 上将你说的话转换为文字。音频绝不会离开这台 iPhone，转录完成后即被删除。";
+"NSMicrophoneUsageDescription" = "Hushrelay 默认在此 iPhone 上听写。如果你开启远程听写，私人服务器会将音频发送给你选择的服务提供方。";
 
 /* The speech recognition permission prompt. */
-"NSSpeechRecognitionUsageDescription" = "Hushrelay 使用 Apple 的设备端语音识别将你说的话转换为文字。你说的任何内容都不会发送到服务器。";
+"NSSpeechRecognitionUsageDescription" = "Hushrelay 使用 Apple 的设备端语音识别进行本机听写。";
 
 /* The kind of file Hushrelay opens: a Hushrelay words file (.hushrelaywords). */
 "Hushrelay words file" = "Hushrelay 词语文件";
