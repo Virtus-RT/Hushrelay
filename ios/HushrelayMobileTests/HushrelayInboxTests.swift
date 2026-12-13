@@ -68,7 +68,7 @@ final class HushrelayInboxTests: XCTestCase {
         let staged = try XCTUnwrap(rawStaged)
         XCTAssertEqual(tracker.snapshot, .init(starts: 1, stops: 1, active: 0, urlsMatch: true, ranOnMainThread: false))
 
-        guard case .read(let parsed) = staged.result else {
+        guard case .words(.read(let parsed)) = staged.result else {
             return XCTFail("Expected .read, got \(String(describing: staged.result))")
         }
         XCTAssertEqual(parsed.vocabulary.map(\.term), ["Taildrive", "Rune"])
@@ -104,7 +104,7 @@ final class HushrelayInboxTests: XCTestCase {
         let staged = try XCTUnwrap(rawStaged)
         defer { staged.cleanup() }
 
-        guard case .read(let file) = staged.result else {
+        guard case .words(.read(let file)) = staged.result else {
             return XCTFail("Expected .read, got \(String(describing: staged.result))")
         }
         XCTAssertEqual(file.vocabulary.count, 2)
@@ -161,7 +161,7 @@ final class HushrelayInboxTests: XCTestCase {
             )
             let rawStaged = await HushrelayInbox.stageCoordinated(oversizedURL, privateFolder: privateFolder, hooks: hooks)
             let staged = try XCTUnwrap(rawStaged)
-            XCTAssertEqual(staged.result, .refused(.tooLarge))
+            XCTAssertEqual(staged.result, .words(.refused(.tooLarge)))
             XCTAssertNil(staged.temporaryCopy)
             XCTAssertTrue(files(in: privateFolder).isEmpty)
             XCTAssertEqual(tracker.snapshot, .init(starts: 1, stops: 1, active: 0, urlsMatch: true, ranOnMainThread: false))
@@ -176,7 +176,7 @@ final class HushrelayInboxTests: XCTestCase {
             )
             let rawStaged = await HushrelayInbox.stageCoordinated(invalidURL, privateFolder: privateFolder, hooks: hooks)
             let staged = try XCTUnwrap(rawStaged)
-            XCTAssertEqual(staged.result, .refused(.notHushrelayWords))
+            XCTAssertEqual(staged.result, .words(.refused(.notHushrelayWords)))
             XCTAssertEqual(tracker.snapshot, .init(starts: 1, stops: 1, active: 0, urlsMatch: true, ranOnMainThread: false))
             staged.cleanup()
             XCTAssertTrue(files(in: privateFolder).isEmpty)
@@ -207,7 +207,7 @@ final class HushrelayInboxTests: XCTestCase {
             let rawStaged = await HushrelayInbox.stageCoordinated(validURL, privateFolder: privateFolder, hooks: hooks)
             let staged = try XCTUnwrap(rawStaged)
             defer { staged.cleanup() }
-            if case .read = staged.result {} else { XCTFail("Expected .read") }
+            if case .words(.read) = staged.result {} else { XCTFail("Expected .read") }
             XCTAssertEqual(tracker.snapshot, .init(starts: 1, stops: 0, active: 0, urlsMatch: true, ranOnMainThread: false))
         }
     }
@@ -226,12 +226,12 @@ final class HushrelayInboxTests: XCTestCase {
 
         let rawNotJSON = await HushrelayInbox.stageCoordinated(notJSON, privateFolder: privateFolder)
         let notJSONStaged = try XCTUnwrap(rawNotJSON)
-        XCTAssertEqual(notJSONStaged.result, .refused(.notJSON))
+        XCTAssertEqual(notJSONStaged.result, .words(.refused(.notJSON)))
         notJSONStaged.cleanup()
 
         let rawEmpty = await HushrelayInbox.stageCoordinated(empty, privateFolder: privateFolder)
         let emptyStaged = try XCTUnwrap(rawEmpty)
-        XCTAssertEqual(emptyStaged.result, .refused(.empty))
+        XCTAssertEqual(emptyStaged.result, .words(.refused(.empty)))
         emptyStaged.cleanup()
 
         let rawDir = await HushrelayInbox.stageCoordinated(directory, privateFolder: privateFolder)

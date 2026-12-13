@@ -94,7 +94,7 @@ final class MeetingDiarizerTests: XCTestCase {
     private func alternate(_ diarizer: MeetingDiarizer, _ voices: [SyntheticVoice.Voice], lines: Int) -> [Int?] {
         (0..<lines).map { index in
             diarizer.add(
-                segment: index, startMs: index * 6_000, endMs: index * 6_000 + 6_000,
+                segments: index..<index + 1, startMs: index * 6_000, endMs: index * 6_000 + 6_000,
                 prints: prints(voices[index % voices.count], seed: UInt64(index + 10))
             )
         }
@@ -119,7 +119,7 @@ final class MeetingDiarizerTests: XCTestCase {
         var live: [Int?] = []
         for (index, voice) in order.enumerated() {
             live.append(diarizer.add(
-                segment: index, startMs: index * 6_000, endMs: index * 6_000 + 6_000, prints: prints(voice, seed: UInt64(index + 40))
+                segments: index..<index + 1, startMs: index * 6_000, endMs: index * 6_000 + 6_000, prints: prints(voice, seed: UInt64(index + 40))
             ))
         }
         XCTAssertEqual(live[0], 1)
@@ -152,7 +152,7 @@ final class MeetingDiarizerTests: XCTestCase {
         alternate(diarizer, [SyntheticVoice.low, SyntheticVoice.high], lines: 8)
         let handOff = SyntheticVoice.speech(SyntheticVoice.low, seconds: 3, seed: 90)
             + SyntheticVoice.speech(SyntheticVoice.high, seconds: 3, seed: 91)
-        XCTAssertNil(diarizer.add(segment: 8, startMs: 48_000, endMs: 54_000, prints: embedder.prints(of: handOff)))
+        XCTAssertNil(diarizer.add(segments: 8..<9, startMs: 48_000, endMs: 54_000, prints: embedder.prints(of: handOff)))
         let result = diarizer.finish()
         XCTAssertEqual(result.voiceCount, 2)
         XCTAssertEqual(result.voices[8], .some(nil), "overlap and hand-offs stay unattributed")
@@ -164,7 +164,7 @@ final class MeetingDiarizerTests: XCTestCase {
         alternate(diarizer, [SyntheticVoice.low, SyntheticVoice.high], lines: 8)
         let short = prints(SyntheticVoice.low, seconds: 1.2, seed: 77)
         XCTAssertEqual(short.count, 1)
-        XCTAssertNil(diarizer.add(segment: 8, startMs: 48_000, endMs: 49_200, prints: short))
+        XCTAssertNil(diarizer.add(segments: 8..<9, startMs: 48_000, endMs: 49_200, prints: short))
         XCTAssertEqual(diarizer.finish().voices[8], .some(nil))
     }
 
@@ -178,11 +178,21 @@ final class MeetingDiarizerTests: XCTestCase {
         XCTAssertEqual(result.voiceCount, 0)
     }
 
+    func testEveryLineOfATurnGetsItsVoice() {
+        let diarizer = MeetingDiarizer()
+        alternate(diarizer, [SyntheticVoice.low, SyntheticVoice.high], lines: 8)
+        // One turn the recognizer heard as three lines (pauses inside it): one voice for all three.
+        diarizer.add(segments: 8..<11, startMs: 48_000, endMs: 54_000, prints: prints(SyntheticVoice.high, seed: 61))
+        let result = diarizer.finish()
+        XCTAssertEqual(result.voiceCount, 2)
+        for index in 8..<11 { XCTAssertEqual(result.voices[index], 2, "line \(index)") }
+    }
+
     func testAVoiceWithTooLittleSpeechIsDropped() {
         let diarizer = MeetingDiarizer()
         alternate(diarizer, [SyntheticVoice.low, SyntheticVoice.high], lines: 8)
         // One short line of a third voice: under 8 s of speech, so never a voice of its own.
-        diarizer.add(segment: 8, startMs: 48_000, endMs: 54_000, prints: prints(SyntheticVoice.middle, seed: 5))
+        diarizer.add(segments: 8..<9, startMs: 48_000, endMs: 54_000, prints: prints(SyntheticVoice.middle, seed: 5))
         let result = diarizer.finish()
         XCTAssertEqual(result.voiceCount, 2)
         XCTAssertNotEqual(result.voices[8] ?? nil, 3)
@@ -194,7 +204,7 @@ final class MeetingDiarizerTests: XCTestCase {
         for index in 0..<6 {
             let lineprints = prints(index % 2 == 0 ? SyntheticVoice.low : SyntheticVoice.high, seed: UInt64(index))
             held += lineprints
-            diarizer.add(segment: index, startMs: index * 6_000, endMs: index * 6_000 + 6_000, prints: lineprints)
+            diarizer.add(segments: index..<index + 1, startMs: index * 6_000, endMs: index * 6_000 + 6_000, prints: lineprints)
         }
         XCTAssertGreaterThan(diarizer.heldPrints, 0)
         XCTAssertFalse(held.contains { $0.isZeroed })

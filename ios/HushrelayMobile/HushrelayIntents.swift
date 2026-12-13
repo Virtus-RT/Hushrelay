@@ -54,5 +54,31 @@ nonisolated struct HushrelayShortcutsProvider: AppShortcutsProvider {
             shortTitle: "Warm keyboard",
             systemImageName: "keyboard"
         )
+        AppShortcut(
+            intent: ToggleHushrelayMeetingIntent(),
+            phrases: [
+                "Record a meeting with \(.applicationName)",
+                "Start or stop a \(.applicationName) meeting",
+            ],
+            shortTitle: "Record meeting",
+            systemImageName: "waveform.badge.mic"
+        )
+        AppShortcut(
+            intent: BookmarkHushrelayMeetingIntent(),
+            phrases: [
+                "Bookmark this moment in \(.applicationName)",
+                "Mark this in the \(.applicationName) meeting",
+            ],
+            shortTitle: "Bookmark moment",
+            systemImageName: "bookmark"
+        )
+        AppShortcut(
+            intent: StopHushrelayMeetingIntent(),
+            phrases: [
+                "Stop the \(.applicationName) meeting",
+            ],
+            shortTitle: "Stop meeting",
+            systemImageName: "stop.fill"
+        )
     }
 }

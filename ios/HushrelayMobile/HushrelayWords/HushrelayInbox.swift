@@ -11,8 +11,8 @@ import UIKit
 ///   hands Hushrelay a security-scoped URL in place, which may live on a remote File Provider such as
 ///   Tailscale Taildrive or iCloud Drive.
 ///
-/// Today that is only Hushrelay words files; another kind (a typing config, #2529) would add its own
-/// `Item` case and sheet. Local Inbox copies are read at once and both copies are deleted when
+/// Hushrelay words files and Hushrelay meeting files, told apart by what they hold, never by their
+/// name; another kind (a typing config, #2529) would add its own `Opened` case and sheet. Local Inbox copies are read at once and both copies are deleted when
 /// the sheet closes; external URLs are coordinated off `@MainActor` with `NSFileCoordinator`
 /// while holding their security scope, size-checked and copied into Hushrelay's private temporary
 /// folder inside the accessor, and only Hushrelay's temporary copy is deleted when the sheet closes.
@@ -20,13 +20,20 @@ import UIKit
 /// file holds.
 @MainActor
 enum HushrelayInbox {
-    enum Item {
-        /// nil: the file couldn't be opened at all.
-        case words(HushrelayWordsReadResult?)
+    /// A file that was read, by what it turned out to be.
+    nonisolated enum Opened: Equatable, Sendable {
+        case words(HushrelayWordsReadResult)
+        case meeting(HushrelayMeetingReadResult)
+
+        var isTooLarge: Bool { self == .words(.refused(.tooLarge)) || self == .meeting(.refused(.tooLarge)) }
     }
 
+    /// The largest file any kind accepts: a meeting file's 16 MiB.
+    nonisolated static let maxBytes = max(HushrelayWordsReader.maxBytes, HushrelayMeetingReader.maxBytes)
+
     nonisolated struct StagedOpen: Sendable {
-        let result: HushrelayWordsReadResult?
+        /// nil: the file couldn't be opened at all.
+        let result: Opened?
         let temporaryCopy: URL?
         let cleanup: @Sendable () -> Void
     }
@@ -101,7 +108,7 @@ enum HushrelayInbox {
                 return
             }
             logResult(staged.result)
-            present(.words(staged.result), onClose: staged.cleanup)
+            present(staged.result, onClose: staged.cleanup)
         }
         return true
     }
@@ -174,7 +181,7 @@ enum HushrelayInbox {
         logResult(result)
         // On a cold launch the window may not be up yet when the URL arrives.
         DispatchQueue.main.async {
-            present(.words(result)) {
+            present(result) {
                 for file in leftovers { try? FileManager.default.removeItem(at: file) }
             }
         }
@@ -197,7 +204,7 @@ enum HushrelayInbox {
         guard !gate.isCancelled else { return nil }
 
         var copiedFile: URL?
-        var readResult: HushrelayWordsReadResult?
+        var readResult: Opened?
         var accessorRan = false
 
         do {
@@ -244,14 +251,34 @@ enum HushrelayInbox {
         )
     }
 
-    /// Checks the 8 MiB cap on `source` before copying into `folder` under a name Hushrelay picks,
+    /// A meeting file when it says it is one; anything else is read as a words file, which
+    /// refuses what it isn't.
+    nonisolated static func classify(_ data: Data) -> Opened {
+        let meeting = HushrelayMeetingReader.read(data)
+        switch meeting {
+        case .read, .refused(.badVersion), .refused(.badMeeting), .refused(.tooLarge):
+            return .meeting(meeting)
+        case .refused:
+            return .words(HushrelayWordsReader.read(data))
+        }
+    }
+
+    /// Reads at most `maxBytes` + 1 bytes; nil when the file can't be opened.
+    nonisolated static func read(contentsOf url: URL) -> Opened? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: maxBytes + 1) else { return classify(Data()) }
+        return classify(data)
+    }
+
+    /// Checks the 16 MiB cap on `source` before copying into `folder` under a name Hushrelay picks,
     /// then reads the private copy. Never leaves a temporary file behind on failure, cancellation,
     /// or oversized refusal.
     nonisolated private static func copyAndRead(
         _ source: URL,
         in folder: URL,
         isCancelled: () -> Bool
-    ) -> (result: HushrelayWordsReadResult?, copy: URL?) {
+    ) -> (result: Opened?, copy: URL?) {
         let values = try? source.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
         if values?.isDirectory == true { return (nil, nil) }
 
@@ -259,22 +286,22 @@ enum HushrelayInbox {
             ?? (try? FileManager.default.attributesOfItem(atPath: source.path)[.size] as? NSNumber)?.intValue
 
         if let knownSize {
-            if knownSize > HushrelayWordsReader.maxBytes {
-                return (.refused(.tooLarge), nil)
+            if knownSize > maxBytes {
+                return (.meeting(.refused(.tooLarge)), nil)
             }
             if let copy = privateCopy(of: source, in: folder) {
                 if isCancelled() {
                     try? FileManager.default.removeItem(at: copy)
                     return (nil, nil)
                 }
-                let read = HushrelayWordsReader.read(contentsOf: copy)
-                if read == nil || read == .refused(.tooLarge) {
+                let opened = read(contentsOf: copy)
+                if opened == nil || opened?.isTooLarge == true {
                     try? FileManager.default.removeItem(at: copy)
-                    return (read, nil)
+                    return (opened, nil)
                 }
-                return (read, copy)
+                return (opened, copy)
             }
-            return (HushrelayWordsReader.read(contentsOf: source), nil)
+            return (read(contentsOf: source), nil)
         }
 
         // Size wasn't reported (missing file, or a provider stream without stat metadata):
@@ -285,27 +312,27 @@ enum HushrelayInbox {
         defer { try? handle.close() }
         let chunk: Data
         do {
-            chunk = try handle.read(upToCount: HushrelayWordsReader.maxBytes + 1) ?? Data()
+            chunk = try handle.read(upToCount: maxBytes + 1) ?? Data()
         } catch {
             return (nil, nil)
         }
         if isCancelled() { return (nil, nil) }
-        if chunk.count > HushrelayWordsReader.maxBytes {
-            return (.refused(.tooLarge), nil)
+        if chunk.count > maxBytes {
+            return (.meeting(.refused(.tooLarge)), nil)
         }
         if let copy = privateWrite(chunk, in: folder) {
             if isCancelled() {
                 try? FileManager.default.removeItem(at: copy)
                 return (nil, nil)
             }
-            let read = HushrelayWordsReader.read(contentsOf: copy)
-            if read == nil || read == .refused(.tooLarge) {
+            let opened = read(contentsOf: copy)
+            if opened == nil || opened?.isTooLarge == true {
                 try? FileManager.default.removeItem(at: copy)
-                return (read, nil)
+                return (opened, nil)
             }
-            return (read, copy)
+            return (opened, copy)
         }
-        return (HushrelayWordsReader.read(chunk), nil)
+        return (classify(chunk), nil)
     }
 
     /// Normalizes `/var/` and `/tmp/` prefixes without touching external File Provider mounts.
@@ -348,20 +375,26 @@ enum HushrelayInbox {
         }
     }
 
-    private static func logResult(_ result: HushrelayWordsReadResult?) {
+    private static func logResult(_ result: Opened?) {
         switch result {
         case nil:
-            log.notice("words file couldn't be opened")
-        case .refused(let reason):
+            log.notice("file couldn't be opened")
+        case .words(.refused(let reason)):
             log.notice("words file refused: \(reason.rawValue, privacy: .public)")
-        case .read(let file):
+        case .words(.read(let file)):
             let reasons = Dictionary(grouping: file.skipped, by: \.reason.rawValue)
                 .map { "\($0.key) \($0.value.count)" }.sorted().joined(separator: ", ")
             log.notice("words file read: version \(file.version), \(file.vocabulary.count) terms, \(file.replacements.count) replacements, skipped: \(reasons, privacy: .public)")
+        case .meeting(.refused(let reason)):
+            log.notice("meeting file refused: \(reason.rawValue, privacy: .public)")
+        case .meeting(.read(let file)):
+            let reasons = Dictionary(grouping: file.skipped, by: \.reason.rawValue)
+                .map { "\($0.key) \($0.value.count)" }.sorted().joined(separator: ", ")
+            log.notice("meeting file read: version \(file.version), \(file.meeting.segments.count) lines, skipped: \(reasons, privacy: .public)")
         }
     }
 
-    private static func present(_ item: Item, onClose: @escaping () -> Void) {
+    private static func present(_ opened: Opened?, onClose: @escaping () -> Void) {
         let scene = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive }
@@ -374,9 +407,13 @@ enum HushrelayInbox {
             top = presented
         }
         let view: AnyView
-        switch item {
+        switch opened {
+        case nil:
+            view = AnyView(HushrelayWordsReviewSheet(result: nil, onClose: onClose))
         case .words(let result):
             view = AnyView(HushrelayWordsReviewSheet(result: result, onClose: onClose))
+        case .meeting(let result):
+            view = AnyView(MeetingReviewSheet(result: result, controller: .shared, onClose: onClose))
         }
         let controller = UIHostingController(rootView: view)
         controller.overrideUserInterfaceStyle = .dark

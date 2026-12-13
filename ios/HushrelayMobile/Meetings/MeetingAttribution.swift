@@ -20,10 +20,9 @@ nonisolated struct MeetingAttributedNotes: Equatable, Sendable {
 /// Speaker-attributed notes: the transcript as `L# [mm:ss] A: text` with a legend, and owners checked in
 /// code so the model can never give a next step to someone who did not say or hear it.
 nonisolated enum MeetingAttribution {
-    /// What the line prefix (`L12 [04:05] A: `) costs a stretch, in characters.
-    static let lineOverhead = 18
-    /// Attributed stretches leave room for the legend and the stricter answer schema.
-    static let stretchCharacters = 3_400
+    /// What the line prefix (`L12 [04:05] A: `) costs a stretch, in tokens: a model cuts its digits
+    /// and brackets finely. The legend and the stricter schema come out of the budget itself.
+    static let lineOverhead = 10
 
     /// `mm:ss` from the start of the meeting; minutes run past 59.
     static func timestamp(_ ms: Int) -> String {
@@ -31,10 +30,11 @@ nonisolated enum MeetingAttribution {
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    /// The stretch as the model reads it: one numbered line each, `L1 [00:05] A: text`.
+    /// The stretch as the model reads it: one numbered line each, `L1 [00:05] A: text`, a bookmarked
+    /// line's text starred.
     static func transcript(_ lines: [MeetingLine], legend: MeetingSpeakerLegend) -> String {
         lines.enumerated().map { index, line in
-            "L\(index + 1) [\(timestamp(line.startMs))] \(legend.letter(for: line.speaker)): \(line.text)"
+            "L\(index + 1) [\(timestamp(line.startMs))] \(legend.letter(for: line.speaker)): \(line.prompt)"
         }.joined(separator: "\n")
     }
 

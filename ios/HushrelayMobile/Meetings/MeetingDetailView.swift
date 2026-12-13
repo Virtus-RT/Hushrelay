@@ -25,6 +25,7 @@ struct MeetingDetailView: View {
                     MeetingLiveNotesCard(notes: live)
                 }
                 summary(stored)
+                if !stored.moments.isEmpty { moments(stored) }
                 if !stored.meeting.chapters.isEmpty { chapters(stored.meeting.chapters) }
                 transcript(stored)
                 actions(stored)
@@ -58,6 +59,14 @@ struct MeetingDetailView: View {
                     .font(.footnote)
                     .foregroundStyle(HushrelayTheme.textMuted)
             }
+            if !stored.people.isEmpty {
+                Text(verbatim: String(localized: "Invited: \(stored.people.map(isolated).joined(separator: ", "))"))
+                    .font(.footnote)
+                    .foregroundStyle(HushrelayTheme.textMuted)
+                Text("From your calendar. Kept on this iPhone and never in an exported file.")
+                    .font(.footnote)
+                    .foregroundStyle(HushrelayTheme.textMuted)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
@@ -85,6 +94,25 @@ struct MeetingDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
             }
+        } else if stored.status == .queued {
+            SettingsCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    if controller.summarizingID == id {
+                        ProgressView(value: controller.summaryProgress)
+                        Text("Writing the summary on this iPhone…")
+                            .font(.subheadline)
+                            .foregroundStyle(HushrelayTheme.textMuted)
+                    } else {
+                        Text("The transcript is saved. The summary is written on this iPhone while Hushrelay is open.")
+                            .font(.subheadline)
+                            .foregroundStyle(HushrelayTheme.textMuted)
+                        Button("Write the summary now") { Task { await controller.summarizeAgain(id) } }
+                            .disabled(controller.summarizingID != nil)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
         } else if stored.status == .complete || stored.status == .interrupted {
             SettingsCard {
                 VStack(alignment: .leading, spacing: 10) {
@@ -93,7 +121,7 @@ struct MeetingDetailView: View {
                         .foregroundStyle(HushrelayTheme.textMuted)
                     if MeetingSummaryAvailability.unavailableReason(language: nil) == nil, !stored.meeting.segments.isEmpty {
                         Button("Summarize on this iPhone") { Task { await controller.summarizeAgain(id) } }
-                            .disabled(controller.phase != .idle)
+                            .disabled(controller.summarizingID != nil)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,6 +144,41 @@ struct MeetingDetailView: View {
                 .foregroundStyle(HushrelayTheme.textBase)
             }
         }
+    }
+
+    /// Each bookmarked moment with the line it points at.
+    private func moments(_ stored: StoredMeeting) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsSectionHeader(title: "Bookmarks")
+            SettingsCard {
+                ForEach(Array(stored.moments.enumerated()), id: \.offset) { index, moment in
+                    if index > 0 { SettingsDivider() }
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "bookmark.fill")
+                            .font(.footnote)
+                            .foregroundStyle(HushrelayTheme.textMuted)
+                        Text(verbatim: MeetingFormat.duration(ms: moment.atMs))
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(HushrelayTheme.textMuted)
+                        Text(verbatim: momentLine(moment, in: stored.meeting.segments))
+                            .font(.body)
+                            .foregroundStyle(HushrelayTheme.textBase)
+                            .lineLimit(3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
+            }
+        }
+    }
+
+    private func momentLine(_ moment: MeetingMoment, in segments: [HushrelayMeetingSegment]) -> String {
+        guard let index = MeetingMoments.lineIndex(at: moment.atMs, in: segments) else {
+            return String(localized: "Before anyone spoke")
+        }
+        let segment = segments[index]
+        return isolated(segment.cleaned.isEmpty ? segment.text : segment.cleaned)
     }
 
     private func chapters(_ chapters: [HushrelayMeetingChapter]) -> some View {
@@ -185,13 +248,13 @@ struct MeetingDetailView: View {
                 SettingsLinkLabel(title: String(localized: "Export meeting file"), icon: "square.and.arrow.up", trailingIcon: "arrow.up.right")
             }
             .buttonStyle(.plain)
-            .disabled(stored.meeting.segments.isEmpty || stored.status == .recording || stored.status == .processing)
+            .disabled(stored.meeting.segments.isEmpty || stored.status == .recording || stored.status == .processing || stored.status == .queued)
             SettingsDivider(leading: 50)
             Button(role: .destructive) { confirmingDelete = true } label: {
                 SettingsLinkLabel(title: String(localized: "Delete meeting"), icon: "trash", trailingIcon: "chevron.right")
             }
             .buttonStyle(.plain)
-            .disabled(stored.status == .recording || stored.status == .processing)
+            .disabled(stored.status == .recording || stored.status == .processing || controller.summarizingID == id)
         }
     }
 

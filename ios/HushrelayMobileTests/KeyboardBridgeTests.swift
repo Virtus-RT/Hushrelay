@@ -855,6 +855,7 @@ final class KeyboardBridgeTests: XCTestCase {
                 "HushrelayActivity/HushrelayActivityAttributes.swift",
                 "HushrelayActivity/HushrelayControlIntents.swift",
                 "HushrelayWidgets/HushrelayDictationControl.swift",
+                "HushrelayWidgets/HushrelayMeetingControl.swift",
             ] {
                 let source = try String(contentsOf: ios.appendingPathComponent(file), encoding: .utf8)
                 for line in source.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {

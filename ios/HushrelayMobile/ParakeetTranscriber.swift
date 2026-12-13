@@ -23,6 +23,8 @@ protocol LocalTranscribing: Actor {
 
     func transcribe(_ audioURL: URL) async throws -> String
     func transcribe(_ audioURL: URL, vocabulary: [String]) async throws -> String
+    /// The words with their times where the engine gives them (a meeting's turns), else the text alone.
+    func transcribeTimed(_ audioURL: URL, vocabulary: [String]) async throws -> MeetingHeard
 }
 
 extension LocalTranscribing {
@@ -36,6 +38,10 @@ extension LocalTranscribing {
     /// Engines without a recognition hint ignore the list and transcribe exactly as before.
     nonisolated func transcribe(_ audioURL: URL, vocabulary: [String]) async throws -> String {
         try await transcribe(audioURL)
+    }
+
+    func transcribeTimed(_ audioURL: URL, vocabulary: [String]) async throws -> MeetingHeard {
+        MeetingHeard(text: try await transcribe(audioURL, vocabulary: vocabulary))
     }
 }
 
@@ -204,6 +210,11 @@ actor ParakeetTranscriber: LocalTranscribing {
     }
 
     func transcribe(_ audioURL: URL) async throws -> String {
+        try await transcribeTimed(audioURL, vocabulary: []).text
+    }
+
+    /// Parakeet times every token; a meeting cuts its lines on the silences between words.
+    func transcribeTimed(_ audioURL: URL, vocabulary: [String]) async throws -> MeetingHeard {
         guard let manager else {
             throw TranscriberError.notPrepared
         }
@@ -218,7 +229,10 @@ actor ParakeetTranscriber: LocalTranscribing {
         guard !text.isEmpty else {
             throw TranscriberError.emptyTranscript
         }
-        return text
+        let words = buildWordTimings(from: result.tokenTimings ?? []).map {
+            MeetingWord(text: $0.word, startMs: Int($0.startTime * 1000), endMs: Int($0.endTime * 1000))
+        }
+        return MeetingHeard(text: text, words: words)
     }
 }
 

@@ -3,9 +3,9 @@ import Foundation
 
 /// Who spoke each line of a meeting recorded with one microphone, told apart by voice on this iPhone.
 ///
-/// While a chunk's audio still exists its voice prints are taken in RAM (`add`), and the line joins the
-/// nearest running voice for the live view. At Stop, every line's prints are clustered together
-/// (`finish`) and every line is labelled again. Then every print and voice total is zeroed (`clear`).
+/// While a turn's audio still exists its voice prints are taken in RAM (`add`), and the turn's lines join
+/// the nearest running voice for the live view; a turn is labelled whole. At Stop, every turn's prints are
+/// clustered together (`finish`) and every line is labelled again. Then every print and voice total is zeroed (`clear`).
 /// Nothing biometric reaches disk: the meeting keeps only `Speaker 1`-style labels per line.
 ///
 /// It abstains as the Mac does (`src/meeting/speakers/diarize/`): a line too short to judge, one where two
@@ -53,7 +53,8 @@ nonisolated final class MeetingDiarizer: @unchecked Sendable {
     }
 
     private struct Line {
-        let segment: Int
+        /// The meeting lines one turn of audio became.
+        let segments: Range<Int>
         let startMs: Int
         let endMs: Int
         let prints: [MeetingVoicePrint]
@@ -83,11 +84,12 @@ nonisolated final class MeetingDiarizer: @unchecked Sendable {
     /// Prints held now, for tests: zero after `clear`.
     var heldPrints: Int { lines.reduce(0) { $0 + $1.prints.count } + liveVoices.count }
 
-    /// Adds line `segment` and its prints, and returns its live voice number (1-based), or nil when it abstains.
-    func add(segment: Int, startMs: Int, endMs: Int, prints: [MeetingVoicePrint]) -> Int? {
+    /// Adds the lines `segments` of one turn and its prints, and returns their live voice number (1-based),
+    /// or nil when it abstains.
+    func add(segments: Range<Int>, startMs: Int, endMs: Int, prints: [MeetingVoicePrint]) -> Int? {
         let prints = prints.filter { $0.count == stats.dimensions }
         guard !prints.isEmpty else { return nil }
-        lines.append(Line(segment: segment, startMs: startMs, endMs: endMs, prints: prints))
+        lines.append(Line(segments: segments, startMs: startMs, endMs: endMs, prints: prints))
         for print in prints { stats.add(print.values) }
         guard prints.count >= tuning.minWindows else { return nil }
 
@@ -128,7 +130,7 @@ nonisolated final class MeetingDiarizer: @unchecked Sendable {
     /// Clusters every line's prints together, labels every line again, and clears every print.
     func finish() -> Result {
         defer { clear() }
-        guard lines.count >= 2 else { return Result(voices: Dictionary(uniqueKeysWithValues: lines.map { ($0.segment, nil) })) }
+        guard lines.count >= 2 else { return Result(voices: Dictionary(uniqueKeysWithValues: lines.flatMap(\.segments).map { ($0, nil) })) }
         let windows = lines.map { $0.prints.map(stats.unit) }
         let vectors = windows.map(VoiceVector.unitMean)
 
@@ -163,7 +165,7 @@ nonisolated final class MeetingDiarizer: @unchecked Sendable {
         }
         var result = Result(voiceCount: numbers.count)
         for (index, voice) in assigned.enumerated() {
-            result.voices[lines[index].segment] = voice.flatMap { numbers[$0] }
+            for segment in lines[index].segments { result.voices[segment] = voice.flatMap { numbers[$0] } }
         }
         return result
     }

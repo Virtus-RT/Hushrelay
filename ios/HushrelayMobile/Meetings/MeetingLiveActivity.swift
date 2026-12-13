@@ -23,18 +23,20 @@ final class MeetingLiveActivity {
         }
     }
 
-    func update(_ stage: HushrelayMeetingActivityAttributes.Stage, startedAt: Date) {
+    func update(_ stage: HushrelayMeetingActivityAttributes.Stage, startedAt: Date, moments: Int) {
         guard let id = activityID else { return }
-        let state = HushrelayMeetingActivityAttributes.ContentState(stage: stage, startedAt: startedAt)
+        let state = HushrelayMeetingActivityAttributes.ContentState(stage: stage, startedAt: startedAt, moments: moments)
         Task.detached { await Self.update(id: id, state: state) }
     }
 
-    /// Shows Saved for a moment, then the activity goes.
-    func finish(startedAt: Date) async {
+    /// Shows Saved for a moment, then the activity goes. A summary left for later says so a little longer.
+    func finish(startedAt: Date, summaryQueued: Bool = false) async {
         guard let id = activityID else { return }
         activityID = nil
-        let state = HushrelayMeetingActivityAttributes.ContentState(stage: .saved, startedAt: startedAt)
-        await Self.end(ids: [id], state: state, dismissAfter: 3)
+        let state = HushrelayMeetingActivityAttributes.ContentState(
+            stage: summaryQueued ? .summaryQueued : .saved, startedAt: startedAt
+        )
+        await Self.end(ids: [id], state: state, dismissAfter: summaryQueued ? 60 : 3)
     }
 
     nonisolated private static func update(id: String, state: HushrelayMeetingActivityAttributes.ContentState) async {

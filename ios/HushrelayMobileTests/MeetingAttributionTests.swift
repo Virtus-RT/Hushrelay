@@ -25,6 +25,15 @@ final class MeetingAttributionTests: XCTestCase {
             """)
     }
 
+    func testABookmarkedLineIsStarredInTheAttributedTranscript() {
+        var marked = lines
+        marked[1].bookmarked = true
+        XCTAssertEqual(
+            MeetingAttribution.transcript(Array(marked.prefix(2)), legend: legend),
+            "L1 [00:05] A: Let's look at the launch plan.\nL2 [00:12] B: ★ I'll send the deck by Friday."
+        )
+    }
+
     func testTheLegendSaysWhoEachLetterIs() {
         XCTAssertEqual(legend.ownerChoices, ["A", "B", "C", "unassigned"])
         XCTAssertEqual(legend.description, """
@@ -74,7 +83,7 @@ final class MeetingAttributionTests: XCTestCase {
             )
         }
         let summarized = await MeetingSummarizer(generator: stub, legend: legend).summarize(lines)
-        let result = try XCTUnwrap(summarized)
+        let result = try XCTUnwrap(summarized.value)
         XCTAssertEqual(stub.attributedCalls.count, 1)
         XCTAssertTrue(stub.notesCalls.isEmpty)
         XCTAssertTrue(stub.attributedCalls[0].hasPrefix("L1 [00:05] A: "))
@@ -91,16 +100,16 @@ final class MeetingAttributionTests: XCTestCase {
         let stub = StubNotes()
         let plain = lines.map { MeetingLine(startMs: $0.startMs, text: $0.text) }
         let summarized = await MeetingSummarizer(generator: stub, legend: legend).summarize(plain)
-        XCTAssertNotNil(summarized)
+        XCTAssertNotNil(summarized.value)
         XCTAssertTrue(stub.attributedCalls.isEmpty)
         XCTAssertEqual(stub.notesCalls.count, 1)
     }
 
     func testAttributedStretchesCountTheLinePrefix() {
         let line = MeetingLine(startMs: 0, text: String(repeating: "a", count: 82), speaker: "s1")
-        XCTAssertEqual(MeetingSummarizer.stretches(of: Array(repeating: line, count: 10), maxCharacters: 1_000).count, 1)
+        XCTAssertEqual(MeetingSummarizer.stretches(of: Array(repeating: line, count: 10), maxTokens: 300).count, 1)
         XCTAssertEqual(
-            MeetingSummarizer.stretches(of: Array(repeating: line, count: 10), maxCharacters: 1_000, overhead: MeetingAttribution.lineOverhead).count,
+            MeetingSummarizer.stretches(of: Array(repeating: line, count: 10), maxTokens: 300, overhead: MeetingAttribution.lineOverhead).count,
             2
         )
     }
@@ -116,12 +125,14 @@ final class MeetingAttributionTests: XCTestCase {
                 MeetingCitedStep(text: "Send the deck", owner: "B", line: 2),
             ])
         }
-        let done = await MeetingPipeline.finish(
-            StoredMeeting(meeting: meeting, status: .processing, voices: voices),
-            generator: stub, unavailableReason: nil
-        )
+        var stored = StoredMeeting(meeting: meeting, status: .queued, voices: voices)
+        stored.moments = [MeetingMoment(atMs: 12_500)]
+        let doneOutcome = await MeetingPipeline.summarize(stored, generator: stub, unavailableReason: nil)
+        let done = try XCTUnwrap(doneOutcome)
         XCTAssertEqual(done.meeting.summary?.nextSteps.first?.owner, "Speaker 2")
         XCTAssertEqual(stub.attributedCalls.count, 1)
+        XCTAssertTrue(stub.attributedCalls[0].contains("L2 [00:12] B: ★ I'll send the deck"), "speakers and bookmarks reach the model together")
+        XCTAssertEqual(done.status, .complete)
     }
 }
 
@@ -326,7 +337,7 @@ final class MeetingLiveRunnerTests: XCTestCase {
         XCTAssertTrue(runner.stop().isEmpty)
     }
 
-    func testFinishKeepsTwoOrMoreLiveChapters() async {
+    func testFinishKeepsTwoOrMoreLiveChapters() async throws {
         var meeting = HushrelayMeeting(id: "abc-1", start: HushrelayMeetingStart(utcMs: 1_790_000_500_000, offsetSeconds: 0), durationMs: 0)
         meeting.segments = lines.map {
             HushrelayMeetingSegment(startMs: $0.startMs, endMs: $0.startMs + 10_000, source: .room, text: $0.text, cleaned: $0.text)
@@ -335,14 +346,16 @@ final class MeetingLiveRunnerTests: XCTestCase {
             HushrelayMeetingChapter(title: "Launch plan", startMs: 0),
             HushrelayMeetingChapter(title: "Hiring", startMs: 120_000),
         ]
-        let done = await MeetingPipeline.finish(
-            StoredMeeting(meeting: meeting, status: .processing), generator: StubNotes(), unavailableReason: nil, liveChapters: live
+        let doneOutcome = await MeetingPipeline.summarize(
+            StoredMeeting(meeting: meeting, status: .queued), generator: StubNotes(), unavailableReason: nil, liveChapters: live
         )
+        let done = try XCTUnwrap(doneOutcome)
         XCTAssertNotNil(done.meeting.summary)
         XCTAssertEqual(done.meeting.chapters, live)
-        let none = await MeetingPipeline.finish(
-            StoredMeeting(meeting: meeting, status: .processing), generator: nil, unavailableReason: "no", liveChapters: live
+        let noneOutcome = await MeetingPipeline.summarize(
+            StoredMeeting(meeting: meeting, status: .queued), generator: nil, unavailableReason: "no", liveChapters: live
         )
+        let none = try XCTUnwrap(noneOutcome)
         XCTAssertEqual(none.meeting.chapters, live, "live chapters survive a meeting with no summary")
     }
 }

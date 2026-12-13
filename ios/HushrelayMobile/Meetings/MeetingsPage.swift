@@ -14,6 +14,16 @@ struct MeetingsPage: View {
                 )
             }
             if controller.isEnabled {
+                SettingsCard {
+                    SettingsToggleRow(
+                        title: String(localized: "Use Calendar"),
+                        detail: String(localized: "Name a meeting after the calendar event happening now, and use the invitees' first names as hints for names. They stay on this iPhone and are never in an exported file."),
+                        isOn: Binding(
+                            get: { controller.usesCalendar },
+                            set: { on in Task { await controller.setUsesCalendar(on) } }
+                        )
+                    )
+                }
                 recordCard
                 if let live = controller.live, controller.phase == .recording {
                     MeetingLiveNotesCard(notes: live)
@@ -28,6 +38,19 @@ struct MeetingsPage: View {
                 if !controller.meetings.isEmpty || controller.current != nil {
                     SettingsSectionHeader(title: "Meetings")
                     list
+                }
+                if let added = controller.undoableImport {
+                    SettingsCard {
+                        Button { controller.undoImport() } label: {
+                            SettingsLinkLabel(
+                                title: String(localized: "Undo adding \(HushrelayWordsText.display(added.displayTitle))"),
+                                icon: "arrow.uturn.backward",
+                                trailingIcon: "chevron.right"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(controller.summarizingID == added.id)
+                    }
                 }
             }
         }
@@ -58,10 +81,25 @@ struct MeetingsPage: View {
                         .font(.subheadline)
                         .foregroundStyle(HushrelayTheme.textMuted)
                         .multilineTextAlignment(.center)
+                    if let input = controller.inputName {
+                        Text("Microphone: \(input)")
+                            .font(.footnote)
+                            .foregroundStyle(HushrelayTheme.textMuted)
+                    }
+                    let moments = controller.current?.moments.count ?? 0
+                    Button { controller.bookmark() } label: {
+                        Label(
+                            moments == 0 ? String(localized: "Bookmark this moment") : String(localized: "Bookmark this moment (\(moments))"),
+                            systemImage: "bookmark"
+                        )
+                        .font(.body.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
                     recordButton(title: "Stop", icon: "stop.fill") { Task { await controller.stop() } }
                 case .finishing:
                     ProgressView()
-                    Text("Writing the transcript and summary on this iPhone…")
+                    Text("Writing the transcript on this iPhone…")
                         .font(.subheadline)
                         .foregroundStyle(HushrelayTheme.textMuted)
                 }
@@ -85,8 +123,9 @@ struct MeetingsPage: View {
     /// What a meeting does and doesn't hear, and where it goes.
     private var disclosure: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Hushrelay records this iPhone's microphone: the people in the room, or a call on speakerphone. It can't hear other apps' call audio, so a Zoom, FaceTime or phone call isn't captured unless it plays out loud.")
-            Text("Speech is turned into text on this iPhone and the audio is deleted as each part is transcribed. Summaries are written by Apple's on-device model where this iPhone has Apple Intelligence; otherwise a meeting is a transcript. Nothing is sent anywhere.")
+            Text("Hushrelay records with this iPhone's own microphone, so it hears the people in the room as one voice. Put the iPhone where everyone can be heard. AirPods and other Bluetooth headsets aren't used as the microphone, since they would hear only the person wearing them.")
+            Text("It can't record calls. A phone or FaceTime call on this iPhone pauses the recording, and other apps' call audio isn't available to it.")
+            Text("Speech is turned into text on this iPhone and the audio is deleted as each part is transcribed. Summaries are written by Apple's on-device model where this iPhone has Apple Intelligence, while Hushrelay is open; otherwise a meeting is a transcript. Nothing is sent anywhere.")
         }
         .font(.footnote)
         .foregroundStyle(HushrelayTheme.textMuted)
@@ -101,7 +140,7 @@ struct MeetingsPage: View {
                 NavigationLink {
                     MeetingDetailView(controller: controller, id: stored.id)
                 } label: {
-                    MeetingRow(stored: stored)
+                    MeetingRow(stored: stored, summarizing: controller.summarizingID == stored.id)
                 }
                 .buttonStyle(.plain)
             }
@@ -111,6 +150,7 @@ struct MeetingsPage: View {
 
 private struct MeetingRow: View {
     let stored: StoredMeeting
+    let summarizing: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -119,7 +159,7 @@ private struct MeetingRow: View {
                     .font(.body)
                     .foregroundStyle(HushrelayTheme.textBase)
                     .lineLimit(1)
-                Text(verbatim: MeetingFormat.subtitle(stored))
+                Text(verbatim: MeetingFormat.subtitle(stored, summarizing: summarizing))
                     .font(.subheadline)
                     .foregroundStyle(HushrelayTheme.textMuted)
                     .lineLimit(1)
@@ -138,14 +178,16 @@ private struct MeetingRow: View {
 
 /// How a meeting is shown: its start in the zone it was recorded in, its length, and where it is.
 nonisolated enum MeetingFormat {
-    static func subtitle(_ stored: StoredMeeting) -> String {
+    static func subtitle(_ stored: StoredMeeting, summarizing: Bool = false) -> String {
         var parts = [start(stored.meeting.start)]
         switch stored.status {
         case .recording: parts.append(String(localized: "Recording"))
-        case .processing: parts.append(String(localized: "Writing the summary"))
+        case .processing: parts.append(String(localized: "Writing the transcript"))
+        case .queued: parts.append(summarizing ? String(localized: "Writing the summary") : String(localized: "Summary to write"))
         case .interrupted: parts.append(String(localized: "Cut short"))
         case .complete: parts.append(duration(ms: stored.meeting.durationMs))
         }
+        if stored.imported { parts.append(String(localized: "Added from a file")) }
         return parts.joined(separator: " · ")
     }
 
