@@ -11,6 +11,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The Hushrelay meeting file's shared cases, byte for byte (some files are broken on purpose), under their own folder.
+val meetingFixtures by tasks.registering(Sync::class) {
+    from(rootProject.file("../tests/fixtures/hushrelay-meeting")) { into("hushrelay-meeting") }
+    into(layout.buildDirectory.dir("generated/meeting-fixtures"))
+}
+
 // Resolved at build time only. A clean install works with airplane mode on.
 val modelAssets = layout.buildDirectory.dir("generated/whisper/assets")
 val modelRevision = "5359861c739e955e79d9a303bcbc70fb988958b1"
@@ -171,6 +177,9 @@ android {
     sourceSets["main"].assets.srcDir(rootProject.file("play/policy"))
     // The Hushrelay words file's shared cases, read by path rather than copied (docs/specs/hushrelay-words.md).
     sourceSets["test"].resources.srcDir("../../tests/fixtures/hushrelay-words")
+    // The Hushrelay meeting file's shared cases (docs/specs/hushrelay-meeting.md). The words cases already own `read.json` and
+    // `files/` at the root of the test resources, so these are copied byte for byte under `hushrelay-meeting/` for the tests.
+    sourceSets["test"].resources.srcDir(meetingFixtures.map { it.destinationDir })
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -214,7 +223,7 @@ val verifyTypingModels by tasks.registering {
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn(prepareSpeechModel, prepareDictationSounds, verifyInter, verifyTypingModels) }
+tasks.named("preBuild").configure { dependsOn(prepareSpeechModel, prepareDictationSounds, verifyInter, verifyTypingModels, meetingFixtures) }
 // Every native library the APK ships, Hushrelay's own and AndroidX's prebuilt ones, gets the check Hushrelay's get when they are built
 // (src/main/cpp/check-imports.cmake): no call that starts, replaces or traces a process or loads a shared object, and
 // nothing exported but JNI entry points.
