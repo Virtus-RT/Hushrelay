@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the exported words file's folder is ever shared (Settings › Custom vocabulary › Words file › Share…). -->
+<!-- Only an exported words file's folder and an exported meeting file's folder are ever shared (Settings › Custom vocabulary › Words
+     file › Share…, and Meetings › a meeting › Share…). -->
 <paths>
     <cache-path name="words" path="words-out/" />
+    <cache-path name="meetings" path="meetings-out/" />
 </paths>

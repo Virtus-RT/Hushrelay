@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meetings (docs/specs/hushrelay-meeting.md): on by default on Android; recording starts only on an explicit Record. -->
+<resources>
+    <string name="meetings_title">Meetings</string>
+    <string name="meetings_entry_detail">Record a meeting and keep its transcript on this phone</string>
+    <string name="meeting_default_title">Meeting, %1$s</string>
+
+    <string name="meetings_mic_note">Hushrelay for Android records this phone’s microphone: the room, or a speakerphone. It can’t hear the other side of a call by itself, so put the phone where everyone can be heard.</string>
+    <string name="meetings_private_note">Words are written on this phone as they’re heard. The audio isn’t kept, and nothing is sent anywhere.</string>
+    <string name="meetings_record">Record</string>
+    <string name="meetings_stop">Stop</string>
+    <string name="meetings_recording">Recording · %1$s</string>
+    <string name="meetings_finishing">Finishing the transcript…</string>
+    <string name="meetings_empty">No meetings yet</string>
+    <string name="meetings_allow_mic">Allow the microphone in Hushrelay to record a meeting.</string>
+    <string name="meetings_open_settings">Open Settings</string>
+    <string name="meetings_stay_open">If Android stops Hushrelay from its Task Manager, what was heard until the last few seconds is kept.</string>
+
+    <string name="meeting_note_muted">The phone has muted the microphone, so nothing is being heard. A call or Android’s microphone switch can do this.</string>
+    <string name="meeting_note_too_long">The recording stopped after 12 hours.</string>
+    <string name="meeting_note_no_space">There isn’t enough free space on this phone to record.</string>
+    <string name="meeting_note_no_mic">Hushrelay isn’t allowed to use the microphone.</string>
+    <string name="meeting_note_unavailable">The microphone stopped working, so the recording ended. What was heard is kept.</string>
+
+    <string name="meeting_channel">Meeting recording</string>
+    <string name="meeting_notification_title">Hushrelay is recording the microphone</string>
+    <string name="meeting_notification_text">A meeting is being written down on this phone</string>
+    <string name="meeting_stop">Stop</string>
+
+    <plurals name="meeting_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <string name="meeting_row_detail">%1$s · %2$s · %3$s</string>
+    <string name="meeting_stopped_early">Android stopped the recording early. What was heard before then is kept.</string>
+
+    <string name="meeting_summary">Summary</string>
+    <string name="meeting_decisions">Decisions</string>
+    <string name="meeting_next_steps">Next steps</string>
+    <string name="meeting_by_nano">Written on this phone by Gemini Nano. It can make mistakes: check it against the transcript.</string>
+    <string name="meeting_excerpted">Made from part of a long meeting.</string>
+    <string name="meeting_summarize">Summarize</string>
+    <string name="meeting_download_summarize">Download the model and summarize</string>
+    <string name="meeting_summarizing">Summarizing on this phone…</string>
+    <string name="meeting_summary_foreground">The summary is written while Hushrelay is open on screen. Android lets the on-device model answer only the app you’re using.</string>
+    <string name="meeting_summary_busy">The on-device model is busy. Try again in a moment.</string>
+    <string name="meeting_summary_quota">Android has paused summaries for Hushrelay for now. Try again later.</string>
+    <string name="meeting_summary_needs_model">Summaries use Android’s on-device Gemini Nano model, which isn’t downloaded yet.</string>
+    <string name="meeting_summary_failed">The on-device model couldn’t write a summary. Try again.</string>
+    <string name="meeting_summary_device">This phone has no on-device summary model, so this meeting keeps its transcript only.</string>
+    <string name="meeting_summary_language">On-device summaries aren’t available for this meeting’s language yet, so it keeps its transcript only.</string>
+    <string name="meeting_summary_short">There wasn’t enough said to summarize.</string>
+
+    <string name="meeting_transcript">Transcript</string>
+    <string name="meeting_cleaned">Cleaned</string>
+    <string name="meeting_as_heard">As heard</string>
+    <string name="meeting_no_lines">Nothing was heard in this recording.</string>
+
+    <string name="meeting_export_title">Export</string>
+    <string name="meeting_share">Share…</string>
+    <string name="meeting_save">Save to…</string>
+    <string name="meeting_export_note">The file holds the transcript, as heard and cleaned, and the summary. It isn’t encrypted: whoever has it can read it. It holds no audio.</string>
+    <string name="meeting_export_failed">Hushrelay couldn’t write the file.</string>
+    <string name="meeting_exported">Saved the file.</string>
+    <string name="meeting_left_out">%1$d entries were left out of the file.</string>
+    <string name="meeting_delete">Delete this meeting</string>
+    <string name="meeting_delete_confirm">Delete from this phone</string>
+    <string name="meeting_cancel">Cancel</string>
+    <string name="meeting_back">Back</string>
+</resources>
