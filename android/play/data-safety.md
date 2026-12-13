@@ -30,7 +30,7 @@ Not collected: audio, typed text in other apps, transcripts, vocabulary, correct
 
 **Network:** Get started downloads one fixed, public 190 MB Whisper model from Hugging Face and its delivery network, with a generic user agent and no identifier, audio, text or usage events. Send feedback makes one `POST https://api.blhp.app/v1/feedback` when Send is tapped. The IME does not initiate network requests.
 
-The microphone is used only when the person starts dictation. Audio is processed in memory and is never saved as a recording. Suggestions and corrections run on-device. Choosing to insert text into another app gives it the text; that app’s handling of it is separate.
+The microphone is used only when the person starts dictation, or presses Record in Meetings (a `microphone` foreground service with an ongoing notification and a Stop button; declare it in Play Console › App content › Foreground service permissions, with a video of Record being pressed). Audio is processed in memory (meeting audio sits in the cache as short chunks until its text is saved) and is never kept as a recording. Meeting text is kept on the phone only, outside backups, and sent nowhere by Hushrelay; the summary is written by Gemini Nano on the phone through ML Kit GenAI, whose own usage metrics Google processes (review the Data safety wording for ML Kit before submitting). Suggestions and corrections run on-device. Choosing to insert text into another app gives it the text; that app’s handling of it is separate.
 
 **Privacy policy URL:** https://dev.virtusrt.ai/hushrelay/privacy
 
