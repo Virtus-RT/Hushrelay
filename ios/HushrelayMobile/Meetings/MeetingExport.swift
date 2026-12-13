@@ -15,7 +15,10 @@ nonisolated enum MeetingExport {
     }
 
     static func prepare(_ stored: StoredMeeting) throws -> Prepared {
-        let output = try HushrelayMeetingWriter.write(stored.meeting, appVersion: HushrelayMeetingWriter.appVersion())
+        // Only named speakers reach the file: an anonymous voice has no place in version 1.
+        let output = try HushrelayMeetingWriter.write(
+            MeetingVoices.exportable(stored.meeting), appVersion: HushrelayMeetingWriter.appVersion()
+        )
         let url = try HushrelayMeetingWriter.temporaryFile(
             output.data, named: HushrelayMeetingWriter.fileName(for: output.meeting.start)
         )

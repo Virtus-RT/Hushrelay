@@ -12,9 +12,21 @@ final class StubNotes: MeetingNotesGenerating, @unchecked Sendable {
         MeetingChunkNotes(topic: "Topic \(index)", summary: "Part \(index) was discussed.", decisions: [], nextSteps: [])
     }
     var fold: (String) -> String = { _ in "Folded." }
+    /// Speaker-attributed notes: the transcript and legend it was given in, canned notes out.
+    var attributed: (String, MeetingSpeakerLegend, Int) -> MeetingAttributedNotes = { _, _, _ in
+        MeetingAttributedNotes(topic: "Topic", summary: "Attributed part was discussed.", decisions: [], nextSteps: [])
+    }
+    private var _attributedCalls: [String] = []
 
     var notesCalls: [String] { lock.withLock { _notesCalls } }
     var summaryCalls: [String] { lock.withLock { _summaryCalls } }
+    var attributedCalls: [String] { lock.withLock { _attributedCalls } }
+
+    func attributedNotes(forTranscript transcript: String, legend: MeetingSpeakerLegend, lineCount: Int) async throws
+        -> MeetingAttributedNotes {
+        lock.withLock { _attributedCalls.append(transcript) }
+        return attributed(transcript, legend, lineCount)
+    }
 
     struct Failure: Error {}
 

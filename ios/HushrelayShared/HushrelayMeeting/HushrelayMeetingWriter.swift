@@ -104,8 +104,10 @@ nonisolated enum HushrelayMeetingWriter {
             let name = HushrelayWordsText.cleanLine(speaker.name)
             guard HushrelayMeetingReader.isValidSpeakerID(speaker.id) else { skip(path, .badEntry); continue }
             if let problem = HushrelayMeetingReader.lineProblem(name, limit: Limit.speakerName) { skip(path, problem); continue }
+            // Only a confirmed name, cleaned as the Mac's `SpeakerName`: Hushrelay's own labels (You, Speaker 2) are none.
+            guard let confirmed = HushrelayMeetingSpeakerName.parse(name) else { skip(path, .badField); continue }
             guard !out.speakers.contains(where: { $0.id == speaker.id }) else { skip(path, .duplicate); continue }
-            out.speakers.append(HushrelayMeetingSpeaker(id: speaker.id, name: name))
+            out.speakers.append(HushrelayMeetingSpeaker(id: speaker.id, name: confirmed))
         }
         out.segments = sanitizedSegments(meeting.segments, speakers: out.speakers, skipped: &skipped)
 

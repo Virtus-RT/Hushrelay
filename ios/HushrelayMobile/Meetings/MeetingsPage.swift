@@ -15,6 +15,9 @@ struct MeetingsPage: View {
             }
             if controller.isEnabled {
                 recordCard
+                if let live = controller.live, controller.phase == .recording {
+                    MeetingLiveNotesCard(notes: live)
+                }
                 if let notice = controller.notice {
                     Text(verbatim: notice)
                         .font(.footnote)

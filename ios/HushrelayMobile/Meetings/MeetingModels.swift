@@ -15,6 +15,28 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
     var status: Status
     /// Why there is no summary, in words, when this iPhone could not write one.
     var summaryNote: String?
+    /// The voices told apart (Labs › Speakers in meetings): labels and names only, never a voice print.
+    var voices: [MeetingVoice] = []
+
+    init(meeting: HushrelayMeeting, status: Status, summaryNote: String? = nil, voices: [MeetingVoice] = []) {
+        self.meeting = meeting
+        self.status = status
+        self.summaryNote = summaryNote
+        self.voices = voices
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case meeting, status, summaryNote, voices
+    }
+
+    /// A meeting saved before voices existed reads with none.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        meeting = try container.decode(HushrelayMeeting.self, forKey: .meeting)
+        status = try container.decode(Status.self, forKey: .status)
+        summaryNote = try container.decodeIfPresent(String.self, forKey: .summaryNote)
+        voices = try container.decodeIfPresent([MeetingVoice].self, forKey: .voices) ?? []
+    }
 
     var id: String { meeting.id }
 
@@ -22,6 +44,31 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
 
     /// The meeting's title, or its start in the zone it was recorded in.
     var displayTitle: String { meeting.title ?? MeetingTitle.make(start: meeting.start) }
+}
+
+/// Settings › Labs › Meetings: new and unproven, so off until turned on.
+nonisolated struct MeetingLabs: Sendable {
+    /// Tell speakers apart by voice, on this iPhone, with voice prints kept only in RAM.
+    static let speakersKey = "meetings.labs.speakers"
+    /// Live chapters, decisions and next steps from Apple's on-device model while the app is open.
+    static let liveNotesKey = "meetings.labs.liveNotes"
+    private let suite: String?
+
+    init(suite: String? = nil) {
+        self.suite = suite
+    }
+
+    private var defaults: UserDefaults { suite.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+
+    var speakers: Bool {
+        get { defaults.bool(forKey: Self.speakersKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.speakersKey) }
+    }
+
+    var liveNotes: Bool {
+        get { defaults.bool(forKey: Self.liveNotesKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.liveNotesKey) }
+    }
 }
 
 /// Settings › Meetings. Meetings are on by default on iPhone: recording starts only when the
@@ -81,6 +128,9 @@ nonisolated enum MeetingText {
 /// first quiet moment after that, and never later than `maxSeconds`, so a word is rarely cut.
 nonisolated struct MeetingChunker: Sendable {
     static let sampleRate = 16_000.0
+
+    /// With speakers told apart, lines are cut short so most hold one voice: a line is labelled whole.
+    static let speakers = MeetingChunker(minSeconds: 4, maxSeconds: 15)
 
     var minSeconds = 20.0
     var maxSeconds = 40.0
