@@ -88,8 +88,20 @@ fn open(path: &Path) -> Result<MeetingFile> {
     })
 }
 
+fn is_terminal_control(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+        )
+}
+
 fn shown(text: &str) -> String {
-    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let safe: String = text
+        .chars()
+        .map(|c| if is_terminal_control(c) { ' ' } else { c })
+        .collect();
+    let line = safe.split_whitespace().collect::<Vec<_>>().join(" ");
     if line.chars().count() <= SHOWN_CHARS {
         return line;
     }
