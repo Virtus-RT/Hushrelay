@@ -189,12 +189,17 @@ pub(crate) fn sign_for_target(
     text: &mut String,
     signature_text: &str,
     signature_enabled: bool,
+    same_line: bool,
 ) -> bool {
     if !target.signs() {
         return false;
     }
-    let Some(signed) = crate::dictation::signature::append(text, signature_text, signature_enabled)
-    else {
+    let Some(signed) = crate::dictation::signature::append_with(
+        text,
+        signature_text,
+        signature_enabled,
+        same_line,
+    ) else {
         return false;
     };
     *text = signed;
@@ -336,6 +341,7 @@ pub(crate) fn deliver(
         clipboard_phrase.as_deref(),
         &crate::labs::signature_text(),
         crate::labs::signature(),
+        crate::labs::signature_same_line(),
         crate::labs::copy_only(),
         crate::dictation::yolo_mode::sends,
     )
@@ -350,6 +356,7 @@ pub(crate) fn deliver_with_flags(
     clipboard_phrase: Option<&str>,
     signature_text: &str,
     signature_enabled: bool,
+    signature_same_line: bool,
     copy_only_lab: bool,
     yolo_sends: impl FnOnce(Option<&str>, Option<&str>) -> bool,
 ) -> Result<DeliveryOutcome, String> {
@@ -368,6 +375,7 @@ pub(crate) fn deliver_with_flags(
         &mut input.text,
         signature_text,
         signature_enabled,
+        signature_same_line,
     );
 
     let sends = input.allow_yolo
@@ -664,6 +672,7 @@ mod tests {
             "Sent from Hushrelay",
             true,
             false,
+            false,
             |_, _| true,
         )
         .unwrap();
@@ -688,6 +697,7 @@ mod tests {
             None,
             "Sent from Hushrelay",
             true,
+            false,
             false,
             |_, _| true,
         )
@@ -739,6 +749,7 @@ mod tests {
                 "Sent from Hushrelay",
                 true,
                 false,
+                false,
                 |_, _| false,
             )
             .unwrap();
@@ -772,6 +783,44 @@ mod tests {
     }
 
     #[test]
+    fn a_same_line_signature_ends_the_pasted_message() {
+        let mut adapter = MockAdapter::default();
+        let outcome = deliver_with_flags(
+            input(OutputTarget::Paste, "see you soon"),
+            None,
+            &mut adapter,
+            None,
+            "x",
+            true,
+            true,
+            false,
+            |_, _| false,
+        )
+        .unwrap();
+
+        assert_eq!(
+            outcome,
+            DeliveryOutcome::Delivered {
+                text: "see you soon x".to_owned(),
+                sent: false,
+                copied: false,
+                signed: true,
+                recorded: None,
+            }
+        );
+        assert_eq!(
+            adapter.calls,
+            vec![(
+                "see you soon x".to_owned(),
+                InsertPlan::Paste {
+                    send: false,
+                    standalone: true,
+                }
+            )]
+        );
+    }
+
+    #[test]
     fn clipboard_phrase_quotes_the_clipboard_before_signing_and_skips_raw() {
         for (target, expected_text, reads) in [
             (
@@ -799,6 +848,7 @@ mod tests {
                 Some(crate::dictation::clipboard_phrase::DEFAULT_PHRASE),
                 "Sent from Hushrelay",
                 true,
+                false,
                 false,
                 |_, _| false,
             )
@@ -835,6 +885,7 @@ mod tests {
                 "",
                 false,
                 false,
+                false,
                 |_, _| false,
             )
             .unwrap();
@@ -855,6 +906,7 @@ mod tests {
             &mut adapter,
             Some(crate::dictation::clipboard_phrase::DEFAULT_PHRASE),
             "",
+            false,
             false,
             false,
             |_, _| false,
@@ -882,6 +934,7 @@ mod tests {
             None,
             "Sent from Hushrelay",
             true,
+            false,
             false,
             |_, _| false,
         )
@@ -911,6 +964,7 @@ mod tests {
             None,
             "",
             false,
+            false,
             true, // CopyOnly enabled, but YOLO overrides it
             |_, _| true,
         )
@@ -931,6 +985,7 @@ mod tests {
             &mut print_adapter,
             None,
             "",
+            false,
             false,
             false,
             |_, _| true,
