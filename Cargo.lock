@@ -2474,7 +2474,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
-name = "hex"
+name = "hushrelay"
 version = "3.8.1"
 dependencies = [
  "anyhow",
@@ -7038,7 +7038,7 @@ dependencies = [
  "filedescriptor",
  "finl_unicode",
  "fixedbitset 0.4.2",
- "hushrelay 0.4.3",
+ "hex",
  "lazy_static",
  "libc",
  "log",
@@ -9068,7 +9068,7 @@ dependencies = [
  "event-listener",
  "futures-core",
  "futures-lite",
- "hushrelay 0.4.3",
+ "hex",
  "libc",
  "ordered-stream",
  "rustix 1.1.6",
@@ -9094,7 +9094,7 @@ dependencies = [
  "bitflags 2.13.2",
  "endi",
  "futures-core",
- "hushrelay 0.4.3",
+ "hex",
  "libc",
  "ordered-stream",
  "rustix 1.1.6",
