@@ -3,8 +3,8 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// A meeting being recorded on this iPhone: the time it has run and a Stop button, on the Lock
-/// Screen and in the Dynamic Island.
+/// A meeting being recorded on this iPhone: the time it has run, how many moments were bookmarked,
+/// and Bookmark and Stop buttons, on the Lock Screen and in the Dynamic Island.
 struct HushrelayMeetingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: HushrelayMeetingActivityAttributes.self) { context in
@@ -29,7 +29,7 @@ struct HushrelayMeetingLiveActivity: Widget {
                         .frame(maxWidth: 44, alignment: .trailing)
                         .padding(.trailing, 3)
                 } else {
-                    Image(systemName: stage == .saved ? "checkmark" : stage == .paused ? "pause.fill" : "ellipsis")
+                    Image(systemName: stage == .saved || stage == .summaryQueued ? "checkmark" : stage == .paused ? "pause.fill" : "ellipsis")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(HushrelayTheme.agentBlue)
                         .padding(.trailing, 4)
@@ -51,12 +51,15 @@ private struct MeetingBanner: View {
         case .paused: "Meeting paused"
         case .summarizing: "Writing the summary on this iPhone"
         case .saved: "Meeting saved"
+        case .summaryQueued: "Meeting saved"
         }
     }
 
+    private var isLive: Bool { state.stage == .recording || state.stage == .paused }
+
     var body: some View {
         HStack(spacing: 12) {
-            if state.stage == .saved {
+            if state.stage == .saved || state.stage == .summaryQueued {
                 Image(systemName: "checkmark")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(HushrelayTheme.success)
@@ -71,16 +74,34 @@ private struct MeetingBanner: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(HushrelayTheme.textBase)
                 if state.stage == .recording {
-                    Text(timerInterval: state.startedAt...Date.distantFuture, countsDown: false)
+                    HStack(spacing: 6) {
+                        Text(timerInterval: state.startedAt...Date.distantFuture, countsDown: false)
+                            .monospacedDigit()
+                        if state.moments > 0 {
+                            Text("\(state.moments) bookmarked")
+                        }
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(HushrelayTheme.textMuted)
+                } else if state.stage == .summaryQueued {
+                    Text("Open Hushrelay to write the summary")
                         .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
                         .foregroundStyle(HushrelayTheme.textMuted)
                 }
             }
 
             Spacer(minLength: 8)
 
-            if state.stage == .recording || state.stage == .paused {
+            if isLive {
+                Button(intent: BookmarkHushrelayMeetingIntent()) {
+                    Image(systemName: "bookmark.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(HushrelayTheme.textBase)
+                        .frame(width: 34, height: 34)
+                        .background(HushrelayTheme.layer02, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Bookmark this moment")
                 Button(intent: StopHushrelayMeetingIntent()) {
                     Text("Stop")
                         .font(.system(size: 13, weight: .semibold))

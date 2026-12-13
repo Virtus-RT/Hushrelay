@@ -8,6 +8,7 @@ struct HushrelayWidgetsBundle: WidgetBundle {
         HushrelayMeetingLiveActivity()
         if #available(iOS 18.0, *) {
             HushrelayDictationControl()
+            HushrelayMeetingControl()
         }
     }
 }

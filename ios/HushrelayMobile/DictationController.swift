@@ -1337,14 +1337,15 @@ final class DictationController {
     }
 }
 
-/// Background time from iOS while Hushrelay finishes a keyboard's dictation, ended when it's done
-/// or when iOS asks for it back.
+/// Background time from iOS while Hushrelay finishes a keyboard's dictation or a meeting, ended
+/// when it's done or when iOS asks for it back (after `onExpiry`).
 @MainActor
 final class BackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    init(_ name: String) {
+    init(_ name: String, onExpiry: (@MainActor () -> Void)? = nil) {
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            onExpiry?()
             self?.end()
         }
     }

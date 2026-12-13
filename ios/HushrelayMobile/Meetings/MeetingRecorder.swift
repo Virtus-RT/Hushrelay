@@ -2,13 +2,14 @@ import AVFAudio
 import Foundation
 import os
 
-/// Records the iPhone's microphone for a meeting, in 16 kHz mono chunks of about 20 to 40 s, or 4 to 15 s
-/// with speakers told apart (`MeetingChunker`), each a WAV file in a private temporary folder that the caller reads and
-/// deletes once it is transcribed. The audio session keeps Hushrelay running in the background
+/// Records the iPhone's built-in microphone for a meeting, in 16 kHz mono turns
+/// (`MeetingTurnDetector`): each stretch of speech is a WAV file in a private temporary folder
+/// that the caller reads and deletes once it is transcribed, and the silence between turns is
+/// never written. The audio session keeps Hushrelay running in the background
 /// (`UIBackgroundModes: audio`). Only the microphone: other apps' call audio isn't available to it.
 @MainActor
 final class MeetingRecorder {
-    struct Chunk: Sendable, Equatable {
+    struct Turn: Sendable, Equatable {
         let url: URL
         /// Milliseconds from the moment Record was pressed.
         let startMs: Int
@@ -22,26 +23,32 @@ final class MeetingRecorder {
     private static let log = Logger(subsystem: "dev.hushrelay.ios", category: "meeting-recorder")
 
     private let engine = AVAudioEngine()
-    private var writer: MeetingChunkWriter?
+    private var writer: MeetingTurnWriter?
     private var observers: [NSObjectProtocol] = []
     private(set) var isRunning = false
     /// Whether a phone call or another app has the microphone for now.
     var onInterruption: ((Bool) -> Void)?
+    /// The microphone in use, as iOS names it ("iPhone Microphone").
+    private(set) var inputName: String?
 
-    /// Starts the microphone; each finished chunk goes to `onChunk` from any thread.
+    /// Starts the microphone; each finished turn goes to `onTurn` from any thread. `detector` cuts
+    /// turns shorter with speakers told apart (`MeetingTurnDetector.speakers`).
     func start(
         folder: URL,
         startedAt: Date,
-        chunker: MeetingChunker = MeetingChunker(),
-        onChunk: @escaping @Sendable (Chunk) -> Void
+        detector: MeetingTurnDetector = MeetingTurnDetector(),
+        onTurn: @escaping @Sendable (Turn) -> Void
     ) throws {
         guard !isRunning else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP])
+        // No Bluetooth hands-free route: AirPods as the microphone would hear only the person
+        // wearing them, and the room is what a meeting records.
+        try session.setCategory(.playAndRecord, mode: .default, options: [])
         try session.setActive(true)
+        preferBuiltInMicrophone(session)
 
-        writer = MeetingChunkWriter(folder: folder, startedAt: startedAt, chunker: chunker, emit: onChunk)
+        writer = MeetingTurnWriter(folder: folder, startedAt: startedAt, detector: detector, emit: onTurn)
         do {
             try startEngine()
         } catch {
@@ -53,7 +60,7 @@ final class MeetingRecorder {
         installObservers()
     }
 
-    /// Stops the microphone and hands over the last chunk.
+    /// Stops the microphone and hands over the last turn.
     func stop() {
         guard isRunning else { return }
         isRunning = false
@@ -62,7 +69,18 @@ final class MeetingRecorder {
         stopEngine()
         writer?.finish()
         writer = nil
+        inputName = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    /// The iPhone's own microphone when there is one: a wired or USB microphone the person plugs
+    /// in is the only other input the session offers, and the built-in one still wins.
+    private func preferBuiltInMicrophone(_ session: AVAudioSession) {
+        let inputs = session.availableInputs ?? []
+        if let index = MeetingInput.preferredIndex(inputs.map(\.portType)) {
+            try? session.setPreferredInput(inputs[index])
+        }
+        inputName = session.currentRoute.inputs.first?.portName
     }
 
     private func startEngine() throws {
@@ -90,7 +108,7 @@ final class MeetingRecorder {
             let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init)
             MainActor.assumeIsolated { self?.interruption(type, options: options) }
         })
-        // A route change (headphones, a Bluetooth microphone) can move the hardware to another
+        // A route change (a wired headset, a USB microphone) can move the hardware to another
         // format; the tap is installed again for it and the writer converts whatever arrives.
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.configurationChanged() }
@@ -101,8 +119,8 @@ final class MeetingRecorder {
         guard isRunning else { return }
         switch type {
         case .began:
-            // The audio between the last chunk and now is kept: the chunk ends here.
-            writer?.endChunk()
+            // The audio between the last turn and now is kept: the turn ends here.
+            writer?.endTurn()
             onInterruption?(true)
         case .ended:
             guard options?.contains(.shouldResume) ?? true else { return }
@@ -114,13 +132,15 @@ final class MeetingRecorder {
 
     private func configurationChanged() {
         guard isRunning else { return }
-        writer?.endChunk()
+        writer?.endTurn()
         resume()
     }
 
     private func resume() {
         do {
-            try AVAudioSession.sharedInstance().setActive(true)
+            let session = AVAudioSession.sharedInstance()
+            try session.setActive(true)
+            preferBuiltInMicrophone(session)
             try startEngine()
             onInterruption?(false)
         } catch {
@@ -129,20 +149,32 @@ final class MeetingRecorder {
     }
 }
 
-/// Converts what the microphone gives to 16 kHz mono, writes it to the current chunk's file, and
-/// ends the chunk where `MeetingChunker` says. `process` runs on the audio thread.
-nonisolated final class MeetingChunkWriter: @unchecked Sendable {
-    /// A chunk with less sound than this never reaches the speech model.
+nonisolated enum MeetingInput {
+    /// The built-in microphone among the session's inputs; nil leaves the system's choice.
+    static func preferredIndex(_ ports: [AVAudioSession.Port]) -> Int? {
+        ports.firstIndex(of: .builtInMic)
+    }
+}
+
+/// Converts what the microphone gives to 16 kHz mono, keeps a short pre-roll of the silence
+/// before speech so a turn's first word isn't clipped, writes each turn to its own file, and ends
+/// it where `MeetingTurnDetector` says. `process` runs on the audio thread. Times come from the
+/// audio itself, re-anchored to the clock after an interruption.
+nonisolated final class MeetingTurnWriter: @unchecked Sendable {
+    /// A turn with less sound than this never reaches the speech model.
     static let silentLevel: Float = 0.002
-    /// Less than this much audio isn't worth a transcription.
-    static let minimumFrames = 12_800
+    /// Less speech than this (a cough, a door) isn't worth a transcription.
+    static let minimumSpeechFrames = 6_400
+    static let preRollFrames = 4_800
+    /// What is kept of the pause after the last word.
+    static let tailFrames = 3_200
 
     private let target = AVAudioFormat(
-        commonFormat: .pcmFormatFloat32, sampleRate: MeetingChunker.sampleRate, channels: 1, interleaved: false
+        commonFormat: .pcmFormatFloat32, sampleRate: MeetingTurnDetector.sampleRate, channels: 1, interleaved: false
     )!
     private let fileSettings: [String: Any] = [
         AVFormatIDKey: kAudioFormatLinearPCM,
-        AVSampleRateKey: MeetingChunker.sampleRate,
+        AVSampleRateKey: MeetingTurnDetector.sampleRate,
         AVNumberOfChannelsKey: 1,
         AVLinearPCMBitDepthKey: 16,
         AVLinearPCMIsBigEndianKey: false,
@@ -152,24 +184,29 @@ nonisolated final class MeetingChunkWriter: @unchecked Sendable {
     private let lock = NSLock()
     private let folder: URL
     private let startedAt: Date
-    private let emit: @Sendable (MeetingRecorder.Chunk) -> Void
+    private let emit: @Sendable (MeetingRecorder.Turn) -> Void
     private var file: AVAudioFile?
     private var fileURL: URL?
-    private var chunkStartMs = 0
+    private var turnStartMs = 0
+    private var writtenFrames = 0
     private var index = 0
     private var peak: Float = 0
-    private var chunker: MeetingChunker
+    private var detector: MeetingTurnDetector
     private var converter: AVAudioConverter?
+    private var preRoll: [AVAudioPCMBuffer] = []
+    /// Where the audio clock stands: milliseconds from Record at `clockFrames` frames ago.
+    private var clockBaseMs: Int?
+    private var clockFrames = 0
 
     init(
         folder: URL,
         startedAt: Date,
-        chunker: MeetingChunker = MeetingChunker(),
-        emit: @escaping @Sendable (MeetingRecorder.Chunk) -> Void
+        detector: MeetingTurnDetector = MeetingTurnDetector(),
+        emit: @escaping @Sendable (MeetingRecorder.Turn) -> Void
     ) {
         self.folder = folder
         self.startedAt = startedAt
-        self.chunker = chunker
+        self.detector = detector
         self.emit = emit
     }
 
@@ -181,47 +218,83 @@ nonisolated final class MeetingChunkWriter: @unchecked Sendable {
         var sum: Float = 0
         for sample in UnsafeBufferPointer(start: samples, count: count) { sum += sample * sample }
         let level = (sum / Float(count)).squareRoot()
-
-        if file == nil {
-            index += 1
-            let url = folder.appendingPathComponent("chunk-\(index).wav")
-            guard let created = try? AVAudioFile(
-                forWriting: url, settings: fileSettings, commonFormat: .pcmFormatFloat32, interleaved: false
-            ) else { return }
-            file = created
-            fileURL = url
-            let heardMs = Int(Double(count) / MeetingChunker.sampleRate * 1000)
-            chunkStartMs = max(0, Int(Date().timeIntervalSince(startedAt) * 1000) - heardMs)
-            peak = 0
+        if clockBaseMs == nil {
+            clockBaseMs = max(0, Int(Date().timeIntervalSince(startedAt) * 1000) - Self.ms(count))
+            clockFrames = 0
         }
-        try? file?.write(from: converted)
-        peak = max(peak, level)
-        if chunker.add(frames: count, level: level) { closeChunk() }
+        let bufferStartMs = (clockBaseMs ?? 0) + Self.ms(clockFrames)
+        clockFrames += count
+
+        switch detector.add(frames: count, level: level) {
+        case .outside:
+            preRoll.append(converted)
+            while preRoll.dropFirst().reduce(0, { $0 + Int($1.frameLength) }) >= Self.preRollFrames { preRoll.removeFirst() }
+        case .start:
+            let rolled = preRoll.reduce(0) { $0 + Int($1.frameLength) }
+            guard openTurn(startMs: max(0, bufferStartMs - Self.ms(rolled))) else { return }
+            for earlier in preRoll { write(earlier) }
+            preRoll = []
+            write(converted)
+            peak = level
+        case .inside:
+            write(converted)
+            peak = max(peak, level)
+        case .end(let trailingSilence):
+            write(converted)
+            closeTurn(trailingSilence: trailingSilence)
+        }
     }
 
-    /// Ends the chunk being written now, if any, and hands it on.
-    func endChunk() {
+    /// Ends the turn being written now, if any, and hands it on. The next audio re-anchors the clock.
+    func endTurn() {
         lock.lock()
         defer { lock.unlock() }
-        closeChunk()
+        closeTurn(trailingSilence: detector.trailingSilence)
+        detector.reset()
+        preRoll = []
+        clockBaseMs = nil
     }
 
     func finish() {
-        endChunk()
+        endTurn()
     }
 
-    private func closeChunk() {
+    private static func ms(_ frames: Int) -> Int {
+        Int(Double(frames) / MeetingTurnDetector.sampleRate * 1000)
+    }
+
+    private func openTurn(startMs: Int) -> Bool {
+        index += 1
+        let url = folder.appendingPathComponent("turn-\(index).wav")
+        guard let created = try? AVAudioFile(
+            forWriting: url, settings: fileSettings, commonFormat: .pcmFormatFloat32, interleaved: false
+        ) else { return false }
+        file = created
+        fileURL = url
+        turnStartMs = startMs
+        writtenFrames = 0
+        return true
+    }
+
+    private func write(_ buffer: AVAudioPCMBuffer) {
+        guard let file else { return }
+        do {
+            try file.write(from: buffer)
+            writtenFrames += Int(buffer.frameLength)
+        } catch {}
+    }
+
+    private func closeTurn(trailingSilence: Int) {
         guard let url = fileURL else { return }
         file = nil
         fileURL = nil
-        let frames = chunker.frames
-        chunker.reset()
-        guard frames >= Self.minimumFrames, peak >= Self.silentLevel else {
+        let heardFrames = writtenFrames - min(trailingSilence, writtenFrames)
+        guard heardFrames >= Self.minimumSpeechFrames, peak >= Self.silentLevel else {
             try? FileManager.default.removeItem(at: url)
             return
         }
-        let endMs = chunkStartMs + Int(Double(frames) / MeetingChunker.sampleRate * 1000)
-        emit(MeetingRecorder.Chunk(url: url, startMs: chunkStartMs, endMs: endMs))
+        let endMs = turnStartMs + Self.ms(min(writtenFrames, heardFrames + Self.tailFrames))
+        emit(MeetingRecorder.Turn(url: url, startMs: turnStartMs, endMs: endMs))
     }
 
     private func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
@@ -229,7 +302,7 @@ nonisolated final class MeetingChunkWriter: @unchecked Sendable {
             converter = AVAudioConverter(from: buffer.format, to: target)
         }
         guard let converter else { return nil }
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * MeetingChunker.sampleRate / buffer.format.sampleRate) + 64
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * MeetingTurnDetector.sampleRate / buffer.format.sampleRate) + 64
         guard let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return nil }
         var supplied = false
         var failure: NSError?

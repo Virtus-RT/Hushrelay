@@ -102,7 +102,7 @@ struct HushrelayMobileApp: App {
         .onOpenURL { url in
             // What's new waits for an open that no link asked for.
             WhatsNew.openedByLink = true
-            // A Hushrelay words file from AirDrop, Files or Open in Hushrelay: its review sheet.
+            // A Hushrelay words or meeting file from AirDrop, Files or Open in Hushrelay: its review sheet.
             if HushrelayInbox.open(url) { return }
             guard let request = KeyboardLaunchRequest(url: url) else { return }
             if case .setup = request {
@@ -139,6 +139,8 @@ struct HushrelayMobileApp: App {
                 dictation.startKeyboardParakeetDownloadIfWanted()
                 // Settings › Labs › 14-language speech model: downloads on Wi-Fi when opted in.
                 CohereNanoDownload.shared.startAutomaticallyIfNeeded()
+                // A meeting stopped from the Lock Screen: its summary is written now Hushrelay is open.
+                Task { await MeetingController.shared.summarizeQueued() }
             }
         }
         #endif

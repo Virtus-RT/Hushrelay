@@ -76,40 +76,92 @@ nonisolated struct HushrelayMeetingActivityAttributes: ActivityAttributes {
         case paused
         case summarizing
         case saved
+        /// Saved; the summary is written next time Hushrelay is open.
+        case summaryQueued
     }
 
     nonisolated struct ContentState: Codable, Hashable, Sendable {
         var stage: Stage
         var startedAt: Date
+        /// How many moments were bookmarked: a count only, since the Lock Screen is visible to others.
+        var moments = 0
     }
 
     var sessionID: String
 }
 
-/// Bridges the meeting Live Activity's Stop button back into the main app's controller.
+nonisolated enum HushrelayMeetingCommand: String, Codable, Sendable {
+    case start
+    case stop
+    /// Start when idle, stop when recording: the Action Button and Control Center.
+    case toggle
+    case bookmark
+}
+
+/// Bridges the meeting's Live Activity buttons, controls and shortcuts back into the main app's controller.
 actor HushrelayMeetingCommandBus {
     static let shared = HushrelayMeetingCommandBus()
 
-    private var stopHandler: (@MainActor @Sendable () async -> Void)?
+    private var handler: (@MainActor @Sendable (HushrelayMeetingCommand) async -> Void)?
 
-    func register(stop handler: @escaping @MainActor @Sendable () async -> Void) {
-        stopHandler = handler
+    func register(_ handler: @escaping @MainActor @Sendable (HushrelayMeetingCommand) async -> Void) {
+        self.handler = handler
     }
 
-    func stop() async {
-        await stopHandler?()
+    func dispatch(_ command: HushrelayMeetingCommand) async {
+        await handler?(command)
     }
 }
 
 nonisolated struct StopHushrelayMeetingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop meeting"
     static let description = IntentDescription("Stops recording the meeting and writes its transcript on device.")
-    static let isDiscoverable = false
 
     init() {}
 
     func perform() async throws -> some IntentResult {
-        await HushrelayMeetingCommandBus.shared.stop()
+        await HushrelayMeetingCommandBus.shared.dispatch(.stop)
+        return .result()
+    }
+}
+
+/// Marks this moment of the meeting being recorded, so the summary covers it and the transcript shows it.
+nonisolated struct BookmarkHushrelayMeetingIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Bookmark meeting moment"
+    static let description = IntentDescription("Marks this moment in the meeting being recorded on device.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await HushrelayMeetingCommandBus.shared.dispatch(.bookmark)
+        return .result()
+    }
+}
+
+/// Starts recording a meeting on this iPhone. `AudioRecordingIntent` lets it start the
+/// microphone from the Action Button, Control Center or Siri without opening Hushrelay; the
+/// meeting's Live Activity shows it is recording.
+nonisolated struct StartHushrelayMeetingIntent: AudioRecordingIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Record meeting"
+    static let description = IntentDescription("Starts recording a meeting and transcribes it on device.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await HushrelayMeetingCommandBus.shared.dispatch(.start)
+        return .result()
+    }
+}
+
+/// Starts a meeting, or stops the one being recorded: one press for the Action Button or Control Center.
+nonisolated struct ToggleHushrelayMeetingIntent: AudioRecordingIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Record or stop meeting"
+    static let description = IntentDescription("Starts recording a meeting, or stops the one being recorded, on device.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await HushrelayMeetingCommandBus.shared.dispatch(.toggle)
         return .result()
     }
 }

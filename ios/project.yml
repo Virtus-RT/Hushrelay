@@ -69,6 +69,13 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - dev.hushrelay.words
+          # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): copied in like words files, read,
+          # and added only from the review sheet (HushrelayInbox, MeetingReviewSheet).
+          - CFBundleTypeName: Hushrelay meeting file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - dev.hushrelay.meeting
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.hushrelay.words
@@ -81,7 +88,7 @@ targets:
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
           # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
-          # through the share sheet. Opening one is not built yet, so there is no document type.
+          # through the share sheet, and opened through the document type above.
           - UTTypeIdentifier: dev.hushrelay.meeting
             UTTypeDescription: Hushrelay meeting file
             UTTypeConformsTo:
@@ -93,6 +100,13 @@ targets:
                 - application/vnd.anomaly.hushrelay-meeting+json
         NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        # Settings › Meetings › Use Calendar (off by default): the event happening now names the
+        # meeting, and its invitees' first names are local hints (MeetingCalendar).
+        NSCalendarsFullAccessUsageDescription: With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.
+        NSCalendarsUsageDescription: With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.
+        # A meeting's summary keeps running after the person leaves Hushrelay (MeetingSummaryRun).
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).meeting-summary.*
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -276,6 +290,13 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - dev.hushrelay.words
+          # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): copied in like words files, read,
+          # and added only from the review sheet (HushrelayInbox, MeetingReviewSheet).
+          - CFBundleTypeName: Hushrelay meeting file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - dev.hushrelay.meeting
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.hushrelay.words
@@ -288,7 +309,7 @@ targets:
               public.mime-type:
                 - application/vnd.anomaly.hushrelay-words+json
           # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
-          # through the share sheet. Opening one is not built yet, so there is no document type.
+          # through the share sheet, and opened through the document type above.
           - UTTypeIdentifier: dev.hushrelay.meeting
             UTTypeDescription: Hushrelay meeting file
             UTTypeConformsTo:
@@ -300,6 +321,13 @@ targets:
                 - application/vnd.anomaly.hushrelay-meeting+json
         NSMicrophoneUsageDescription: Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hushrelay uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        # Settings › Meetings › Use Calendar (off by default): the event happening now names the
+        # meeting, and its invitees' first names are local hints (MeetingCalendar).
+        NSCalendarsFullAccessUsageDescription: With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.
+        NSCalendarsUsageDescription: With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.
+        # A meeting's summary keeps running after the person leaves Hushrelay (MeetingSummaryRun).
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).meeting-summary.*
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:

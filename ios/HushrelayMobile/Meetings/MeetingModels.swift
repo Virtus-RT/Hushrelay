@@ -1,11 +1,16 @@
 import Foundation
 
 /// A meeting on this iPhone: the portable meeting (`HushrelayMeeting`, one source of truth for the
-/// file) and where it is in its life. Audio is never part of it.
+/// file), where it is in its life, and what only this iPhone keeps (bookmarked moments, invitees'
+/// first names). Audio is never part of it.
 nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
     nonisolated enum Status: String, Codable, Sendable {
         case recording
+        /// Recording is over; the last turns are being heard.
         case processing
+        /// The transcript is complete and the summary is still to write: it is written while
+        /// Hushrelay is open, so stopping from the Lock Screen never loses it.
+        case queued
         case complete
         /// Hushrelay ended, or the speech model failed, before Stop: the lines already heard are kept.
         case interrupted
@@ -17,6 +22,22 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
     var summaryNote: String?
     /// The voices told apart (Labs › Speakers in meetings): labels and names only, never a voice print.
     var voices: [MeetingVoice] = []
+    /// Moments the person bookmarked while recording. The file format has no place for them.
+    var moments: [MeetingMoment] = []
+    /// First names of the calendar event's invitees: hints for the transcript and the summary.
+    /// Other people's data, so never exported.
+    var people: [String] = []
+    /// Added from a `.hushrelaymeeting` file rather than recorded here.
+    var imported = false
+    /// The language the transcript was heard in (BCP 47), so a summary written later names it.
+    var language: String?
+
+    var id: String { meeting.id }
+
+    var startDate: Date { Date(timeIntervalSince1970: Double(meeting.start.utcMs) / 1000) }
+
+    /// The meeting's title, or its start in the zone it was recorded in.
+    var displayTitle: String { meeting.title ?? MeetingTitle.make(start: meeting.start) }
 
     init(meeting: HushrelayMeeting, status: Status, summaryNote: String? = nil, voices: [MeetingVoice] = []) {
         self.meeting = meeting
@@ -25,25 +46,35 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
         self.voices = voices
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case meeting, status, summaryNote, voices
-    }
-
-    /// A meeting saved before voices existed reads with none.
+    /// Meetings saved before voices, moments, people and imports existed read with none.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         meeting = try container.decode(HushrelayMeeting.self, forKey: .meeting)
         status = try container.decode(Status.self, forKey: .status)
         summaryNote = try container.decodeIfPresent(String.self, forKey: .summaryNote)
         voices = try container.decodeIfPresent([MeetingVoice].self, forKey: .voices) ?? []
+        moments = try container.decodeIfPresent([MeetingMoment].self, forKey: .moments) ?? []
+        people = try container.decodeIfPresent([String].self, forKey: .people) ?? []
+        imported = try container.decodeIfPresent(Bool.self, forKey: .imported) ?? false
+        language = try container.decodeIfPresent(String.self, forKey: .language)
     }
+}
 
-    var id: String { meeting.id }
+/// A moment the person bookmarked from the Lock Screen, the Dynamic Island, a shortcut or the app.
+nonisolated struct MeetingMoment: Codable, Equatable, Sendable {
+    /// Milliseconds from the moment Record was pressed.
+    var atMs: Int
+}
 
-    var startDate: Date { Date(timeIntervalSince1970: Double(meeting.start.utcMs) / 1000) }
+nonisolated enum MeetingMoments {
+    /// A bookmark is never more than this many in one meeting.
+    static let limit = 200
 
-    /// The meeting's title, or its start in the zone it was recorded in.
-    var displayTitle: String { meeting.title ?? MeetingTitle.make(start: meeting.start) }
+    /// The line a moment points at: the last one that had begun by then, since a bookmark follows
+    /// what was just said. nil before anyone spoke.
+    static func lineIndex(at atMs: Int, in segments: [HushrelayMeetingSegment]) -> Int? {
+        segments.lastIndex { $0.startMs <= atMs }
+    }
 }
 
 /// Settings › Labs › Meetings: new and unproven, so off until turned on.
@@ -124,31 +155,80 @@ nonisolated enum MeetingText {
     }
 }
 
-/// Where a recording is cut into chunks for transcription: no sooner than `minSeconds`, at the
-/// first quiet moment after that, and never later than `maxSeconds`, so a word is rarely cut.
-nonisolated struct MeetingChunker: Sendable {
+/// Where a recording is cut into turns: a turn starts when someone speaks and ends at the first
+/// pause of `pauseSeconds`, or at the first quiet moment after `maxSeconds` (never later than
+/// `hardMaxSeconds`), so a word is rarely cut and silence between turns is never kept. Speech is
+/// sound above the room's own level, which the detector follows as it changes.
+nonisolated struct MeetingTurnDetector: Sendable {
     static let sampleRate = 16_000.0
 
-    /// With speakers told apart, lines are cut short so most hold one voice: a line is labelled whole.
-    static let speakers = MeetingChunker(minSeconds: 4, maxSeconds: 15)
+    /// With speakers told apart, turns are cut short so most hold one voice: a turn's lines are labelled whole.
+    static let speakers = MeetingTurnDetector(maxSeconds: 12, hardMaxSeconds: 15)
 
-    var minSeconds = 20.0
-    var maxSeconds = 40.0
-    /// Root-mean-square level (0 to 1) under which a stretch of audio counts as quiet.
-    var quietLevel: Float = 0.012
+    enum Step: Equatable {
+        /// Silence outside a turn: not written.
+        case outside
+        /// Speech begins a turn here.
+        case start
+        case inside
+        /// The turn ends; its last `trailingSilence` frames were the pause that ended it.
+        case end(trailingSilence: Int)
+    }
+
+    var pauseSeconds = 0.8
+    var maxSeconds = 30.0
+    var hardMaxSeconds = 40.0
+    /// Root-mean-square level (0 to 1) under which sound is never speech: low, since a turn of
+    /// noise costs only a transcription that finds no words, and a dropped voice is lost.
+    var quietLevel: Float = 0.004
+    /// How far above the room's level sound must be to count as speech.
+    var speechRatio: Float = 2
+    /// How slowly the room's level rises to a sound that doesn't stop, in seconds.
+    var riseSeconds = 30.0
+    private(set) var noiseFloor: Float = 0.004
+    private(set) var inTurn = false
     private(set) var frames = 0
+    private(set) var trailingSilence = 0
 
     var seconds: Double { Double(frames) / Self.sampleRate }
 
-    /// Adds `frames` heard at `level` and says whether the chunk ends here.
-    mutating func add(frames added: Int, level: Float) -> Bool {
-        frames += added
-        guard seconds >= minSeconds else { return false }
-        return seconds >= maxSeconds || level < quietLevel
+    func isSpeech(_ level: Float) -> Bool {
+        level >= max(quietLevel, noiseFloor * speechRatio)
     }
 
+    mutating func add(frames added: Int, level: Float) -> Step {
+        let speech = isSpeech(level)
+        // The room's level falls at once to anything quieter and rises slowly, so a steady fan or
+        // hum stops counting as speech within a minute, while the gaps between a speaker's words
+        // keep pulling it back down.
+        if level < noiseFloor {
+            noiseFloor = max(level, 0.0005)
+        } else {
+            noiseFloor += (level - noiseFloor) * Float(min(1, Double(added) / (Self.sampleRate * riseSeconds)))
+        }
+        guard inTurn else {
+            guard speech else { return .outside }
+            inTurn = true
+            frames = added
+            trailingSilence = 0
+            return .start
+        }
+        frames += added
+        trailingSilence = speech ? 0 : trailingSilence + added
+        let pause = Double(trailingSilence) / Self.sampleRate
+        if pause >= pauseSeconds || (seconds >= maxSeconds && !speech) || seconds >= hardMaxSeconds {
+            let silence = trailingSilence
+            reset()
+            return .end(trailingSilence: silence)
+        }
+        return .inside
+    }
+
+    /// Ends the turn where it stands (an interruption, a route change, Stop).
     mutating func reset() {
+        inTurn = false
         frames = 0
+        trailingSilence = 0
     }
 }
 

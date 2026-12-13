@@ -3,9 +3,11 @@ import Foundation
 import Observation
 import UIKit
 
-/// Records a meeting on this iPhone: Record, then chunks of microphone audio transcribed here
-/// as they arrive (`MeetingPipeline`), then Stop, then the summary. Recording starts only when the
-/// person presses Record. Audio is deleted as each chunk is transcribed and never kept.
+/// Records a meeting on this iPhone: Record, then turns of microphone audio transcribed here as
+/// they arrive (`MeetingPipeline`), then Stop, then the summary. Recording starts only when the
+/// person presses Record (in Hushrelay, a shortcut, the Action Button or Control Center). Audio
+/// is deleted as each turn is transcribed and never kept. The summary is written while Hushrelay
+/// is in front: a meeting stopped from the Lock Screen waits, `queued`, until it is opened.
 @MainActor
 @Observable
 final class MeetingController {
@@ -16,7 +18,7 @@ final class MeetingController {
         /// Getting the speech model ready and the microphone's permission.
         case preparing(String)
         case recording
-        /// Recording is over; the last chunks are being heard and the summary written.
+        /// Recording is over; the last turns are being heard.
         case finishing
     }
 
@@ -30,12 +32,20 @@ final class MeetingController {
     private(set) var isInterrupted = false
     /// Live chapters, decisions and next steps while recording (Labs › Live meeting notes); nil when off.
     private(set) var live: MeetingLiveNotes?
+    /// The meeting whose summary is being written now, and how far along it is (0 to 1).
+    private(set) var summarizingID: String?
+    private(set) var summaryProgress = 0.0
+    /// The microphone in use while recording, as iOS names it.
+    private(set) var inputName: String?
+    /// The meeting the last file added, while Undo can still take it back out.
+    private(set) var undoableImport: StoredMeeting?
     /// What went wrong, in words, for the person.
     var notice: String?
 
     @ObservationIgnored private let dictation: DictationController
-    @ObservationIgnored private let store: MeetingStore
+    @ObservationIgnored let store: MeetingStore
     @ObservationIgnored private let settings: MeetingsSettings
+    @ObservationIgnored private let calendarSettings: MeetingCalendarSettings
     @ObservationIgnored private let labs: MeetingLabs
     /// Labs › Speakers in meetings, for the meeting being recorded: voice prints in RAM only.
     @ObservationIgnored private var diarizer: MeetingDiarizer?
@@ -43,18 +53,22 @@ final class MeetingController {
     @ObservationIgnored private var liveRunner: MeetingLiveRunner?
     @ObservationIgnored private let transcriber: any MeetingTranscribing
     @ObservationIgnored private let recorder = MeetingRecorder()
+    @ObservationIgnored private let calendar = MeetingCalendar()
     @ObservationIgnored private let liveActivity = MeetingLiveActivity()
-    @ObservationIgnored private var chunkContinuation: AsyncStream<MeetingRecorder.Chunk>.Continuation?
+    @ObservationIgnored private var turnContinuation: AsyncStream<MeetingRecorder.Turn>.Continuation?
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var limitTask: Task<Void, Never>?
     @ObservationIgnored private var startedAt = Date()
-    @ObservationIgnored private var failedChunks = 0
-    @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
+    @ObservationIgnored private var failedTurns = 0
+    @ObservationIgnored private var transcriptTime: BackgroundTime?
 
     /// Settings › Meetings: on by default. Recording still starts only on an explicit Record.
     var isEnabled: Bool {
         didSet { settings.isEnabled = isEnabled }
     }
+
+    /// Settings › Meetings › Use Calendar: off by default (`setUsesCalendar`).
+    private(set) var usesCalendar: Bool
 
     var recordingStartedAt: Date? { phase == .recording ? startedAt : nil }
 
@@ -62,41 +76,70 @@ final class MeetingController {
         dictation: DictationController,
         store: MeetingStore = .standard,
         settings: MeetingsSettings = MeetingsSettings(),
+        calendarSettings: MeetingCalendarSettings = MeetingCalendarSettings(),
         labs: MeetingLabs = MeetingLabs(),
         transcriber: (any MeetingTranscribing)? = nil
     ) {
         self.dictation = dictation
         self.store = store
         self.settings = settings
+        self.calendarSettings = calendarSettings
         self.labs = labs
         isEnabled = settings.isEnabled
+        usesCalendar = calendarSettings.isEnabled
         self.transcriber = transcriber ?? LocalMeetingTranscriber(dictation: dictation)
         recorder.onInterruption = { [weak self] paused in
             guard let self else { return }
             isInterrupted = paused
-            if phase == .recording { liveActivity.update(paused ? .paused : .recording, startedAt: startedAt) }
+            if phase == .recording { updateActivity(paused ? .paused : .recording) }
         }
         Task { [weak self] in
-            await HushrelayMeetingCommandBus.shared.register(stop: { await self?.stop() })
+            await HushrelayMeetingCommandBus.shared.register { command in await self?.handle(command) }
         }
     }
 
     /// Once, when Hushrelay starts: a meeting cut short by Hushrelay ending keeps the lines it has, and
-    /// audio a quit or a crash left behind is deleted.
+    /// audio a quit or a crash left behind is deleted. A summary still to write stays queued.
     func recoverAtLaunch() {
         store.recoverInterrupted()
         Self.sweepAudio()
-        meetings = store.all()
+        load()
     }
 
     func load() {
         meetings = store.all()
+        undoableImport = MeetingImport(store: store).undoable
     }
 
-    // MARK: Record and Stop
+    func handle(_ command: HushrelayMeetingCommand) async {
+        switch command {
+        case .start: await start()
+        case .stop: await stop()
+        case .toggle: if phase == .recording { await stop() } else { await start() }
+        case .bookmark: bookmark()
+        }
+    }
+
+    /// Turning Use Calendar on asks for calendar access first; without it the switch stays off.
+    func setUsesCalendar(_ on: Bool) async {
+        if on, !(await calendar.requestAccess()) {
+            notice = String(localized: "Hushrelay needs full access to your calendars to name meetings after events. Allow it in iOS Settings.")
+            usesCalendar = false
+            calendarSettings.isEnabled = false
+            return
+        }
+        usesCalendar = on
+        calendarSettings.isEnabled = on
+    }
+
+    // MARK: Record, Bookmark and Stop
 
     func start() async {
-        guard phase == .idle, isEnabled else { return }
+        guard phase == .idle else { return }
+        guard isEnabled else {
+            notice = String(localized: "Meetings is off. Turn it on in Hushrelay to record a meeting.")
+            return
+        }
         notice = nil
         guard dictation.phase != .recording, !dictation.phase.isBusy else {
             notice = String(localized: "Finish the dictation first, then record the meeting.")
@@ -124,25 +167,20 @@ final class MeetingController {
         // The keyboard's warm session holds the microphone: a meeting takes it.
         dictation.endWarmSession()
         let now = Date()
-        let zone = TimeZone.current
-        let start = HushrelayMeetingStart(
-            utcMs: Int(now.timeIntervalSince1970 * 1000),
-            offsetSeconds: zone.secondsFromGMT(for: now),
-            timeZone: zone.identifier
-        )
-        var meeting = HushrelayMeeting(id: UUID().uuidString.lowercased(), start: start, durationMs: 0)
-        meeting.title = MeetingTitle.make(start: start)
-        meeting.device = MeetingDevice.current()
-        meeting.cleanup = .rules
-        let stored = StoredMeeting(meeting: meeting, status: .recording)
+        var stored = StoredMeeting(meeting: Self.newMeeting(at: now), status: .recording)
+        stored.language = transcriber.languageIdentifier
+        if usesCalendar, let event = calendar.currentEvent(now: now) {
+            if let title = MeetingCalendarMatch.title(event.title) { stored.meeting.title = title }
+            stored.people = MeetingCalendarMatch.firstNames(event.invitees)
+        }
 
         let speakers = labs.speakers
-        let (stream, continuation) = AsyncStream.makeStream(of: MeetingRecorder.Chunk.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: MeetingRecorder.Turn.self)
         do {
             try recorder.start(
                 folder: Self.audioFolder(for: stored.id),
                 startedAt: now,
-                chunker: speakers ? .speakers : MeetingChunker()
+                detector: speakers ? .speakers : MeetingTurnDetector()
             ) { continuation.yield($0) }
         } catch {
             continuation.finish()
@@ -153,16 +191,17 @@ final class MeetingController {
         try? store.save(stored)
         current = stored
         startedAt = now
-        failedChunks = 0
+        failedTurns = 0
         isInterrupted = false
-        chunkContinuation = continuation
+        inputName = recorder.inputName
+        turnContinuation = continuation
         diarizer = speakers ? MeetingDiarizer() : nil
         embedder = speakers ? SpectralVoiceEmbedder() : nil
         startLiveNotes()
         phase = .recording
         liveActivity.start(at: now)
         worker = Task { [weak self] in
-            for await chunk in stream { await self?.hear(chunk) }
+            for await turn in stream { await self?.hear(turn) }
         }
         limitTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.maxDuration))
@@ -171,17 +210,31 @@ final class MeetingController {
         }
     }
 
+    /// Marks this moment of the meeting being recorded.
+    func bookmark() {
+        guard phase == .recording, var stored = current, stored.moments.count < MeetingMoments.limit else { return }
+        stored.moments.append(MeetingMoment(atMs: Int(Date().timeIntervalSince(startedAt) * 1000)))
+        current = stored
+        try? store.save(stored)
+        updateActivity(isInterrupted ? .paused : .recording)
+    }
+
     func stop() async {
         guard phase == .recording, let started = current else { return }
+        // Stop from the Lock Screen, the Dynamic Island or a control runs with Hushrelay in the
+        // background, where there is no time for the summary: it waits until Hushrelay is opened.
+        let inFront = UIApplication.shared.applicationState == .active
         phase = .finishing
         limitTask?.cancel()
         limitTask = nil
-        beginBackgroundTask()
+        // The last turns are heard under the background time iOS gives any app, so Stop from the
+        // Lock Screen has time to hear them. If iOS ends Hushrelay first, the lines already heard are kept.
+        transcriptTime = BackgroundTime("Hushrelay meeting transcript")
         recorder.stop()
-        chunkContinuation?.finish()
-        chunkContinuation = nil
+        turnContinuation?.finish()
+        turnContinuation = nil
         let durationMs = Int(Date().timeIntervalSince(startedAt) * 1000)
-        liveActivity.update(.summarizing, startedAt: startedAt)
+        updateActivity(.summarizing)
         await worker?.value
         worker = nil
         let liveChapters = liveRunner?.stop() ?? []
@@ -197,41 +250,105 @@ final class MeetingController {
             MeetingVoices.apply(result, to: &stored)
         }
         embedder = nil
-        stored.status = .processing
-        try? store.save(stored)
-        let finished = await Self.finish(
-            stored, durationMs: durationMs, language: transcriber.languageIdentifier, liveChapters: liveChapters
-        )
-        try? store.save(finished)
-        if failedChunks > 0 {
+        // The live chapters wait with the transcript for its summary, which keeps two or more of them.
+        stored.meeting.chapters = liveChapters
+        let ended = MeetingPipeline.endTranscript(stored, durationMs: durationMs)
+        try? store.save(ended)
+        if failedTurns > 0 {
             notice = String(localized: "Some of the audio couldn't be transcribed, so the transcript has gaps.")
+        } else if ended.meeting.segments.isEmpty, durationMs > 30_000 {
+            notice = String(localized: "Hushrelay heard no speech. Put the iPhone closer to the people speaking.")
         }
         current = nil
+        inputName = nil
         meetings = store.all()
         phase = .idle
-        await liveActivity.finish(startedAt: startedAt)
-        endBackgroundTask()
+        await liveActivity.finish(startedAt: startedAt, summaryQueued: !inFront)
+        transcriptTime?.end()
+        transcriptTime = nil
+        if inFront { await summarizeQueued() }
+    }
+
+    // MARK: Summaries
+
+    /// Writes every summary still to write, oldest first, while Hushrelay is in front. Stops at
+    /// the first one the model can't do now; the rest stay queued.
+    func summarizeQueued() async {
+        guard summarizingID == nil, UIApplication.shared.applicationState == .active else { return }
+        let queued = store.all().filter { $0.status == .queued }.sorted { $0.meeting.start.utcMs < $1.meeting.start.utcMs }
+        for stored in queued {
+            guard await summarize(stored) else { break }
+        }
     }
 
     /// Writes the summary again for a meeting that has none, with this iPhone's own model.
     func summarizeAgain(_ id: String) async {
-        guard phase == .idle, let stored = meetings.first(where: { $0.id == id }) else { return }
-        phase = .finishing
+        guard summarizingID == nil, let stored = meetings.first(where: { $0.id == id }) else { return }
+        await summarize(stored)
+    }
+
+    /// false when the model couldn't answer now or the time ran out: the meeting stays queued.
+    @discardableResult
+    private func summarize(_ stored: StoredMeeting) async -> Bool {
+        summarizingID = stored.id
+        summaryProgress = 0
+        defer { summarizingID = nil }
         // Without a summary, any chapters are the live ones (a summary's own are written again).
-        let finished = await Self.finish(
-            stored,
-            durationMs: nil,
-            language: transcriber.languageIdentifier,
-            liveChapters: stored.meeting.summary == nil ? stored.meeting.chapters : []
-        )
-        try? store.save(finished)
+        let liveChapters = stored.meeting.summary == nil ? stored.meeting.chapters : []
+        guard let generator = MeetingSummaryAvailability.generator(language: stored.language, people: stored.people) else {
+            // No model on this iPhone: the meeting is a transcript, and says why, at once.
+            let reason = MeetingSummaryAvailability.unavailableReason(language: stored.language)
+            if let finished = await MeetingPipeline.summarize(
+                stored, generator: nil, unavailableReason: reason, liveChapters: liveChapters
+            ) {
+                try? store.save(finished)
+            }
+            meetings = store.all()
+            return true
+        }
+        let outcome = SummaryOutcome()
+        await MeetingSummaryRun.run { [weak self] progress in
+            guard let self else { return }
+            let finished = await MeetingPipeline.summarize(
+                stored,
+                generator: generator,
+                unavailableReason: nil,
+                liveChapters: liveChapters,
+                progress: { [weak self] fraction in
+                    progress(fraction)
+                    Task { @MainActor in self?.summaryProgress = fraction }
+                }
+            )
+            // The meeting may have been undone, replaced or deleted while its summary was written.
+            guard let finished, store.all().first(where: { $0.id == stored.id }) == stored else { return }
+            try? store.save(finished)
+            outcome.done = true
+        }
         meetings = store.all()
-        phase = .idle
+        return outcome.done
     }
 
     func delete(_ id: String) {
         store.delete(id: id)
-        meetings = store.all()
+        MeetingImport(store: store).forget(id)
+        load()
+    }
+
+    // MARK: Meeting files
+
+    /// Adds a meeting read from a file, after the review sheet's Add.
+    func addImported(_ file: HushrelayMeetingFile, replace: Bool) -> MeetingImport.Outcome {
+        let outcome = MeetingImport(store: store).add(file, replace: replace)
+        load()
+        return outcome
+    }
+
+    /// Takes the last added meeting back out, and puts back one it replaced.
+    @discardableResult
+    func undoImport() -> Bool {
+        let undone = MeetingImport(store: store).undo()
+        load()
+        return undone
     }
 
     // MARK: Speakers
@@ -263,29 +380,31 @@ final class MeetingController {
 
     // MARK: Hearing
 
-    private func hear(_ chunk: MeetingRecorder.Chunk) async {
-        defer { try? FileManager.default.removeItem(at: chunk.url) }
-        // Voice prints are taken while the chunk's audio still exists, and kept only in RAM.
-        let prints = await voicePrints(chunk.url)
+    private func hear(_ turn: MeetingRecorder.Turn) async {
+        defer { try? FileManager.default.removeItem(at: turn.url) }
+        // Voice prints are taken while the turn's audio still exists, and kept only in RAM.
+        let prints = await voicePrints(turn.url)
         var kept = false
         defer { if !kept { prints.forEach { $0.zeroize() } } }
         do {
-            guard let heard = try await transcriber.transcribe(chunk.url),
-                  let segment = MeetingPipeline.segment(
-                      startMs: chunk.startMs, endMs: chunk.endMs, heard: heard, language: transcriber.languageIdentifier
-                  ), var stored = current else { return }
-            stored.meeting.segments.append(segment)
+            guard let heard = try await transcriber.transcribe(turn.url, vocabulary: current?.people ?? []),
+                  var stored = current else { return }
+            let lines = MeetingPipeline.segments(
+                turnStartMs: turn.startMs, turnEndMs: turn.endMs, heard: heard, language: transcriber.languageIdentifier
+            )
+            guard let first = lines.first, let last = lines.last else { return }
+            let added = stored.meeting.segments.count..<(stored.meeting.segments.count + lines.count)
+            stored.meeting.segments += lines
             if let diarizer {
-                let index = stored.meeting.segments.count - 1
-                let voice = diarizer.add(segment: index, startMs: segment.startMs, endMs: segment.endMs, prints: prints)
+                let voice = diarizer.add(segments: added, startMs: first.startMs, endMs: last.endMs, prints: prints)
                 kept = true
-                MeetingVoices.applyLive(voice, segment: index, to: &stored)
+                for index in added { MeetingVoices.applyLive(voice, segment: index, to: &stored) }
             }
             current = stored
             try? store.save(stored)
             liveRunner?.consider()
         } catch {
-            failedChunks += 1
+            failedTurns += 1
         }
     }
 
@@ -300,7 +419,7 @@ final class MeetingController {
         guard labs.liveNotes else { return }
         let language = transcriber.languageIdentifier
         let runner = MeetingLiveRunner(
-            generator: MeetingSummaryAvailability.generator(language: language),
+            generator: MeetingSummaryAvailability.generator(language: language, people: current?.people ?? []),
             unavailableReason: MeetingSummaryAvailability.unavailableReason(language: language),
             lines: { [weak self] in
                 (self?.current?.meeting.segments ?? []).map {
@@ -326,22 +445,25 @@ final class MeetingController {
         try? store.save(stored)
     }
 
-    private static func finish(
-        _ stored: StoredMeeting,
-        durationMs: Int?,
-        language: String,
-        liveChapters: [HushrelayMeetingChapter] = []
-    ) async -> StoredMeeting {
-        await MeetingPipeline.finish(
-            stored,
-            durationMs: durationMs,
-            generator: MeetingSummaryAvailability.generator(language: language),
-            unavailableReason: MeetingSummaryAvailability.unavailableReason(language: language),
-            liveChapters: liveChapters
+    // MARK: Environment
+
+    private static func newMeeting(at now: Date) -> HushrelayMeeting {
+        let zone = TimeZone.current
+        let start = HushrelayMeetingStart(
+            utcMs: Int(now.timeIntervalSince1970 * 1000),
+            offsetSeconds: zone.secondsFromGMT(for: now),
+            timeZone: zone.identifier
         )
+        var meeting = HushrelayMeeting(id: UUID().uuidString.lowercased(), start: start, durationMs: 0)
+        meeting.title = MeetingTitle.make(start: start)
+        meeting.device = MeetingDevice.current()
+        meeting.cleanup = .rules
+        return meeting
     }
 
-    // MARK: Environment
+    private func updateActivity(_ stage: HushrelayMeetingActivityAttributes.Stage) {
+        liveActivity.update(stage, startedAt: startedAt, moments: current?.moments.count ?? 0)
+    }
 
     private func granted() async -> Bool {
         switch AVAudioApplication.shared.recordPermission {
@@ -353,20 +475,7 @@ final class MeetingController {
         }
     }
 
-    private func beginBackgroundTask() {
-        guard background == .invalid else { return }
-        background = UIApplication.shared.beginBackgroundTask(withName: "Hushrelay meeting summary") { [weak self] in
-            MainActor.assumeIsolated { self?.endBackgroundTask() }
-        }
-    }
-
-    private func endBackgroundTask() {
-        guard background != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(background)
-        background = .invalid
-    }
-
-    /// Chunks wait here, in the temporary folder, only until they are heard.
+    /// Turns wait here, in the temporary folder, only until they are heard.
     private static var audioRoot: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("HushrelayMeetingAudio", isDirectory: true)
     }
@@ -379,4 +488,9 @@ final class MeetingController {
     private static func sweepAudio() {
         try? FileManager.default.removeItem(at: audioRoot)
     }
+}
+
+@MainActor
+private final class SummaryOutcome {
+    var done = false
 }

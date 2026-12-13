@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).meeting-summary.*</string>
+	</array>
 	<key>BellhopReportKey</key>
 	<string>$(BELLHOP_REPORT_KEY)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -22,6 +26,18 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>dev.hushrelay.words</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Hushrelay meeting file</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>dev.hushrelay.meeting</string>
 			</array>
 		</dict>
 	</array>
@@ -56,6 +72,10 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>With Use Calendar on, Hushrelay names a meeting after the calendar event happening now and uses the invitees' first names as hints. Your calendar stays on this iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hushrelay turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

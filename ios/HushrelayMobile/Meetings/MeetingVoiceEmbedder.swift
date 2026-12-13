@@ -192,9 +192,9 @@ nonisolated final class SpectralVoiceEmbedder: MeetingVoiceEmbedding, @unchecked
     }
 }
 
-/// Reads a chunk's 16 kHz mono audio into RAM for the diarizer while its file still exists.
+/// Reads a turn's 16 kHz mono audio into RAM for the diarizer while its file still exists.
 nonisolated enum MeetingChunkSamples {
-    /// The chunk's voice prints; the samples read for them are zeroed before this returns.
+    /// The turn's voice prints; the samples read for them are zeroed before this returns.
     static func prints(_ url: URL, embedder: any MeetingVoiceEmbedding) -> [MeetingVoicePrint] {
         guard var samples = read(url) else { return [] }
         defer {
