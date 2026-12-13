@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Hushrelay
+Comment=Local voice dictation
+Exec=@HUSHRELAY_BIN@
+Icon=ai.virtus.hushrelay
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=true
+StartupWMClass=ai.virtus.hushrelay
+Actions=quit;
+
+[Desktop Action quit]
+Name=Quit Hushrelay
+Exec=@HUSHRELAY_BIN@ quit

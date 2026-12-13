@@ -1,0 +1,5 @@
+post_install() {
+  echo 'Open Hushrelay from your launcher or run `hushrelay`; the first run downloads a speech model.'
+  echo 'Start Hushrelay at login: systemctl --user enable hushrelay.service'
+  echo 'Updates come from pacman; Hushrelay never replaces this package itself.'
+}
