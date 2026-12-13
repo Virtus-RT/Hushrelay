@@ -1,0 +1,1672 @@
+{
+  "description": "Reading. For each case, read the bytes of file (or build them from generate: padWithSpacesTo is the base file followed by spaces until it is that many bytes long; segmentCount is a file with the header {format hushrelay.meeting, version 1, id generated-segments, start {utcMs 1790000000000, offsetSeconds 0}, durationMs segmentCount*10} and segmentCount segments i = 0.. of {startMs i*10, endMs i*10+9, source room, text T, cleaned T}, where T is the word \"word\", or, with textLength, that many letters a) and compare the result to expect. Compare every key expect names. Compare skipped as a set of {path, reason}; where expect has skippedCounts instead, compare the count of skipped entries by reason; where it has segmentCount, compare the number of segments read.",
+  "cases": [
+    {
+      "name": "A phone meeting: raw and cleaned text on every line, an Apple Foundation Models summary with a decision, two next steps (one with an owner) and two chapters",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {
+          "app": "Hushrelay for iPhone",
+          "version": "1.0.0"
+        },
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {
+          "kind": "iphone",
+          "model": "iPhone17,1",
+          "os": "iOS 26.1"
+        },
+        "cleanup": {
+          "method": "rules"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 5000,
+            "source": "room",
+            "text": "So um let's review the roadmap for the, the desktop app.",
+            "cleaned": "So let's review the roadmap for the desktop app."
+          },
+          {
+            "startMs": 5500,
+            "endMs": 12000,
+            "source": "room",
+            "text": "Performance profiling comes first, uh then the onboarding flow.",
+            "cleaned": "Performance profiling comes first, then the onboarding flow."
+          },
+          {
+            "startMs": 12500,
+            "endMs": 30000,
+            "source": "room",
+            "text": "I'll write the spec by Friday.",
+            "cleaned": "I'll write the spec by Friday."
+          },
+          {
+            "startMs": 31000,
+            "endMs": 65000,
+            "source": "room",
+            "text": "Okay we agreed to ship the keyboard first.",
+            "cleaned": "We agreed to ship the keyboard first."
+          }
+        ],
+        "chapters": [
+          {
+            "summary": "Priorities for the desktop app.",
+            "title": "Roadmap",
+            "startMs": 0
+          },
+          {
+            "summary": "Who writes what.",
+            "title": "Owners",
+            "startMs": 12500
+          }
+        ],
+        "chaptersRefined": true,
+        "skipped": [],
+        "title": "Roadmap review",
+        "summary": {
+          "decisions": [
+            "Ship the keyboard first."
+          ],
+          "nextSteps": [
+            {
+              "text": "Write the spec",
+              "owner": "Maya"
+            },
+            {
+              "text": "Book a design review"
+            }
+          ],
+          "text": "The team reviewed the desktop roadmap and agreed on the order of work.",
+          "generatedAtMs": 1790000600000,
+          "excerpted": false
+        },
+        "summarizer": {
+          "engine": "appleFoundationModels"
+        }
+      }
+    },
+    {
+      "name": "A desktop meeting: two tracks, a named speaker, no cleaning (cleaned equals text), an OpenCode summary of an excerpt, and no decisions or next steps",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {
+          "app": "Hushrelay for Mac",
+          "version": "3.7.0"
+        },
+        "id": "1790000500000-1002",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": -18000,
+          "timeZone": "America/New_York"
+        },
+        "durationMs": 65000,
+        "device": {
+          "kind": "mac",
+          "model": "MacBookPro18,3",
+          "os": "macOS 26.1"
+        },
+        "cleanup": {
+          "method": "none"
+        },
+        "speakers": [
+          {
+            "id": "s1",
+            "name": "Dana"
+          }
+        ],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 5000,
+            "source": "system",
+            "text": "Let's review the roadmap for the desktop app.",
+            "cleaned": "Let's review the roadmap for the desktop app.",
+            "speaker": "s1"
+          },
+          {
+            "startMs": 5500,
+            "endMs": 12000,
+            "source": "microphone",
+            "text": "Performance profiling comes first.",
+            "cleaned": "Performance profiling comes first."
+          },
+          {
+            "startMs": 13000,
+            "endMs": 20000,
+            "source": "system",
+            "text": "Then the onboarding flow.",
+            "cleaned": "Then the onboarding flow."
+          }
+        ],
+        "chapters": [
+          {
+            "summary": "",
+            "title": "Roadmap",
+            "startMs": 0
+          }
+        ],
+        "chaptersRefined": false,
+        "skipped": [],
+        "title": "Weekly sync",
+        "callApp": "Zoom",
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": "The call set the order of work for the desktop app.",
+          "generatedAtMs": 1790000700000,
+          "excerpted": true
+        },
+        "summarizer": {
+          "engine": "opencode",
+          "model": "anthropic/claude-haiku-5-5"
+        }
+      }
+    },
+    {
+      "name": "An Android meeting in Swedish with a Gemini Nano summary: non-ASCII text is kept as written",
+      "file": "files/valid-android.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {
+          "app": "Hushrelay for Android",
+          "version": "1.0.0"
+        },
+        "id": "9b2d7c44-51f0-4a36-b8c1-0e6a3d7f2a90",
+        "start": {
+          "utcMs": 1790090000000,
+          "offsetSeconds": 7200,
+          "timeZone": "Europe/Stockholm"
+        },
+        "durationMs": 65000,
+        "device": {
+          "kind": "android",
+          "model": "Pixel 9",
+          "os": "Android 16"
+        },
+        "cleanup": {
+          "method": "rules"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 4000,
+            "source": "room",
+            "text": "Eh, vi ses på måndag då.",
+            "cleaned": "Vi ses på måndag då."
+          },
+          {
+            "startMs": 4500,
+            "endMs": 9000,
+            "source": "room",
+            "text": "Det blir bra, tack så mycket.",
+            "cleaned": "Det blir bra, tack så mycket."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "title": "Veckomöte",
+        "summary": {
+          "decisions": [
+            "Mötet är på måndag."
+          ],
+          "nextSteps": [
+            {
+              "text": "Skicka kallelse",
+              "owner": "Eva"
+            }
+          ],
+          "text": "De bokade nästa möte till måndag."
+        },
+        "summarizer": {
+          "engine": "geminiNano"
+        }
+      }
+    },
+    {
+      "name": "A phone with no on-device summarizer: engine none, no summary, and the transcript still reads",
+      "file": "files/valid-no-summarizer.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {
+          "app": "Hushrelay for Android",
+          "version": "1.0.0"
+        },
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {
+          "kind": "android",
+          "model": "Pixel 7",
+          "os": "Android 15"
+        },
+        "cleanup": {
+          "method": "rules"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 3000,
+            "source": "room",
+            "text": "Remember to call the dentist.",
+            "cleaned": "Remember to call the dentist."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "title": "Quick note",
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "The smallest file: only the format, version, id, start and duration; every list reads as empty and the summarizer as none",
+      "file": "files/minimal.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "A UTF-8 byte order mark at the start is dropped",
+      "file": "files/byte-order-mark.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "version 1.0 counts as 1",
+      "file": "files/version-one-point-zero.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "The minimal file padded with spaces to exactly 16 MiB is read",
+      "generate": {
+        "base": "files/minimal.hushrelaymeeting",
+        "padWithSpacesTo": 16777216
+      },
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "The minimal file padded with spaces to 16 MiB + 1 byte is refused before it is read",
+      "generate": {
+        "base": "files/minimal.hushrelaymeeting",
+        "padWithSpacesTo": 16777217
+      },
+      "expect": {
+        "result": "refused",
+        "reason": "tooLarge"
+      }
+    },
+    {
+      "name": "10,000 segments are all read",
+      "generate": {
+        "segmentCount": 10000
+      },
+      "expect": {
+        "result": "read",
+        "segmentCount": 10000,
+        "skipped": []
+      }
+    },
+    {
+      "name": "The 10,001st segment is over the limit, and nothing else is skipped",
+      "generate": {
+        "segmentCount": 10001
+      },
+      "expect": {
+        "result": "read",
+        "segmentCount": 10000,
+        "skippedCounts": {
+          "overLimit": 1
+        }
+      }
+    },
+    {
+      "name": "Text past 2,000,000 characters in all (raw and cleaned together) stops the segments: 9,900 of 10,000 segments of 101 + 101 characters fit",
+      "generate": {
+        "segmentCount": 10000,
+        "textLength": 101
+      },
+      "expect": {
+        "result": "read",
+        "segmentCount": 9900,
+        "skippedCounts": {
+          "overLimit": 100
+        }
+      }
+    },
+    {
+      "name": "A top-level key repeated is refused, though the values differ",
+      "file": "files/duplicate-key.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "duplicateKey"
+      }
+    },
+    {
+      "name": "A repeated key is found after escapes are decoded (\"version\" and \"versio\\u006e\")",
+      "file": "files/duplicate-key-escaped.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "duplicateKey"
+      }
+    },
+    {
+      "name": "A key repeated inside a segment refuses the whole file",
+      "file": "files/duplicate-key-in-segment.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "duplicateKey"
+      }
+    },
+    {
+      "name": "A file with a repeated key and a later syntax error is refused for the earlier problem",
+      "file": "files/first-problem-duplicate-key.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "duplicateKey"
+      }
+    },
+    {
+      "name": "A bad version is refused: version \"1\" as a string",
+      "file": "files/version-string.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A bad version is refused: version 0",
+      "file": "files/version-zero.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A bad version is refused: version 1.5",
+      "file": "files/version-fraction.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A bad version is refused: version -1",
+      "file": "files/version-negative.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A bad version is refused: version true",
+      "file": "files/version-true.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A file with no version is refused",
+      "file": "files/no-version.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badVersion"
+      }
+    },
+    {
+      "name": "A words file is not a meeting file",
+      "file": "files/words-file.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notHushrelayMeeting"
+      }
+    },
+    {
+      "name": "The format name is case-sensitive",
+      "file": "files/format-case.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notHushrelayMeeting"
+      }
+    },
+    {
+      "name": "A file with no format is refused",
+      "file": "files/no-format.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notHushrelayMeeting"
+      }
+    },
+    {
+      "name": "A top-level list is not an object",
+      "file": "files/top-level-list.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notAnObject"
+      }
+    },
+    {
+      "name": "A file with no start time cannot be placed in a library",
+      "file": "files/no-start.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "A UTC offset past 18 hours is refused",
+      "file": "files/bad-offset.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "A start with no UTC offset is refused",
+      "file": "files/no-offset.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "An id that could be a path is refused",
+      "file": "files/bad-id.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "A duration that is not a number is refused",
+      "file": "files/bad-duration.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "A duration past 48 hours is refused",
+      "file": "files/duration-too-long.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "A file with no id is refused",
+      "file": "files/no-id.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "badMeeting"
+      }
+    },
+    {
+      "name": "Bytes that are not UTF-8 are refused",
+      "file": "files/not-utf8.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notUTF8"
+      }
+    },
+    {
+      "name": "UTF-16 is refused",
+      "file": "files/utf16.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notUTF8"
+      }
+    },
+    {
+      "name": "An empty file is refused",
+      "file": "files/empty.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "empty"
+      }
+    },
+    {
+      "name": "A file of only whitespace is refused",
+      "file": "files/whitespace-only.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "empty"
+      }
+    },
+    {
+      "name": "A trailing comma is not JSON",
+      "file": "files/trailing-comma.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "A comment is not JSON",
+      "file": "files/comment.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "A cut-off file is not JSON",
+      "file": "files/truncated.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "NaN is not JSON",
+      "file": "files/nan.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "A number a 64-bit float cannot hold is not JSON, here or anywhere",
+      "file": "files/number-out-of-range.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "Single quotes are not JSON",
+      "file": "files/single-quotes.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "Two values in one file are not JSON",
+      "file": "files/two-values.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "A lone surrogate escape is not JSON",
+      "file": "files/lone-surrogate.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "A raw tab inside a string is not JSON",
+      "file": "files/raw-control-character.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "notJSON"
+      }
+    },
+    {
+      "name": "Eight levels of nesting is the most: the top object is level 1, and the unknown key it holds is skipped",
+      "file": "files/depth-eight.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "x",
+            "reason": "unknownField"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Nine levels of nesting is refused",
+      "file": "files/depth-nine.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "tooDeep"
+      }
+    },
+    {
+      "name": "10,000 levels is refused at the ninth, without recursing",
+      "file": "files/depth-ten-thousand.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "tooDeep"
+      }
+    },
+    {
+      "name": "A file that is too deep and not JSON is refused for the earlier problem, the bracket that goes past 8",
+      "file": "files/first-problem-too-deep.hushrelaymeeting",
+      "expect": {
+        "result": "refused",
+        "reason": "tooDeep"
+      }
+    },
+    {
+      "name": "Keys this version does not know are skipped wherever they are, an \"audio\" key included: no audio travels in a meeting file and nothing in one is fetched",
+      "file": "files/unknown-fields.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "Hello there.",
+            "cleaned": "Hello there."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "colors",
+            "reason": "unknownField"
+          },
+          {
+            "path": "audio",
+            "reason": "unknownField"
+          },
+          {
+            "path": "segments[0].confidence",
+            "reason": "unknownField"
+          },
+          {
+            "path": "summary.mood",
+            "reason": "unknownField"
+          },
+          {
+            "path": "summarizer.temperature",
+            "reason": "unknownField"
+          }
+        ],
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": "A greeting."
+        },
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "A newer version is read as far as it is known and says so",
+      "file": "files/newer-version.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 2,
+        "newerVersion": true,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "Hello there.",
+            "cleaned": "Hello there."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "transcriptHash",
+            "reason": "unknownField"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "A madeBy.app over 64 characters is dropped; the rest of madeBy is kept",
+      "file": "files/made-by-too-long.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {
+          "version": "1"
+        },
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "madeBy.app",
+            "reason": "badField"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "A summary with no summarizer is kept, and its summarizer reads as unknown (not as none)",
+      "file": "files/summary-no-summarizer.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 100,
+            "source": "room",
+            "text": "Hello there.",
+            "cleaned": "Hello there."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": "A summary."
+        },
+        "summarizer": {
+          "engine": "unknown"
+        }
+      }
+    },
+    {
+      "name": "A summarizer engine this version does not list reads as unknown; the summary stays",
+      "file": "files/unknown-engine.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "summarizer.engine",
+            "reason": "badField"
+          }
+        ],
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": "A summary."
+        },
+        "summarizer": {
+          "engine": "unknown",
+          "model": "x"
+        }
+      }
+    },
+    {
+      "name": "Bad device fields and an unusable time zone are dropped one by one; a device's own name is an unknown field and is never kept",
+      "file": "files/bad-device-and-time-zone.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600
+        },
+        "durationMs": 65000,
+        "device": {
+          "os": "iOS 26.1"
+        },
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "device.kind",
+            "reason": "badField"
+          },
+          {
+            "path": "device.model",
+            "reason": "badField"
+          },
+          {
+            "path": "device.name",
+            "reason": "unknownField"
+          },
+          {
+            "path": "start.timeZone",
+            "reason": "badField"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Bad segments are skipped one by one with their reasons; a missing cleaned text reads as the raw text, a line cleaned to nothing is kept, and the same span on another track is not a duplicate",
+      "file": "files/bad-segments.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "First line.",
+            "cleaned": "First line."
+          },
+          {
+            "startMs": 6000,
+            "endMs": 7000,
+            "source": "room",
+            "text": "No cleaned text.",
+            "cleaned": "No cleaned text."
+          },
+          {
+            "startMs": 7000,
+            "endMs": 8000,
+            "source": "room",
+            "text": "Unknown speaker.",
+            "cleaned": "Unknown speaker."
+          },
+          {
+            "startMs": 11000,
+            "endMs": 12000,
+            "source": "room",
+            "text": "Um, uh.",
+            "cleaned": ""
+          },
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "system",
+            "text": "Same span on another track.",
+            "cleaned": "Same span on another track."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "segments[1]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "segments[2]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "segments[3]",
+            "reason": "noLetters"
+          },
+          {
+            "path": "segments[4]",
+            "reason": "badTiming"
+          },
+          {
+            "path": "segments[5]",
+            "reason": "duplicate"
+          },
+          {
+            "path": "segments[6]",
+            "reason": "tooLong"
+          },
+          {
+            "path": "segments[7].cleaned",
+            "reason": "badField"
+          },
+          {
+            "path": "segments[8].speaker",
+            "reason": "badField"
+          },
+          {
+            "path": "segments[9]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "segments[10]",
+            "reason": "badTiming"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "A list part that is not a list is skipped whole",
+      "file": "files/bad-parts.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "segments",
+            "reason": "badPart"
+          },
+          {
+            "path": "chapters",
+            "reason": "badPart"
+          },
+          {
+            "path": "speakers",
+            "reason": "badPart"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Hidden characters skip a segment (in the raw or the cleaned text) and drop a title; LF, TAB and the zero-width joiner are allowed in text",
+      "file": "files/hidden-characters.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "Fine.",
+            "cleaned": "Fine."
+          },
+          {
+            "startMs": 4000,
+            "endMs": 5000,
+            "source": "room",
+            "text": "Joiners ‍ are fine, and a tab\tand a\nnewline too.",
+            "cleaned": "Joiners ‍ are fine, and a tab\tand a\nnewline too."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "title",
+            "reason": "badField"
+          },
+          {
+            "path": "segments[1]",
+            "reason": "hiddenCharacters"
+          },
+          {
+            "path": "segments[2]",
+            "reason": "hiddenCharacters"
+          },
+          {
+            "path": "segments[3]",
+            "reason": "hiddenCharacters"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Text is composed (NFC); a title's spaces collapse and trim; line endings in text become LF",
+      "file": "files/cleaning.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "Café is open.\nCome by.\nBye.",
+            "cleaned": "Café is open.\nCome by.\nBye."
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "title": "Team sync notes",
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": "Line one.\nLine two."
+        },
+        "summarizer": {
+          "engine": "unknown"
+        }
+      }
+    },
+    {
+      "name": "Right-to-left text is kept as written (only direction override characters are refused)",
+      "file": "files/right-to-left.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [
+          {
+            "startMs": 0,
+            "endMs": 1000,
+            "source": "room",
+            "text": "שלום עולם, hello",
+            "cleaned": "שלום עולם, hello"
+          },
+          {
+            "startMs": 1000,
+            "endMs": 2000,
+            "source": "room",
+            "text": "مرحبا بالعالم",
+            "cleaned": "مرحبا بالعالم"
+          }
+        ],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [],
+        "title": "اجتماع",
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Speaker entries are checked one by one: a repeated id, an id that is not s and a number, a name with no letter, a missing name",
+      "file": "files/bad-speakers.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [
+          {
+            "id": "s1",
+            "name": "Dana"
+          }
+        ],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "speakers[1]",
+            "reason": "duplicate"
+          },
+          {
+            "path": "speakers[2]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "speakers[3]",
+            "reason": "noLetters"
+          },
+          {
+            "path": "speakers[4]",
+            "reason": "badEntry"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Decisions and next steps are checked one by one; a bad owner is dropped and the step kept; a repeated decision or step (same words, any case) is skipped",
+      "file": "files/bad-summary-parts.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "summary.decisions[1]",
+            "reason": "duplicate"
+          },
+          {
+            "path": "summary.decisions[2]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "summary.decisions[3]",
+            "reason": "noLetters"
+          },
+          {
+            "path": "summary.nextSteps[1]",
+            "reason": "duplicate"
+          },
+          {
+            "path": "summary.nextSteps[2].owner",
+            "reason": "badField"
+          },
+          {
+            "path": "summary.nextSteps[3]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "summary.nextSteps[4]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "summary.nextSteps[5].due",
+            "reason": "unknownField"
+          }
+        ],
+        "summary": {
+          "decisions": [
+            "Ship it.",
+            "Wait a week."
+          ],
+          "nextSteps": [
+            {
+              "text": "Write the spec",
+              "owner": "Maya"
+            },
+            {
+              "text": "Book a room"
+            },
+            {
+              "text": "Call the vendor",
+              "owner": "Eva Lind"
+            }
+          ],
+          "text": "The summary."
+        },
+        "summarizer": {
+          "engine": "unknown"
+        }
+      }
+    },
+    {
+      "name": "A summary with bad fields keeps what is good, and its text reads as empty",
+      "file": "files/bad-summary-fields.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "summary.text",
+            "reason": "badField"
+          },
+          {
+            "path": "summary.decisions",
+            "reason": "badPart"
+          },
+          {
+            "path": "summary.nextSteps",
+            "reason": "badPart"
+          },
+          {
+            "path": "summary.generatedAtMs",
+            "reason": "badField"
+          },
+          {
+            "path": "summary.excerpted",
+            "reason": "badField"
+          }
+        ],
+        "summary": {
+          "decisions": [],
+          "nextSteps": [],
+          "text": ""
+        },
+        "summarizer": {
+          "engine": "unknown"
+        }
+      }
+    },
+    {
+      "name": "A summary that is not an object is skipped whole",
+      "file": "files/summary-not-an-object.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "summary",
+            "reason": "badPart"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "Chapters must start later than the one before; one that does not is skipped, and a chapter with no title is a bad entry",
+      "file": "files/bad-chapters.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "newerVersion": false,
+        "madeBy": {},
+        "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+        "start": {
+          "utcMs": 1790000500000,
+          "offsetSeconds": 3600,
+          "timeZone": "Europe/Oslo"
+        },
+        "durationMs": 65000,
+        "device": {},
+        "cleanup": {
+          "method": "unknown"
+        },
+        "speakers": [],
+        "segments": [],
+        "chapters": [
+          {
+            "summary": "",
+            "title": "One",
+            "startMs": 0
+          },
+          {
+            "summary": "Second.",
+            "title": "Two",
+            "startMs": 5000
+          },
+          {
+            "summary": "",
+            "title": "Four",
+            "startMs": 9000
+          },
+          {
+            "summary": "",
+            "title": "Odd summary",
+            "startMs": 10000
+          }
+        ],
+        "chaptersRefined": false,
+        "skipped": [
+          {
+            "path": "chapters[2]",
+            "reason": "badTiming"
+          },
+          {
+            "path": "chapters[3]",
+            "reason": "badTiming"
+          },
+          {
+            "path": "chapters[5]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "chapters[6].summary",
+            "reason": "badField"
+          },
+          {
+            "path": "chapters[7]",
+            "reason": "badTiming"
+          }
+        ],
+        "summary": null,
+        "summarizer": {
+          "engine": "none"
+        }
+      }
+    },
+    {
+      "name": "One past each list limit: 65 speakers (64), 51 decisions and 51 next steps (50), 201 chapters (200) each skip exactly one entry as overLimit",
+      "file": "files/over-limits.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "skippedCounts": {
+          "overLimit": 4
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "9b2d7c44-51f0-4a36-b8c1-0e6a3d7f2a90",
+  "start": {
+    "utcMs": 1790090000000,
+    "offsetSeconds": 7200,
+    "timeZone": "Europe/Stockholm"
+  },
+  "durationMs": 65000,
+  "madeBy": {
+    "app": "Hushrelay for Android",
+    "version": "1.0.0"
+  },
+  "title": "Veckomöte",
+  "device": {
+    "kind": "android",
+    "model": "Pixel 9",
+    "os": "Android 16"
+  },
+  "cleanup": {
+    "method": "rules"
+  },
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 4000,
+      "source": "room",
+      "text": "Eh, vi ses på måndag då.",
+      "cleaned": "Vi ses på måndag då."
+    },
+    {
+      "startMs": 4500,
+      "endMs": 9000,
+      "source": "room",
+      "text": "Det blir bra, tack så mycket.",
+      "cleaned": "Det blir bra, tack så mycket."
+    }
+  ],
+  "summarizer": {
+    "engine": "geminiNano"
+  },
+  "summary": {
+    "text": "De bokade nästa möte till måndag.",
+    "decisions": [
+      "Mötet är på måndag."
+    ],
+    "nextSteps": [
+      {
+        "text": "Skicka kallelse",
+        "owner": "Eva"
+      }
+    ]
+  },
+  "chapters": []
+}

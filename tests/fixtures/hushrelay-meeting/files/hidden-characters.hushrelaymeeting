@@ -1,0 +1,49 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 1000,
+      "source": "room",
+      "text": "Fine.",
+      "cleaned": "Fine."
+    },
+    {
+      "startMs": 1000,
+      "endMs": 2000,
+      "source": "room",
+      "text": "Hidden\u200bspace.",
+      "cleaned": "Hidden\u200bspace."
+    },
+    {
+      "startMs": 2000,
+      "endMs": 3000,
+      "source": "room",
+      "text": "Raw is fine.",
+      "cleaned": "Cleaned\u202ehas an override."
+    },
+    {
+      "startMs": 3000,
+      "endMs": 4000,
+      "source": "room",
+      "text": "Bell\u0007character.",
+      "cleaned": "Bell\u0007character."
+    },
+    {
+      "startMs": 4000,
+      "endMs": 5000,
+      "source": "room",
+      "text": "Joiners \u200d are fine, and a tab\tand a\nnewline too.",
+      "cleaned": "Joiners \u200d are fine, and a tab\tand a\nnewline too."
+    }
+  ],
+  "title": "Title\u200e"
+}

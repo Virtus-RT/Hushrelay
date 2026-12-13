@@ -1,0 +1,23 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "summary": {
+    "text": "A summary."
+  },
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 100,
+      "source": "room",
+      "text": "Hello there.",
+      "cleaned": "Hello there."
+    }
+  ]
+}

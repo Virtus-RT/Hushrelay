@@ -1,0 +1,46 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 1,
+  "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 3600,
+    "timeZone": "Europe/Oslo"
+  },
+  "durationMs": 65000,
+  "chapters": [
+    {
+      "title": "One",
+      "startMs": 0
+    },
+    {
+      "title": "Two",
+      "summary": "Second.",
+      "startMs": 5000
+    },
+    {
+      "title": "Out of order",
+      "startMs": 4000
+    },
+    {
+      "title": "Same start",
+      "startMs": 5000
+    },
+    {
+      "title": "Four",
+      "startMs": 9000
+    },
+    {
+      "startMs": 9500
+    },
+    {
+      "title": "Odd summary",
+      "summary": 5,
+      "startMs": 10000
+    },
+    {
+      "title": "Past the end",
+      "startMs": 172800001
+    }
+  ]
+}
