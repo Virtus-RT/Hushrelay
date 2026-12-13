@@ -337,7 +337,7 @@ nonisolated struct TypingReplayScorecard: Sendable, Encodable {
 
     /// 16 hex digits, as `TypingLogger.hash` writes it. Anything else is never emitted.
     private static func layoutHash(_ value: Any?) -> String? {
-        guard let text = string(value), text.count == 16, text.allSatisfy(\.isHushrelayDigit) else { return nil }
+        guard let text = string(value), text.count == 16, text.allSatisfy(\.isHexDigit) else { return nil }
         return text
     }
 
