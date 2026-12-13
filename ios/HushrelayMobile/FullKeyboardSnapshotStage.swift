@@ -589,8 +589,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
 @MainActor
 enum EmojiFixture {
     static func usage() -> EmojiUsageStore {
-        let defaults = UserDefaults(suiteName: "ai.virtus.hushrelay.fixture.emoji")
-        defaults?.removePersistentDomain(forName: "ai.virtus.hushrelay.fixture.emoji")
+        let defaults = UserDefaults(suiteName: "dev.hushrelay.ios.fixture.emoji")
+        defaults?.removePersistentDomain(forName: "dev.hushrelay.ios.fixture.emoji")
         let store = EmojiUsageStore(defaults: defaults)
         for (emoji, times) in [("😂", 6), ("❤️", 5), ("👍", 4), ("🙏", 3), ("🔥", 3), ("😭", 2), ("🥹", 2), ("☕", 1)] {
             for _ in 0..<times { store.record(emoji) }

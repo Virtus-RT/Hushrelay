@@ -49,7 +49,7 @@ nonisolated final class TypingLogStore: @unchecked Sendable {
     let directory: URL?
     let cap: Int
     private let calendar: Calendar
-    private let queue = DispatchQueue(label: "ai.virtus.hushrelay.typing-log.writer", qos: .utility)
+    private let queue = DispatchQueue(label: "dev.hushrelay.ios.typing-log.writer", qos: .utility)
 
     private struct OpenFile {
         let day: String

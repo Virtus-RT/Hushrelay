@@ -1,7 +1,7 @@
 name: HushrelayMobile
 options:
   minimumXcodeGenVersion: 2.46.0
-  bundleIdPrefix: ai.virtus.hushrelay
+  bundleIdPrefix: dev.hushrelay
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "2660"
@@ -19,7 +19,7 @@ packages:
     traits: []
 settings:
   base:
-    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4
+    DEVELOPMENT_TEAM: YG8TW2523B
     SWIFT_VERSION: 6.0
     # The compiler finds the interface's strings for the String Catalogs (Localizable.xcstrings).
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -58,7 +58,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
-            CFBundleURLName: ai.virtus.hushrelay.mobile.keyboard-session
+            CFBundleURLName: dev.hushrelay.ios.keyboard-session
             CFBundleURLSchemes:
               - hushrelay-dictation
         # Hushrelay words files (docs/specs/hushrelay-words.md): AirDrop, Files and Open in Hushrelay copy them
@@ -68,10 +68,10 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes:
-              - ai.virtus.hushrelay.words
+              - dev.hushrelay.words
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: ai.virtus.hushrelay.words
+          - UTTypeIdentifier: dev.hushrelay.words
             UTTypeDescription: Hushrelay words file
             UTTypeConformsTo:
               - public.json
@@ -82,7 +82,7 @@ targets:
                 - application/vnd.anomaly.hushrelay-words+json
           # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
           # through the share sheet. Opening one is not built yet, so there is no document type.
-          - UTTypeIdentifier: ai.virtus.hushrelay.meeting
+          - UTTypeIdentifier: dev.hushrelay.meeting
             UTTypeDescription: Hushrelay meeting file
             UTTypeConformsTo:
               - public.json
@@ -120,7 +120,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios
         PRODUCT_NAME: Hushrelay
     postBuildScripts:
       - name: Audit public privacy boundary
@@ -175,7 +175,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.keyboard
         PRODUCT_NAME: HushrelayKeyboard
         SKIP_INSTALL: YES
   HushrelayWidgets:
@@ -201,7 +201,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.widgets
         PRODUCT_NAME: HushrelayWidgets
         SKIP_INSTALL: YES
   HushrelayMobileTests:
@@ -233,7 +233,7 @@ targets:
         SWIFT_VERSION: 5.0
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.tests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Hushrelay.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hushrelay
   # Internal-only host. Neither public target includes HushrelayResearch sources or its flag.
   HushrelayMobileResearch:
@@ -265,7 +265,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
-            CFBundleURLName: ai.virtus.hushrelay.mobile.keyboard-session
+            CFBundleURLName: dev.hushrelay.ios.keyboard-session
             CFBundleURLSchemes:
               - hushrelay-research-dictation
         # Hushrelay words files (docs/specs/hushrelay-words.md): AirDrop, Files and Open in Hushrelay copy them
@@ -275,10 +275,10 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes:
-              - ai.virtus.hushrelay.words
+              - dev.hushrelay.words
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: ai.virtus.hushrelay.words
+          - UTTypeIdentifier: dev.hushrelay.words
             UTTypeDescription: Hushrelay words file
             UTTypeConformsTo:
               - public.json
@@ -289,7 +289,7 @@ targets:
                 - application/vnd.anomaly.hushrelay-words+json
           # Hushrelay meeting files (docs/specs/hushrelay-meeting.md): exported from a finished meeting
           # through the share sheet. Opening one is not built yet, so there is no document type.
-          - UTTypeIdentifier: ai.virtus.hushrelay.meeting
+          - UTTypeIdentifier: dev.hushrelay.meeting
             UTTypeDescription: Hushrelay meeting file
             UTTypeConformsTo:
               - public.json
@@ -327,7 +327,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.research
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
         PRODUCT_NAME: HushrelayResearch
         SWIFT_EMIT_LOC_STRINGS: NO
@@ -375,7 +375,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.research.keyboard
         PRODUCT_NAME: HushrelayKeyboardResearch
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
         SWIFT_EMIT_LOC_STRINGS: NO
@@ -392,7 +392,7 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.tests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.research.tests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/HushrelayResearch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HushrelayResearch
   HushrelayResearchUITests:
@@ -406,6 +406,6 @@ targets:
       base:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: ai.virtus.hushrelay.mobile.research.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.research.uitests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HUSHRELAY_RESEARCH
         TEST_TARGET_NAME: HushrelayMobileResearch

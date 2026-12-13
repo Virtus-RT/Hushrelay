@@ -5,9 +5,9 @@
 // Minimal CoreAudio AudioServerPlugIn virtual microphone driver for Hushrelay.
 //
 // Exposes two devices inside coreaudiod:
-//   1. "Hushrelay Microphone" (UID: "ai.virtus.hushrelay.microphone")
+//   1. "Hushrelay Microphone" (UID: "dev.hushrelay.macos.microphone")
 //      Visible 48 kHz mono float32 virtual input device for call apps.
-//   2. "Hushrelay Microphone (Internal Sink)" (UID: "ai.virtus.hushrelay.microphone.sink")
+//   2. "Hushrelay Microphone (Internal Sink)" (UID: "dev.hushrelay.macos.microphone.sink")
 //      Hidden 48 kHz mono float32 output sink that Hushrelay writes processed capture
 //      audio into.
 
@@ -401,7 +401,7 @@ static OSStatus HushrelayPlugInGetPropertyData(
 
         case kAudioPlugInPropertyBundleID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
-            *((CFStringRef *)outData) = CFSTR("ai.virtus.hushrelay.microphone.driver");
+            *((CFStringRef *)outData) = CFSTR("dev.hushrelay.macos.microphone.driver");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
@@ -429,9 +429,9 @@ static OSStatus HushrelayPlugInGetPropertyData(
             CFStringRef uid = *((const CFStringRef *)inQualifierData);
             AudioObjectID found = kAudioObjectUnknown;
             if (uid != NULL) {
-                if (CFStringCompare(uid, CFSTR("ai.virtus.hushrelay.microphone"), 0) == kCFCompareEqualTo) {
+                if (CFStringCompare(uid, CFSTR("dev.hushrelay.macos.microphone"), 0) == kCFCompareEqualTo) {
                     found = kObjectID_MicDevice;
-                } else if (CFStringCompare(uid, CFSTR("ai.virtus.hushrelay.microphone.sink"), 0) == kCFCompareEqualTo) {
+                } else if (CFStringCompare(uid, CFSTR("dev.hushrelay.macos.microphone.sink"), 0) == kCFCompareEqualTo) {
                     found = kObjectID_SinkDevice;
                 }
             }
@@ -609,16 +609,16 @@ static OSStatus HushrelayDeviceGetPropertyData(
         case kAudioDevicePropertyDeviceUID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
             *((CFStringRef *)outData) = isMic
-                ? CFSTR("ai.virtus.hushrelay.microphone")
-                : CFSTR("ai.virtus.hushrelay.microphone.sink");
+                ? CFSTR("dev.hushrelay.macos.microphone")
+                : CFSTR("dev.hushrelay.macos.microphone.sink");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
         case kAudioDevicePropertyModelUID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
             *((CFStringRef *)outData) = isMic
-                ? CFSTR("ai.virtus.hushrelay.microphone.model")
-                : CFSTR("ai.virtus.hushrelay.microphone.sink.model");
+                ? CFSTR("dev.hushrelay.macos.microphone.model")
+                : CFSTR("dev.hushrelay.macos.microphone.sink.model");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 

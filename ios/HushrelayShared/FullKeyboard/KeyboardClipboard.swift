@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 ///
 /// iOS asks "Allow Paste" for every read while Settings › Apps › Hushrelay › Paste from Other Apps
 /// is Ask, its default. The keyboard's reads count as Hushrelay's own: on the simulator, pasted
-/// looks up the keyboard's identity as `ai.virtus.hushrelay.mobile`, a keyboard read alone makes the
+/// looks up the keyboard's identity as `dev.hushrelay.ios`, a keyboard read alone makes the
 /// row appear under Hushrelay, and with Allow the chip pastes without asking. `UIPasteControl`
 /// (which never asks) draws blank in a keyboard, and `detectPatterns` can't give the text,
 /// so the strip points to that setting after a paste that asked or was refused.

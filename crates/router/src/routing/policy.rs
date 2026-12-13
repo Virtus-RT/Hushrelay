@@ -938,7 +938,7 @@ mod tests {
             "ai.opencode",
             "com.kitlangton.opencode",
             "anomaly.opencode",
-            "ai.virtus.hushrelay",
+            "dev.hushrelay.macos",
             "myopencode.exe",
             "rune.exe",
             "",
@@ -989,8 +989,8 @@ mod tests {
         );
         // A bundle ID still wins for a bundled app, and a general app never saves a rule.
         assert_eq!(
-            rule_key_with_dev_build(None, None, Some("ai.virtus.hushrelay"), Some(&checkout)),
-            Some((RuleKind::App, "ai.virtus.hushrelay".to_owned()))
+            rule_key_with_dev_build(None, None, Some("dev.hushrelay.macos"), Some(&checkout)),
+            Some((RuleKind::App, "dev.hushrelay.macos".to_owned()))
         );
         assert_eq!(
             rule_key_with_dev_build(None, None, Some("com.mitchellh.ghostty"), Some(&checkout)),

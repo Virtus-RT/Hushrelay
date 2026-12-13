@@ -5,7 +5,7 @@ final class KeyboardProbeLog: @unchecked Sendable {
     static let shared = KeyboardProbeLog()
 
     #if DEBUG
-    private let logger = Logger(subsystem: "ai.virtus.hushrelay.mobile.keyboard", category: "capture-probe")
+    private let logger = Logger(subsystem: "dev.hushrelay.ios.keyboard", category: "capture-probe")
     private let lock = NSLock()
     private let url = FileManager.default
         .containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)?

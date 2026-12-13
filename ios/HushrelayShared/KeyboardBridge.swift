@@ -503,7 +503,7 @@ nonisolated enum KeyboardFullAccess: Equatable, Sendable {
 
 @MainActor
 struct KeyboardBridge {
-    nonisolated static let appGroup = "group.ai.virtus.hushrelay.mobile"
+    nonisolated static let appGroup = "group.dev.hushrelay"
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
     nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
@@ -512,7 +512,7 @@ struct KeyboardBridge {
         suiteName == appGroup ? sharedDefaults : UserDefaults(suiteName: suiteName)
     }
     /// Posted by the keyboard each time it reports Full Access (`recordFullAccess`).
-    nonisolated static let fullAccessDarwinNotification = "ai.virtus.hushrelay.mobile.keyboard.fullAccess"
+    nonisolated static let fullAccessDarwinNotification = "dev.hushrelay.ios.keyboard.fullAccess"
     /// The keyboard's Darwin notification, forwarded on the main thread once
     /// `forwardFullAccessReports()` has run in the app.
     nonisolated static let fullAccessReported = Notification.Name("KeyboardBridge.fullAccessReported")

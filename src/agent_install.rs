@@ -1,6 +1,6 @@
 //! Hushrelay's skills in coding agents' own folders, and hushrelay on PATH for the agents
 //! that run it. Two skills ship: hushrelay ([HUSHRELAY_SKILL], the guide at
-//! virtusrt.ai/hushrelay/skill.md, for General's Control with an agent card) and
+//! hushrelay.dev/skill.md, for General's Control with an agent card) and
 //! hushrelay-annotate ([SKILL], for the Annotate pane's Agents section, Labs ›
 //! Install agent skill from Annotate). Every path is given, so a row reads a
 //! status and an install writes where it is asked, and a hushrelay another program
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 /// The guide "hushrelay annotate skill" prints, embedded from the repository.
 pub(crate) use crate::control::cli::annotate_read::SKILL;
 
-/// The general hushrelay skill: the guide the site serves at /hushrelay/skill.md, so an
+/// The general hushrelay skill: the guide the site serves at /skill.md, so an
 /// agent that installs it and one that reads the page get the same words.
 pub(crate) const HUSHRELAY_SKILL: &str = include_str!("../site/public/skill.md");
 

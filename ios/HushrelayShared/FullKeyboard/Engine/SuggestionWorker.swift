@@ -116,7 +116,7 @@ nonisolated struct SuggestionSearch: Sendable {
 /// searches are skipped before decoding; a running search can finish but cannot publish.
 nonisolated final class SuggestionWorker: @unchecked Sendable {
     enum Execution: Sendable { case background, immediate }
-    let queue = DispatchQueue(label: "ai.virtus.hushrelay.suggestions", qos: .userInitiated)
+    let queue = DispatchQueue(label: "dev.hushrelay.ios.suggestions", qos: .userInitiated)
     private let lock = NSLock()
     private var generation: UInt64 = 0
     let execution: Execution

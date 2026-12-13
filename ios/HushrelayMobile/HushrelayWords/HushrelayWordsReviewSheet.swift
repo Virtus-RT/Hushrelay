@@ -2,7 +2,7 @@ import SwiftUI
 
 extension Notification.Name {
     /// Custom vocabulary or Word replacements changed outside their editors: an import or Undo.
-    static let hushrelayWordsListsDidChange = Notification.Name("ai.virtus.hushrelay.words.listsDidChange")
+    static let hushrelayWordsListsDidChange = Notification.Name("dev.hushrelay.words.listsDidChange")
 }
 
 /// The review sheet for a Hushrelay words file: what it adds, what is already there, each clash

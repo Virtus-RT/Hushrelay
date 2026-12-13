@@ -7,7 +7,7 @@
   <key>CFBundleExecutable</key>
   <string>hushrelay</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.virtus.hushrelay</string>
+  <string>dev.hushrelay.macos</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleIconFile</key>
@@ -22,7 +22,7 @@
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>ai.virtus.hushrelay</string>
+      <string>dev.hushrelay.macos</string>
       <key>CFBundleURLSchemes</key>
       <array>
         <string>hushrelay</string>
@@ -32,7 +32,7 @@
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
-      <key>UTTypeIdentifier</key><string>ai.virtus.hushrelay.annotation</string>
+      <key>UTTypeIdentifier</key><string>dev.hushrelay.macos.annotation</string>
       <key>UTTypeDescription</key><string>Hushrelay Annotation</string>
       <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
       <key>UTTypeTagSpecification</key>

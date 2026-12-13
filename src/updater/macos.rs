@@ -1,14 +1,14 @@
 //! macOS installs: a `Hushrelay.app` this user can replace updates itself. The
 //! update ZIP is unpacked beside the installed bundle (same volume), its code
 //! signature must satisfy Anomaly's Developer ID requirement for
-//! `ai.virtus.hushrelay` and be notarized, and on "Restart to update" (or quit) the
+//! `dev.hushrelay.macos` and be notarized, and on "Restart to update" (or quit) the
 //! two bundles swap atomically (`renamex_np` with `RENAME_SWAP`). The old
 //! bundle stays beside it until the new version launches and removes it; a
 //! newer release staged while one waits removes the folder of the one it
 //! replaces, so a Hushrelay that runs for days keeps one folder, not one per build.
 //! A read-only, translocated, or root-owned location links to the DMG instead
 //! of escalating. Administrators turn updates off with `DisableUpdates` in
-//! the `ai.virtus.hushrelay` defaults domain.
+//! the `dev.hushrelay.macos` defaults domain.
 
 use std::ffi::CString;
 use std::fs;
@@ -24,9 +24,9 @@ use super::staging::{self, PREFIX};
 
 pub const TARGET: &str = "macos-arm64";
 pub const DOWNLOAD_TARGET: &str = "macos-arm64-dmg";
-const BUNDLE_ID: &str = "ai.virtus.hushrelay";
-/// A Developer ID application from Anomaly's team (5NZ4Q7NXJ4), identified
-/// as `ai.virtus.hushrelay`, and notarized. The release build checks its artifacts
+const BUNDLE_ID: &str = "dev.hushrelay.macos";
+/// A Developer ID application from Anomaly's team (YG8TW2523B), identified
+/// as `dev.hushrelay.macos`, and notarized. The release build checks its artifacts
 /// against the same file.
 const REQUIREMENT: &str = include_str!("../../app/update-requirement.txt");
 
@@ -319,16 +319,16 @@ mod tests {
         let root = temporary("verify");
         let app = bundle(&root, BUNDLE_ID, "9.9.9");
         // An ad-hoc signature satisfies a plain identifier requirement…
-        verify_bundle(&app, "9.9.9", "identifier \"ai.virtus.hushrelay\"").unwrap();
+        verify_bundle(&app, "9.9.9", "identifier \"dev.hushrelay.macos\"").unwrap();
         // …but never Anomaly's Developer ID requirement.
         let error = verify_bundle(&app, "9.9.9", REQUIREMENT).unwrap_err();
         assert!(error.to_string().contains("code signature"), "{error}");
-        assert!(verify_bundle(&app, "9.9.8", "identifier \"ai.virtus.hushrelay\"").is_err());
+        assert!(verify_bundle(&app, "9.9.8", "identifier \"dev.hushrelay.macos\"").is_err());
         let other = bundle(&root.join("other"), "com.kitlangton.hex2", "9.9.9");
         assert!(verify_bundle(&other, "9.9.9", "identifier \"com.kitlangton.hex2\"").is_err());
         // A modified bundle no longer satisfies its signature.
         fs::write(app.join("Contents/MacOS/hushrelay"), b"tampered").unwrap();
-        assert!(verify_bundle(&app, "9.9.9", "identifier \"ai.virtus.hushrelay\"").is_err());
+        assert!(verify_bundle(&app, "9.9.9", "identifier \"dev.hushrelay.macos\"").is_err());
         let _ = fs::remove_dir_all(root);
     }
 
@@ -406,7 +406,7 @@ mod tests {
         verify_bundle(
             &staging.join("Hushrelay.app"),
             "9.9.9",
-            "identifier \"ai.virtus.hushrelay\"",
+            "identifier \"dev.hushrelay.macos\"",
         )
         .unwrap();
         let _ = fs::remove_dir_all(root);

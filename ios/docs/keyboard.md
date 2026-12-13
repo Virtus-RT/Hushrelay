@@ -553,7 +553,7 @@ not be there.
   no network request and compiles no package.
 - **In the keyboard (`KeyboardNeuralLM`):** loads only a folder marked complete for this
   build's release, with `.cpuAndNeuralEngine` (never the GPU, whose copy would count against
-  the keyboard), on its own serial queue (`ai.virtus.hushrelay.keyboard-neural-lm`), after the keys
+  the keyboard), on its own serial queue (`dev.hushrelay.ios.keyboard-neural-lm`), after the keys
   are up, with Full Access, and never while the speech model loads
   (`KeyboardViewController.syncTypingLM`). Memory decides the rest (`TypingLMBudget`): a
   load needs 48 MB of room. That covers the first load in a process too, when Core ML

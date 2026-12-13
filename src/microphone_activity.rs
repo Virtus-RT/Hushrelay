@@ -239,8 +239,8 @@ pub(crate) struct OutputProcess {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn is_hushrelay_bundle(bundle_id: &str) -> bool {
     let bundle_id = bundle_id.to_ascii_lowercase();
-    bundle_id == "ai.virtus.hushrelay"
-        || bundle_id == "ai.virtus.hushrelay.test"
+    bundle_id == "dev.hushrelay.macos"
+        || bundle_id == "dev.hushrelay.macos.test"
         || crate::desktop::onboarding::LEGACY_MAC_BUNDLE_IDS
             .iter()
             .any(|legacy| legacy.eq_ignore_ascii_case(&bundle_id))
@@ -1334,7 +1334,7 @@ mod tests {
             process(12, "com.google.Chrome.helper", "com.google.Chrome", false),
             process(20, "com.apple.Music", "com.apple.Music", true),
             // Hushrelay's own audio never joins a tap, even naming a retired build.
-            process(30, "ai.virtus.hushrelay", "ai.virtus.hushrelay", true),
+            process(30, "dev.hushrelay.macos", "dev.hushrelay.macos", true),
             process(31, "com.kitlangton.hex2", "com.kitlangton.hex2", true),
         ];
         assert_eq!(
@@ -1352,7 +1352,7 @@ mod tests {
             [21]
         );
         assert!(app_process_objects("com.apple.Safari", &processes).is_empty());
-        assert!(app_process_objects("ai.virtus.hushrelay", &processes).is_empty());
+        assert!(app_process_objects("dev.hushrelay.macos", &processes).is_empty());
         assert!(app_process_objects("com.kitlangton.hex2", &processes).is_empty());
         // Reading the same processes in another order is not a change, so
         // the tap is not rebuilt for it.
@@ -1400,8 +1400,8 @@ mod tests {
     #[test]
     fn hushrelay_is_never_an_app_a_meeting_records() {
         for bundle_id in [
-            "ai.virtus.hushrelay",
-            "ai.virtus.hushrelay.test",
+            "dev.hushrelay.macos",
+            "dev.hushrelay.macos.test",
             "COM.KITLANGTON.HEX2",
             "com.kitlangton.Hex",
             "com.kitlangton.Hex.debug",
@@ -1623,7 +1623,7 @@ mod tests {
                 Some("app.zen-browser.zen"),
                 true,
             ),
-            ("ai.virtus.hushrelay", "Hushrelay", None, false),
+            ("dev.hushrelay.macos", "Hushrelay", None, false),
             ("zoom", "Zoom", Some("us.zoom.xos"), false),
             (
                 "ms-teams.exe",

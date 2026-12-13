@@ -43,6 +43,6 @@ summary later.
 
 ## Not built yet
 
-Opening a `.hushrelaymeeting` file on the iPhone (the review sheet, Add, Undo, the `ai.virtus.hushrelay.meeting`
+Opening a `.hushrelaymeeting` file on the iPhone (the review sheet, Add, Undo, the `dev.hushrelay.meeting`
 document type) and `merge.json` / `write.json` shared cases: the reader already implements the whole of step 1 to
-19 of the spec. The exported type `ai.virtus.hushrelay.meeting` is declared so the share sheet names the file's type.
+19 of the spec. The exported type `dev.hushrelay.meeting` is declared so the share sheet names the file's type.

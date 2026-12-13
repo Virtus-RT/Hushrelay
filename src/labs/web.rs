@@ -1,5 +1,5 @@
 //! The labs Hushrelay's website lists: `site/src/labs.json`, from which the site
-//! builds a page and a social card per lab at `/hushrelay/labs/<id>`. Only the
+//! builds a page and a social card per lab at `/labs/<id>`. Only the
 //! test below reads it: it fails when the file is out of date with this
 //! registry, and `HUSHRELAY_UPDATE_LABS_JSON=1 scripts/check labs::web` rewrites it.
 

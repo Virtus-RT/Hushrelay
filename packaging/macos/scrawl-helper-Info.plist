@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>
-  <string>ai.virtus.hushrelay.scrawl-helper</string>
+  <string>dev.hushrelay.macos.scrawl-helper</string>
   <key>CFBundleName</key>
   <string>Hushrelay</string>
   <key>NSCameraUsageDescription</key>

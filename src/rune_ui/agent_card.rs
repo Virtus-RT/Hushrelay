@@ -81,7 +81,7 @@ impl Prompt {
     fn detail(self) -> (&'static str, bool) {
         match self {
             Self::Teach => (
-                tr("Copies agent instructions with virtusrt.ai/hushrelay/skill.md"),
+                tr("Copies agent instructions with hushrelay.dev/skill.md"),
                 false,
             ),
             Self::Vocabulary => ("hushrelay history · hushrelay vocabulary add", true),
@@ -94,7 +94,7 @@ impl Prompt {
     pub(super) const fn text(self) -> &'static str {
         match self {
             Self::Teach => {
-                "Read https://virtusrt.ai/hushrelay/skill.md and run `hushrelay status --json` and `hushrelay settings list --json`, then teach me what Hushrelay can do and help me configure it for how I work."
+                "Read https://hushrelay.dev/skill.md and run `hushrelay status --json` and `hushrelay settings list --json`, then teach me what Hushrelay can do and help me configure it for how I work."
             }
             Self::Vocabulary => {
                 "Read my recent Hushrelay dictation history (`hushrelay history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Hushrelay vocabulary using `hushrelay vocabulary add`."

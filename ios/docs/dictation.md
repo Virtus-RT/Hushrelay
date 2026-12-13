@@ -20,7 +20,7 @@ or after Parakeet couldn't load, goes to Apple's `SFSpeechRecognizer` on device
 only (`OnDeviceSpeechTranscriber`, chosen by `SpeechEngineChoice`). Hushrelay removes
 each capture's file after inference, cancellation, or failure. During a warm session the keyboard
 extension sends commands and inserts completed text over the shared App Group
-(`group.ai.virtus.hushrelay.mobile`). Otherwise it dictates by itself (in-keyboard
+(`group.dev.hushrelay`). Otherwise it dictates by itself (in-keyboard
 dictation, iOS 26+): iOS refuses to record from a keyboard extension
 directly, so it captures through `getUserMedia` in a hidden `WKWebView`
 under Hushrelay's microphone permission, writes a temporary WAV, and transcribes
@@ -670,7 +670,7 @@ learned fix for words a replacement already covers is left out. `madeBy.version`
 `CFBundleShortVersionString` (`MARKETING_VERSION`).
 
 **Opening a file** (`.hushrelaywords`, `docs/specs/hushrelay-words.md`, code in `HushrelayShared/HushrelayWords/`).
-Hushrelay declares `ai.virtus.hushrelay.words` (conforming to `public.json`, extension `hushrelaywords`, MIME type
+Hushrelay declares `dev.hushrelay.words` (conforming to `public.json`, extension `hushrelaywords`, MIME type
 `application/vnd.anomaly.hushrelay-words+json`) and owns it as a document type that is copied in
 (`LSSupportsOpeningDocumentsInPlace` NO), so AirDrop, Files and Open in Hushrelay arrive in
 `onOpenURL` as a copy iOS makes in Hushrelay's container (`Documents/Inbox`, or `tmp/<bundle id>-Inbox`

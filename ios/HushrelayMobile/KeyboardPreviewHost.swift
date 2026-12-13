@@ -433,7 +433,7 @@ private struct HostedFieldSpec {
         case "login-email-keyboard":
             return HostedFieldSpec(initialDraft: "", isLightApp: false, darkKeyboard: false, keyboardType: .emailAddress, returnKeyType: .next)
         case "url-dark":
-            return HostedFieldSpec(initialDraft: "https://virtusrt.ai/", isLightApp: false, darkKeyboard: false, keyboardType: .URL, returnKeyType: .go)
+            return HostedFieldSpec(initialDraft: "https://hushrelay.dev/", isLightApp: false, darkKeyboard: false, keyboardType: .URL, returnKeyType: .go)
         case "recording-dark":
             return HostedFieldSpec(initialDraft: "Running 10 min late, ", isLightApp: false, darkKeyboard: false, keyboardType: .default, returnKeyType: .default)
         case "recording-light":

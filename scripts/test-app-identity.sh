@@ -10,7 +10,7 @@ mkdir -p "$bundle/Contents"
 plist="$bundle/Contents/Info.plist"
 cp "$root/app/Info.plist" "$plist"
 
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = ai.virtus.hushrelay ]
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = dev.hushrelay.macos ]
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")" = hushrelay ]
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = Hushrelay ]
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = Hushrelay ]
@@ -31,7 +31,7 @@ expect_rejection 'wrong bundle identifier'
 expect_rejection 'wrong bundle identifier'
 /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.kitlangton.hex2' "$plist"
 expect_rejection 'wrong bundle identifier'
-/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier ai.virtus.hushrelay' "$plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier dev.hushrelay.macos' "$plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable hushrelay-watch' "$plist"
 expect_rejection 'wrong executable name'
 /usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable hushrelay' "$plist"

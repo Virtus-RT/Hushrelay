@@ -12,7 +12,7 @@ mkdir -p "$work/classes"; adb shell mkdir -p "$dev"
 "$bt/d8" --min-api 31 --lib "$lib" --output "$work/replay-dex.jar" "$work/replay-classes.jar"
 adb push "$work/replay-dex.jar" "$dev/replay.jar" >/dev/null
 adb shell chmod 444 "$dev/replay.jar"
-apk=$(adb shell pm path ai.virtus.hushrelay | tr -d '\r' | sed 's/^package://')
+apk=$(adb shell pm path dev.hushrelay.android | tr -d '\r' | sed 's/^package://')
 adb push app/src/main/assets/typing/never-suggest.tsv "$dev/never-suggest.tsv" >/dev/null
 mkdir -p "$T/outputs"
 for lang in en es de nb fr it; do

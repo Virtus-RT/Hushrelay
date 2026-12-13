@@ -13,9 +13,9 @@ use crate::audio::voice_filter::{
 };
 
 const HUSHRELAY_MICROPHONE_NAME: &str = "Hushrelay Microphone";
-const HUSHRELAY_MICROPHONE_UID: &str = "ai.virtus.hushrelay.microphone";
+const HUSHRELAY_MICROPHONE_UID: &str = "dev.hushrelay.macos.microphone";
 const HUSHRELAY_MICROPHONE_SINK_NAME: &str = "Hushrelay Microphone (Internal Sink)";
-const HUSHRELAY_MICROPHONE_SINK_UID: &str = "ai.virtus.hushrelay.microphone.sink";
+const HUSHRELAY_MICROPHONE_SINK_UID: &str = "dev.hushrelay.macos.microphone.sink";
 const HUSHRELAY_MICROPHONE_SAMPLE_RATE: u32 = 48_000;
 
 /// Capacity of the lock-free capture-to-sink ring buffer in 48 kHz mono samples (~341 ms).
@@ -547,9 +547,9 @@ impl LinearResampler {
 // ── Status, Bundled Driver Discovery, and Privileged Install/Uninstall ──────
 
 const INSTALLED_DRIVER_PATH: &str = "/Library/Audio/Plug-Ins/HAL/HushrelayMicrophone.driver";
-const EXPECTED_DRIVER_BUNDLE_ID: &str = "ai.virtus.hushrelay.microphone.driver";
-/// A Developer ID application from Anomaly's team (`5NZ4Q7NXJ4`) named
-/// `ai.virtus.hushrelay.microphone.driver`: what `app/update-requirement.txt`
+const EXPECTED_DRIVER_BUNDLE_ID: &str = "dev.hushrelay.macos.microphone.driver";
+/// A Developer ID application from Anomaly's team (`YG8TW2523B`) named
+/// `dev.hushrelay.macos.microphone.driver`: what `app/update-requirement.txt`
 /// requires of `Hushrelay.app`, minus `notarized`, since notarization is the
 /// app's and a nested plug-in has no ticket of its own. The release build
 /// signs the driver with the same identity it signs `Hushrelay.app` with.
@@ -1956,7 +1956,7 @@ mod tests {
         );
         let update = include_str!("../../app/update-requirement.txt");
         assert_eq!(team_id(DRIVER_REQUIREMENT), team_id(update));
-        assert_eq!(team_id(DRIVER_REQUIREMENT), Some("5NZ4Q7NXJ4"));
+        assert_eq!(team_id(DRIVER_REQUIREMENT), Some("YG8TW2523B"));
     }
 
     #[cfg(target_os = "macos")]

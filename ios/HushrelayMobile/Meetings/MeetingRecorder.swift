@@ -19,7 +19,7 @@ final class MeetingRecorder {
         case noMicrophone
     }
 
-    private static let log = Logger(subsystem: "ai.virtus.hushrelay.mobile", category: "meeting-recorder")
+    private static let log = Logger(subsystem: "dev.hushrelay.ios", category: "meeting-recorder")
 
     private let engine = AVAudioEngine()
     private var writer: MeetingChunkWriter?

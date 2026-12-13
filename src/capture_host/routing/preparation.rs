@@ -653,7 +653,7 @@ mod tests {
         assert_eq!(live.rule_folder(None), Some(root.clone()));
         assert_eq!(live.rule_folder(Some("")), Some(root.clone()));
         assert_eq!(
-            live.rule_folder(Some("ai.virtus.hushrelay")),
+            live.rule_folder(Some("dev.hushrelay.macos")),
             None,
             "a bundle ID keys that app's rule instead"
         );

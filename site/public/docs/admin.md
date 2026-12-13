@@ -1,14 +1,14 @@
 # Managing Hushrelay in an organization
 
 Administrators can turn Hushrelay features off on managed Macs with a configuration
-profile. Served at https://virtusrt.ai/hushrelay/docs/admin.
+profile. Served at https://hushrelay.dev/docs/admin.
 
 These keys are **macOS only**. Windows reads only `DisableUpdates` (a DWORD
 under `HKLM` or `HKCU\SOFTWARE\Policies\Anomaly\Hushrelay`), and Linux reads none.
 
 ## Keys
 
-All keys are Booleans in the `ai.virtus.hushrelay` preference domain. A key counts only
+All keys are Booleans in the `dev.hushrelay.macos` preference domain. A key counts only
 when a configuration profile forces it (`CFPreferencesAppValueIsForced`), so a
 value someone writes with `defaults write` locks nothing. Hushrelay reads them at
 launch; a changed profile applies after Hushrelay relaunches.
@@ -50,7 +50,7 @@ back what they had chosen.
   <array>
     <dict>
       <key>PayloadType</key>
-      <string>ai.virtus.hushrelay</string>
+      <string>dev.hushrelay.macos</string>
       <key>PayloadIdentifier</key>
       <string>com.example.hushrelay.settings</string>
       <key>PayloadUUID</key>
@@ -73,7 +73,7 @@ back what they had chosen.
 
 Replace the identifiers and UUIDs with your own and leave out the keys you
 don't need. Most MDM tools (Jamf, Kandji, Intune, Mosyle) accept the inner
-dictionary as a custom settings payload for the `ai.virtus.hushrelay` domain.
+dictionary as a custom settings payload for the `dev.hushrelay.macos` domain.
 
 To check what Hushrelay sees on a Mac: `hushrelay labs` lists Labs features as `managed`,
 `hushrelay settings get meetings.enabled` reports it as not writable, and Hushrelay's

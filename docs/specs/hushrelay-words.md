@@ -341,7 +341,7 @@ replacements · 2 already there · kept yours for 1 · Undo", or "No new words i
 | --- | --- | --- | --- |
 | Extension | `.hushrelaywords` | `.hushrelaywords` | `.hushrelaywords` |
 | MIME type | `application/vnd.anomaly.hushrelay-words+json` (declared by Hushrelay; not registered with IANA) | the same | the same |
-| Opening | **Open…** in the Vocabulary sheet: a file dialog filtered to `*.hushrelaywords`, with All files | exported type `ai.virtus.hushrelay.words`, conforming to `public.json`, tags `hushrelaywords` and the MIME type; a document type Hushrelay owns (`LSHandlerRank` Owner), copied in (`LSSupportsOpeningDocumentsInPlace` NO); AirDrop, Files and Open in Hushrelay all arrive there | an `ACTION_VIEW` filter and an `ACTION_SEND` filter (below), plus **Open a words file…** in Settings (`ACTION_OPEN_DOCUMENT`, `*/*`) |
+| Opening | **Open…** in the Vocabulary sheet: a file dialog filtered to `*.hushrelaywords`, with All files | exported type `dev.hushrelay.words`, conforming to `public.json`, tags `hushrelaywords` and the MIME type; a document type Hushrelay owns (`LSHandlerRank` Owner), copied in (`LSSupportsOpeningDocumentsInPlace` NO); AirDrop, Files and Open in Hushrelay all arrive there | an `ACTION_VIEW` filter and an `ACTION_SEND` filter (below), plus **Open a words file…** in Settings (`ACTION_OPEN_DOCUMENT`, `*/*`) |
 | Saving | **Export…**: a save dialog named `hushrelay-words.hushrelaywords` | the share sheet (AirDrop, Save to Files…) | the share sheet (`ACTION_SEND` through a `FileProvider`) and Save to… (`ACTION_CREATE_DOCUMENT`) |
 | Size a reader must accept | 8 MiB | 8 MiB | 8 MiB |
 

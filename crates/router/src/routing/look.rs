@@ -1825,7 +1825,7 @@ mod tests {
             assert_eq!(clue.source, Source::AppRule, "{id}");
         }
         // Other apps and near-misses still name their projects.
-        assert!(!is_opencode("ai.virtus.hushrelay"));
+        assert!(!is_opencode("dev.hushrelay.macos"));
         assert!(!is_opencode("com.kitlangton.opencode"));
         assert!(!is_tool("com.example.rune"));
     }

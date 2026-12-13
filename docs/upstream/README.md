@@ -32,5 +32,5 @@ Jex's first adoption is `git cherry-pick vendor/jex` (its one commit is the whol
   without touching the working tree. Never pushes.
 - `delta.py`: summarises how a renamed upstream tree differs from ours (`our-delta.txt`).
 
-The bundle id prefix stays `ai.virtus.hushrelay`; changing it is a separate, later step. Licence texts and
+The Linux app id stays `ai.virtus.hushrelay`; the macOS, iOS and Android ids are `dev.hushrelay.macos`, `dev.hushrelay.ios` and `dev.hushrelay.android`. Licence texts and
 `THIRD_PARTY_NOTICES.md` are never rewritten.

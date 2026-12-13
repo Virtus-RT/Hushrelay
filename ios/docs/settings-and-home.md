@@ -14,13 +14,13 @@ Dictate, and five rows that each open a short page, then **iOS Settings ↗**
 [What's new](#whats-new-hexmobilewhatsnew)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
 [Send feedback](#send-feedback-hexmobilefeedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
-Linux** (the desktop app, at `https://virtusrt.ai/hushrelay`), then **Acknowledgements**.
+Linux** (the desktop app, at `https://hushrelay.dev`), then **Acknowledgements**.
 After 10 completed dictations (counted silently in the App Group under
 `successful_dictation_count`), the container app invokes Apple's native StoreKit review
 prompt at most once per `CFBundleShortVersionString` on a calm Home open (never inside the
 keyboard extension, onboarding, a link handoff, or active dictation). Privacy policy (App Review
 5.1.1(i)) and Support open in Safari inside Hushrelay (`HushrelayLinks`, base URL
-`https://virtusrt.ai/hushrelay`). Each row has a one-line description at most. While Home or its
+`https://hushrelay.dev`). Each row has a one-line description at most. While Home or its
 setup sheet shows (and Hushrelay is active), Home reads the setup state once a second
 (`KeyboardSetupMonitor.refresh`), as well as when Hushrelay comes to the foreground and when the
 keyboard reports Full Access, so a change made with Hushrelay still in front (the keyboard's Allow
@@ -193,7 +193,7 @@ Send feedback (row)
   it, make a new key and revoke the old one in Bellhop › Settings › Report keys, change the
   xcconfig (or set the override), and ship a build: builds with the old key then say feedback
   is unavailable. Each send that works logs `feedback sent as #<number>` (subsystem
-  `ai.virtus.hushrelay.mobile`, category `feedback`).
+  `dev.hushrelay.ios`, category `feedback`).
 - **Simulator proof** (debug builds only): `--feedback-log-request` writes each request
   (headers without the key, the payload, each picture's bytes and pixel size) and each answer
   to Documents/feedback-requests; `--feedback-key <key>` and `--feedback-endpoint <url>`

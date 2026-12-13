@@ -21,7 +21,7 @@ GitHub wraps each artifact in a zip; unzip it first.
 
 ## macOS (Apple silicon, macOS 15 or later)
 
-The test app is **Hushrelay Test.app** (bundle ID `ai.virtus.hushrelay.test`),
+The test app is **Hushrelay Test.app** (bundle ID `dev.hushrelay.macos.test`),
 ad-hoc signed and never checks for updates. Its own name and bundle ID let it sit
 beside a released `Hushrelay.app` without touching that app's permissions, login
 item, or updates. It also keeps its own data: settings, models, History, and
@@ -63,7 +63,7 @@ installers carry the signed engine and work with it on.
    replace a newer one: uninstall that first from Apps & Features (settings are
    kept). Or skip the installer and run the bare `hushrelay-<version>-windows-<arch>.exe` from any folder.
 3. The test build never self-updates. To return to the release, run the
-   release installer from <https://virtusrt.ai/hushrelay>.
+   release installer from <https://hushrelay.dev>.
 
 ## Linux (x86_64 or ARM64)
 

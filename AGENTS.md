@@ -12,7 +12,7 @@
 
 ## Product & Surface Rules
 
-Hushrelay is a local, observable native-Rust voice appliance (`ai.virtus.hushrelay`) for macOS, Linux (X11 and compatible Wayland), and Windows (x64 and ARM64). User settings persist in `<Application Support>/hushrelay/settings.json`; deterministic personal transcript transformations live in `~/.config/hushrelay/hushrelay.config.ts` (QuickJS; contract at `site/public/docs/transforms.md`). Full documentation index: [`docs/README.md`](docs/README.md).
+Hushrelay is a local, observable native-Rust voice appliance (app ids: `dev.hushrelay.macos`, `dev.hushrelay.ios`, `dev.hushrelay.android`; Linux keeps `ai.virtus.hushrelay`) for macOS, Linux (X11 and compatible Wayland), and Windows (x64 and ARM64). User settings persist in `<Application Support>/settings.json`; deterministic personal transcript transformations live in `~/.config/hushrelay/hushrelay.config.ts` (QuickJS; contract at `site/public/docs/transforms.md`). Full documentation index: [`docs/README.md`](docs/README.md).
 
 - **Labs gate (`src/labs/feature.rs`):**
   Every build shows General, Output, History, **Meetings** (off by default on desktop via `meetings.enabled`; on by default on iOS and Android, with recording starting only on an explicit Record press), **Annotate** (on by default via `capture.enabled`), and Labs. **New, unproven, user-requested, and externally contributed features land in Labs, off by default** — never add a master switch or ship them on by default. Each `labs::Feature` declares its settings key, group, OSes, and audience (`Everyone` or `Dev`; stable builds never list, accept, or run `Dev` labs). Gate where the feature's work starts (worker, thread, capture), not only its UI. Adding, graduating (`GRADUATED` in `src/labs/cli.rs`), or retiring a lab keeps saved settings loading, regenerates `site/src/labs.json`, and runs the Lab checks below plus `bun test` in `site/`.
@@ -26,7 +26,7 @@ Hushrelay is a local, observable native-Rust voice appliance (`ai.virtus.hushrel
 - **Annotate:** `src/capture_host/`, `crates/{capture,capture-core,router}/` (`cfg(hushrelay_capture)`; [`docs/hushrelay-annotation.md`](docs/hushrelay-annotation.md)).
 - **Desktop hosts & HUD:** `src/{rune_ui,rune_hud,macos_rune,windows,linux,desktop}/`, `src/rune_hud.wgsl` ([`docs/linux.md`](docs/linux.md), [`docs/windows.md`](docs/windows.md), [`docs/nix.md`](docs/nix.md)).
 - **Settings, CLI & network:** `src/{app_settings,control,local_api,personal_commands,net,updater}/`, `src/{app_paths,policy}.rs` ([`docs/cli.md`](docs/cli.md), [`docs/transcript-cli.md`](docs/transcript-cli.md), [`docs/downloads.md`](docs/downloads.md), [`docs/plans/release-service.md`](docs/plans/release-service.md)).
-- **Ecosystem:** `sdk/typescript/` (`@kitlangton/hushrelay`), `site/` (Worker for `virtusrt.ai/hushrelay`), `perf/` ([`docs/perf.md`](docs/perf.md)), `ios/` and `android/` ([`docs/specs/hushrelay-words.md`](docs/specs/hushrelay-words.md)).
+- **Ecosystem:** `sdk/typescript/` (`@kitlangton/hushrelay`), `site/` (Worker for `hushrelay.dev`), `perf/` ([`docs/perf.md`](docs/perf.md)), `ios/` and `android/` ([`docs/specs/hushrelay-words.md`](docs/specs/hushrelay-words.md)).
 
 ## Cross-Cutting Invariants
 

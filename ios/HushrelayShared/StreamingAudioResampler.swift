@@ -563,7 +563,7 @@ nonisolated final class KeyboardPCMFile: @unchecked Sendable {
     static let wavHeaderBytes = 44
     /// Maximum even PCM16 `data` payload that fits in a 32-bit RIFF chunk (`36 + dataBytes <= UInt32.max`).
     static let maxDataBytes = Int64(UInt32.max - 36) & ~1
-    private static let writerQueue = DispatchQueue(label: "ai.virtus.hushrelay.keyboard.pcm-writer", qos: .userInitiated)
+    private static let writerQueue = DispatchQueue(label: "dev.hushrelay.ios.keyboard.pcm-writer", qos: .userInitiated)
 
     let url: URL
     let inputSampleRate: Double

@@ -69,13 +69,13 @@ impl Ineligible {
     fn message(self) -> &'static str {
         match self {
             Self::NotInstalled => {
-                "This copy of Hushrelay can't update itself because the Hushrelay installer didn't install it. Install Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because the Hushrelay installer didn't install it. Install Hushrelay from hushrelay.dev to get updates in the app."
             }
             Self::OutsideProfile => {
-                "This copy of Hushrelay can't update itself because it's installed outside your user folder. Reinstall Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because it's installed outside your user folder. Reinstall Hushrelay from hushrelay.dev to get updates in the app."
             }
             Self::Receipt => {
-                "This copy of Hushrelay can't update itself because its install record is from another installer. Reinstall Hushrelay from virtusrt.ai/hushrelay to get updates in the app."
+                "This copy of Hushrelay can't update itself because its install record is from another installer. Reinstall Hushrelay from hushrelay.dev to get updates in the app."
             }
         }
     }

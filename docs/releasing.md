@@ -2,9 +2,9 @@
 
 One run of the **Release** workflow (`.github/workflows/release.yml`)
 builds, signs, and publishes every platform from one commit to the Anomaly
-release service (`anomalyco/release`, `https://virtusrt.ai/release`). Hushrelay's
+release service (`anomalyco/release`, `https://dl.hushrelay.dev/release`). Hushrelay's
 names on the service are in [`plans/release-service.md`](plans/release-service.md).
-The service's dev stage, `https://dev.virtusrt.ai/release`, is only for testing
+The service's dev stage, `https://dl-dev.hushrelay.dev/release`, is only for testing
 the release service itself: Hushrelay never publishes to it or reads from it. Builds
 are tested before stable on the production service's `dev` channel.
 
@@ -33,7 +33,7 @@ Release (push to dev: dev channel; workflow_dispatch on dev: channel check | dev
 ├─ plan                     .github/release/plan.sh: version, channel, tag, notes
 ├─ build                    build-desktop.yml: Linux x64 + ARM64 (Ubuntu 24.04) executables, .deb,  [build]
 │                           .rpm (installed and run on Ubuntu and Fedora); Windows x64 + ARM64
-├─ build-macos              Hushrelay.app as ai.virtus.hushrelay, ad-hoc signed (HUSHRELAY_RELEASE_UNSIGNED)             [build]
+├─ build-macos              Hushrelay.app as dev.hushrelay.macos, ad-hoc signed (HUSHRELAY_RELEASE_UNSIGNED)             [build]
 ├─ sign-macos               Developer ID inside-out, notarize + staple, ZIP + DMG (sign-macos.sh)     [release]
 ├─ verify-macos             validate-app.sh, Gatekeeper, updater requirement, launch                 [build]
 ├─ sign-windows             Azure Artifact Signing of both hushrelay.exe, Authenticode check                [release]
@@ -65,7 +65,7 @@ stable release, run **Deploy** (`deploy.yml`) from `production`.
 ### Signing values (`release` environment)
 
 - macOS: secret `shared/APPLE_SIGNING_CERTIFICATE` (base64 `.p12`, no password,
-  with the Developer ID Application identity for team `5NZ4Q7NXJ4`), secret
+  with the Developer ID Application identity for team `YG8TW2523B`), secret
   `shared/APPLE_NOTARY_KEY` (the App Store Connect API `.p8`), and variables
   `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID`. `macos-credentials.sh`
   imports them into a throwaway keychain and prints nothing secret.
@@ -82,10 +82,10 @@ that job only, no environment).
 
 ### Who can change the boundary
 
-`.github/CODEOWNERS` names @thdxr for `/.github/`. GitHub has no push rulesets
+`.github/CODEOWNERS` names @slashdevcorpse for `/.github/`. GitHub has no push rulesets
 (file-path restrictions) for public repositories, so the lock is the branch
-ruleset "release boundary (.github needs Dax)" on `dev` and `production`:
-pull requests only, with code-owner review, and Dax as the one bypass actor.
+ruleset "release boundary (.github needs @slashdevcorpse)" on `dev` and `production`:
+pull requests only, with code-owner review, and @slashdevcorpse as the one bypass actor.
 Repository admins can still change rulesets.
 
 ## The release service
@@ -134,7 +134,7 @@ clients check HTTPS, each file's size and SHA-256, and the OS code signature
 
 ## Homebrew
 
-`packaging/homebrew/hushrelay.rb` is the cask `anomalyco/tap/hex`: the `ai.virtus.hushrelay`
+`packaging/homebrew/hushrelay.rb` is the cask `anomalyco/tap/hex`: the `dev.hushrelay.macos`
 app from the release's `macos-arm64-dmg` file URL and SHA-256, `auto_updates
 true` (Hushrelay updates any writable `Hushrelay.app` itself), a livecheck on the stable
 manifest, and zap paths for the new identity and the shared `hushrelay` data folder.
@@ -149,8 +149,8 @@ secrets; the `homebrew` job pushes that verified file with the tap deploy key
   every platform as `0.0.0-dev-<run number>` in `release` and publishes
   nothing anywhere: a dry run of the build and packaging.
 - `dev` publishes a build of `dev` to the production service's `dev`
-  channel (`https://virtusrt.ai/release/hex/desktop/dev.json`), which installs
-  set to the Dev update channel follow and `https://virtusrt.ai/hushrelay/download/dev`
+  channel (`https://dl.hushrelay.dev/release/hex/desktop/dev.json`), which installs
+  set to the Dev update channel follow and `https://hushrelay.dev/download/dev`
   links. Every push to `dev` runs it, except pushes that change only `docs/`,
   `site/`, or Markdown; a running dev release always finishes, and only the newest push that lands meanwhile waits to run next (GitHub drops the ones between), and
   `gh workflow run release.yml --ref dev -f channel=dev`
@@ -160,8 +160,8 @@ secrets; the `homebrew` job pushes that verified file with the tap deploy key
   (`scripts/release-dev-notes.sh`); once the build is published they replace
   `dev-notes.json` on the one-commit `dev-notes` branch
   (`.github/release/publish-dev-notes.sh`, GITHUB_TOKEN only), which
-  `https://virtusrt.ai/hushrelay/files/dev-notes.json`, the changelog at
-  `https://virtusrt.ai/hushrelay/dev` (the dev release's `notes_url`), and the app's
+  `https://hushrelay.dev/files/dev-notes.json`, the changelog at
+  `https://hushrelay.dev/dev` (the dev release's `notes_url`), and the app's
   Restart to update read. A one-commit branch, not a bucket: the file changes
   without a credential and the site Worker serves it. The
   version is `0.0.0-dev-<run number>`, as OpenCode numbers its dev builds.
@@ -187,7 +187,7 @@ secrets; the `homebrew` job pushes that verified file with the tap deploy key
   run finishing.
 - `stable`, dispatched from `dev` (`gh workflow run release.yml
   --ref dev -f channel=stable`), publishes the crate
-  version from `Cargo.toml` to `https://virtusrt.ai/release`, the AUR, and
+  version from `Cargo.toml` to `https://dl.hushrelay.dev/release`, the AUR, and
   Homebrew. It needs every platform signed and `docs/releases/<version>.md`,
   and refuses a version already tagged `v<version>` or `app-v<version>`.
   Tags trigger nothing. Only last, once every platform and the release
@@ -208,7 +208,7 @@ Publish from `dev`. `production` is for site deploys only and moves by
 fast-forward from `dev`.
 
 A stable release is one Release Radar thread in `#abattoir`: the pre-flight
-and the draft notes are posted there, Kit or Dax approves there, and the
+and the draft notes are posted there, Kit or @slashdevcorpse approves there, and the
 announcement closes it. Steps 1 and 2 need no one's go-ahead and publish
 nothing; nothing after them starts before the approval in step 3.
 
@@ -216,9 +216,9 @@ nothing; nothing after them starts before the approval in step 3.
 Release Radar (one #abattoir thread per stable release)
 ├─ 1 pre-flight   Release, channel: check, on the tip of dev        publishes nothing
 ├─ 2 draft        prep PR: version bump + docs/releases/<version>.md
-├─ 3 approve      check run, onboarding scenes, and notes in the thread → go from Kit or Dax
+├─ 3 approve      check run, onboarding scenes, and notes in the thread → go from Kit or @slashdevcorpse
 ├─ 4 release      merge the prep PR → Release, channel: stable → tag v<version>
-├─ 5 site         fast-forward production → Deploy → download buttons and /hushrelay/changelog
+├─ 5 site         fast-forward production → Deploy → download buttons and /changelog
 └─ 6 announce     the thread gets the changelog and GitHub release links
 ```
 
@@ -227,17 +227,17 @@ Release Radar (one #abattoir thread per stable release)
    signs, and verifies every platform, runs the full Linux, macOS, and
    Windows suites and the onboarding gate (`scripts/check-onboarding.sh`),
    and publishes nothing. Every push to `dev` has already published its
-   dev-channel build (`https://virtusrt.ai/release/hex/desktop/dev.json`), so
+   dev-channel build (`https://dl.hushrelay.dev/release/hex/desktop/dev.json`), so
    installs on the Dev update channel are running the candidate.
 2. Draft. Open the prep pull request: bump `version` in `Cargo.toml` (and
    `Cargo.lock`) and add `docs/releases/<version>.md`. That file is the
    release's notes everywhere: the GitHub release's body and the release's
-   entry on `https://virtusrt.ai/hushrelay/changelog`
+   entry on `https://hushrelay.dev/changelog`
    (`site/src/changelog.ts`: a `## Hushrelay <version>` title, `###` sections such
    as new, labs, and fixes, bullets, and `>` callouts for upgrade notes).
 3. Approve. Post the check run, the onboarding result with its scene images,
    and the prep pull request in the release's `#abattoir` thread. A stable
-   release needs an explicit go there from Kit or Dax.
+   release needs an explicit go there from Kit or @slashdevcorpse.
 4. Release. Merge the prep pull request, confirm it is the tip of `dev`, and
    dispatch Release on `dev` with `channel: stable`
    (`gh workflow run release.yml --ref dev -f channel=stable`); check the
@@ -245,23 +245,23 @@ Release Radar (one #abattoir thread per stable release)
    and after publishing tags it `v<version>`.
 5. Site. Fast-forward `production` to the released commit. Deploy rebuilds
    the site there: the download buttons read the new stable release from the
-   service, and `/hushrelay/changelog` gains the release from its notes file, with
+   service, and `/changelog` gains the release from its notes file, with
    nothing to edit by hand. `README.md` links the version-less
-   `/hushrelay/download/<target>` routes, so it needs no bump. `docs/releases/` is
+   `/download/<target>` routes, so it needs no bump. `docs/releases/` is
    not a site deploy path: dispatch Deploy on `production` when the
    fast-forward brought no `site/` change.
 6. Announce. Reply in the thread with
-   `https://virtusrt.ai/hushrelay/changelog#<version>` and the GitHub release once the
+   `https://hushrelay.dev/changelog#<version>` and the GitHub release once the
    site shows the release.
 7. First release on the service only: set the informational item's version in
    `packaging/macos/legacy-appcast.xml` (a 2.4.0 / build 20400 placeholder) to
    the release, push it, deploy the old hosts' redirect, and publish the
    item for 2.3.1 Macs (both below, "Transition from Kit's hosting").
 
-The Anomaly-signed macOS bundle uses `ai.virtus.hushrelay` (SDK helper
-`ai.virtus.hushrelay.service`, virtual microphone driver `ai.virtus.hushrelay.microphone.driver`,
-test build `ai.virtus.hushrelay.test`). Compared to 2.3.1 (`com.kitlangton.hex2`),
-macOS treats `ai.virtus.hushrelay` as a new app (fresh Microphone, Accessibility,
+The Anomaly-signed macOS bundle uses `dev.hushrelay.macos` (SDK helper
+`dev.hushrelay.macos.service`, virtual microphone driver `dev.hushrelay.macos.microphone.driver`,
+test build `dev.hushrelay.macos.test`). Compared to 2.3.1 (`com.kitlangton.hex2`),
+macOS treats `dev.hushrelay.macos` as a new app (fresh Microphone, Accessibility,
 Screen & System Audio Recording, Launch at login, and `DisableUpdates`
 managed-preference domain), while settings, history, and models live in `hushrelay`
 (2.3.1's `voice-control` is not imported).
@@ -271,16 +271,17 @@ release, which installs follow.
 
 ## Hosting
 
-Hushrelay lives under one path on virtusrt.ai (no subdomains) until a vanity domain
-exists. `site/cloudflare.config.ts` defines both environments; `--mode`
+Hushrelay's site lives at the root of `hushrelay.dev` (`dev.hushrelay.dev` for the dev site),
+and the release service is `dl.hushrelay.dev/release` (`dl-dev.hushrelay.dev/release` for its
+dev stage). `site/cloudflare.config.ts` defines both environments; `--mode`
 picks one:
 
 ```ts
 cloudflare.config.ts (cf deploy --prebuilt --mode <mode>, from CI only)
-├─ production: Worker hushrelay-production-site  routes virtusrt.ai/hushrelay, virtusrt.ai/hushrelay/*         bucket hushrelay-production-files
-└─ dev:        Worker hushrelay-dev-site         routes dev.virtusrt.ai/hushrelay, dev.virtusrt.ai/hushrelay/* bucket hushrelay-production-files
+├─ production: Worker hushrelay-production-site  route hushrelay.dev/*                 bucket hushrelay-production-files
+└─ dev:        Worker hushrelay-dev-site         route dev.hushrelay.dev/*             bucket hushrelay-production-files
 
-https://virtusrt.ai/hushrelay/                      the site; downloads read the service's stable manifest at build time
+https://hushrelay.dev/                      the site; downloads read the service's stable manifest at build time
 ├─ download/dev                            302 to the dev channel's macos-arm64-dmg, read per request
 ├─ dev                                     the dev builds' changelog, rendered per request from the dev-notes branch
 ├─ changelog                               the stable changelog, built with the site from docs/releases/<X.Y.Z>.md
@@ -302,11 +303,11 @@ service has a stable Hushrelay release they name the frozen 2.3.1 downloads. The
 installers fetch the stable manifest, download their target, check its size
 and SHA-256, and write the direct-install receipt.
 
-`/hushrelay/download/dev` is the permanent team link to the newest Mac dev build:
+`/download/dev` is the permanent team link to the newest Mac dev build:
 the Worker reads its host's service `dev.json` on every request and redirects
 to the `macos-arm64-dmg` file, or answers 404 with a plain message when no dev
 release (or no Mac build of it) exists. The release service is another Worker
-on the virtusrt.ai zone, so the site Worker sets the `global_fetch_strictly_public`
+on the hushrelay.dev zone, so the site Worker sets the `global_fetch_strictly_public`
 compatibility flag for that fetch to reach it. A DMG install updates itself
 from the dev channel because it was built for that channel; installs from
 the stable link switch in Settings › General › Update channel, after
@@ -332,18 +333,18 @@ The site's Worker code and assets come from repository code anyone with push
 access can merge, so `.github/release/deploy-site.sh` treats the artifact as
 untrusted: it deploys only the Build Output files, and only if the root config
 is a non-preview build of that mode and the Worker config is exactly that
-mode's Worker (`hushrelay-dev-site` or `hushrelay-production-site`), its two `virtusrt.ai`
-routes, `workersDev`/`previewUrls` off, and the bindings `ASSETS`, `FILES`
+mode's Worker (`hushrelay-dev-site` or `hushrelay-production-site`), its `hushrelay.dev`
+route, `workersDev`/`previewUrls` off, and the bindings `ASSETS`, `FILES`
 (`hushrelay-production-files`, read for the frozen history), and `CANONICAL_HOST`.
 Any other Worker name, route, binding, key, Worker, or Container is refused: a
 binding would give the Worker access to another resource, and the token can
 write every Worker. A change to those parts of `site/cloudflare.config.ts`
-therefore needs the matching change in `deploy-site.sh` (Dax).
+therefore needs the matching change in `deploy-site.sh` (@slashdevcorpse).
 
 Set once by hand on the anomaly account, because the config only binds them:
 the files bucket (`cf deploy` provisions only unnamed bindings; a missing
-named bucket fails the deploy) and an virtusrt.ai `http_config_settings` rule that
-turns off Browser Integrity Check for `/hushrelay/files/` on both hosts (it returned
+named bucket fails the deploy) and a hushrelay.dev `http_config_settings` rule that
+turns off Browser Integrity Check for `/files/` on both hosts (it returned
 403 to Python's default user agent). The site build serves the installers and
 the appcast; the bucket only holds the frozen 2.3.1 feeds and artifacts, which
 the Worker reads and never writes.
@@ -356,7 +357,7 @@ One short-lived token, minted per deploy:
   token issuer in [anomalyco/secrets](https://github.com/anomalyco/secrets)
   and receives a 15-minute account-owned token with Individual Workers Editor
   on that mode's Worker only (`hushrelay-dev-site` or `hushrelay-production-site`) and
-  Workers Routes Write (zone `virtusrt.ai`), pinned to the runner's request IP,
+  Workers Routes Write (zone `hushrelay.dev`), pinned to the runner's request IP,
   at most ten live at once. The script masks it before writing
   `steps.cloudflare-token.outputs.token`, and only the Deploy step receives it
   as `CLOUDFLARE_API_TOKEN`. It has no R2 access: deploying a binding needs
@@ -370,23 +371,23 @@ One short-lived token, minted per deploy:
 
 ## Old clients (2.3.1 and earlier)
 
-`https://virtusrt.ai/hushrelay/files/` keeps serving the 2.3.1
+`https://hushrelay.dev/files/` keeps serving the 2.3.1
 `linux-update.json`, `windows-update.json`, `windows-aarch64-update.json`,
 and their files from `hushrelay-production-files`, frozen: nothing updates them
 anymore, and those installs see no update on their own. The site Worker reads
 the bucket binding; no CI job writes it. The new Hushrelay is effectively a new
 app (new updater, and on macOS a new bundle ID), so:
 
-- **macOS:** the appcast at `/hushrelay/files/appcast.xml` is
+- **macOS:** the appcast at `/files/appcast.xml` is
   `packaging/macos/legacy-appcast.xml`, served by the site build: one
   informational item that tells 2.3.1 users to download the new Hushrelay from
-  https://virtusrt.ai/hushrelay (no enclosure, so Sparkle installs nothing). Edit that
+  https://hushrelay.dev (no enclosure, so Sparkle installs nothing). Edit that
   file and push; Deploy serves it. Superseded (2026-11-02): the 2.3.1
   (`com.kitlangton.hex2`) and Swift (`com.kitlangton.Hex`) feeds offer the
   released `Hushrelay.app` ZIP signed with their shared EdDSA key
   (`CFBundleVersion` >= 30300, `sparkle:minimumSystemVersion` 15.0, `arm64`),
   so Sparkle's Install Update replaces the old app in place; once setup is
-  ready, `ai.virtus.hushrelay` asks any running retired Hushrelay bundle to quit without
+  ready, `dev.hushrelay.macos` asks any running retired Hushrelay bundle to quit without
   importing Swift data. Keep `SUPublicEDKey` in `app/Info.plist`
   (`scripts/validate-app.sh` enforces it).
 - **Windows signer:** the updater accepts only a Valid Authenticode signature
@@ -402,8 +403,8 @@ app (new updater, and on macOS a new bundle ID), so:
 
 Releases up to 2.3.1 compiled `https://downloads.hex.kitlangton.dev` (Kit's
 personal `hex-releases` bucket; the website and installers used the `.com`
-alias); later 2.3.x builds compiled `https://virtusrt.ai/hushrelay/files`. Builds on
-the release service compile `https://virtusrt.ai/release`.
+alias); later 2.3.x builds compiled `https://hushrelay.dev/files`. Builds on
+the release service compile `https://dl.hushrelay.dev/release`.
 
 - `hushrelay-production-files` was seeded with byte copies of every object the old
   bucket served (the 2.3.1 feeds and artifacts, installers, the appcast, DMGs, Sparkle
@@ -412,9 +413,9 @@ the release service compile `https://virtusrt.ai/release`.
   Cloudflare account and serve the bucket directly until the redirect is
   deployed. The redirect is the Worker in `packaging/legacy-downloads/`
   (`hex-legacy-downloads`, routes `downloads.hex.kitlangton.dev/*` and
-  `downloads.hex.kitlangton.com/*` → `https://virtusrt.ai/hushrelay/files/<path>`,
+  `downloads.hex.kitlangton.com/*` → `https://hushrelay.dev/files/<path>`,
   302, path and query preserved). Deploy it with Kit's personal Wrangler
-  login, before the appcast at `/hushrelay/files/appcast.xml` gains the notice, so
+  login, before the appcast at `/files/appcast.xml` gains the notice, so
   old installs reach it on either host:
 
   ```sh
@@ -428,8 +429,8 @@ the release service compile `https://virtusrt.ai/release`.
   frozen 2.3.1 feeds and, once published, the informational appcast item. The
   The same Worker also redirects the legacy website hosts (`hex.kitlangton.dev`
   and `.com`, Custom Domains moved from `hex-voice-site`) with 301s to
-  `https://virtusrt.ai/hushrelay/` (`/download` → `macos-arm64-dmg`, installer scripts →
-  `/hushrelay/files/<name>`). The redirect must stay up while old installs remain;
+  `https://hushrelay.dev/` (`/download` → `macos-arm64-dmg`, installer scripts →
+  `/files/<name>`). The redirect must stay up while old installs remain;
   `wrangler delete` with the same config takes it down (reattach the website
   domains to `hex-voice-site` if rolling back).
 - Kit's bucket stays as it is, frozen at 2.3.1, with its
@@ -463,7 +464,7 @@ jobs that run repository code.
 | `shared/AUR_SSH_KEY` | pushes `hex-bin`; one key for every Anomaly AUR package (`github-actions-hex-aur`) |
 | `shared/HOMEBREW_TAP_DEPLOY_KEY` | pushes `Casks/hex.rb`; one deploy key on `anomalyco/homebrew-tap` for every app (`anomaly-release`) |
 | vars `AZURE_*` | Authenticode (docs/windows-signing.md); not secrets, `azure/login` uses OIDC |
-| `shared/APPLE_SIGNING_CERTIFICATE`, `shared/APPLE_NOTARY_KEY`, vars `APPLE_NOTARY_*` | macOS signing and notarization (team `5NZ4Q7NXJ4`) |
+| `shared/APPLE_SIGNING_CERTIFICATE`, `shared/APPLE_NOTARY_KEY`, vars `APPLE_NOTARY_*` | macOS signing and notarization (team `YG8TW2523B`) |
 | `hushrelay/release/RELEASE_SIGNING_KEY` | ed25519 PEM; signs each Linux executable (`<target>-sig`), public key `.github/release/linux-signing.pub` and `src/updater/linux.rs` |
 | `SPARKLE_ED_PRIVATE_KEY` | old 2.3.1 appcast key; unused, kept for old clients |
 
@@ -474,7 +475,7 @@ its own Worker from the token issuer (`.github/release/cloudflare-token.sh`).
 
 ## Linux packages
 
-- **Direct install** (`curl -fsSL https://virtusrt.ai/hushrelay/files/install-linux.sh | sh`,
+- **Direct install** (`curl -fsSL https://hushrelay.dev/files/install-linux.sh | sh`,
   copied from `.github/release/install-linux.sh` at the site build and served
   by the site Worker; stable, or dev until there is a stable release): the
   user-local version layout plus the `install.json` receipt; it updates
@@ -486,7 +487,7 @@ its own Worker from the token issuer (`.github/release/cloudflare-token.sh`).
   `/usr/lib/systemd/user/hushrelay.service`, from the release service's
   `linux-x64` (`x86_64`) or `linux-arm64` (`aarch64`) file. Not a prebuilt of the official `extra/hex` (a hex dump tool
   that installs `/usr/bin/hx`), so it neither provides nor conflicts with it;
-  its description says so. Maintained under Dax's AUR account.
+  its description says so. Maintained under @slashdevcorpse's AUR account.
 - **.deb and .rpm** `hushrelay` (`packaging/linux/nfpm.yaml`, built by
   `scripts/package-linux.sh` with nfpm in the build jobs): the same three
   files as the AUR package, for x64 and arm64, published as

@@ -5,10 +5,10 @@ cask "hushrelay" do
   url "@URL@"
   name "Hushrelay"
   desc "Local voice dictation"
-  homepage "https://virtusrt.ai/hushrelay/"
+  homepage "https://hushrelay.dev/"
 
   livecheck do
-    url "https://virtusrt.ai/release/hushrelay/desktop/stable.json"
+    url "https://dl.hushrelay.dev/release/hushrelay/desktop/stable.json"
     strategy :json do |json|
       json.dig("release", "version")
     end
@@ -21,14 +21,14 @@ cask "hushrelay" do
   app "Hushrelay.app"
   binary "#{appdir}/Hushrelay.app/Contents/MacOS/hushrelay"
 
-  uninstall quit: "ai.virtus.hushrelay"
+  uninstall quit: "dev.hushrelay.macos"
 
   zap trash: [
     "~/.config/hushrelay",
     "~/Library/Application Support/hushrelay",
-    "~/Library/Caches/ai.virtus.hushrelay",
-    "~/Library/HTTPStorages/ai.virtus.hushrelay",
-    "~/Library/Preferences/ai.virtus.hushrelay.plist",
-    "~/Library/Saved Application State/ai.virtus.hushrelay.savedState",
+    "~/Library/Caches/dev.hushrelay.macos",
+    "~/Library/HTTPStorages/dev.hushrelay.macos",
+    "~/Library/Preferences/dev.hushrelay.macos.plist",
+    "~/Library/Saved Application State/dev.hushrelay.macos.savedState",
   ]
 end

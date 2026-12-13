@@ -59,10 +59,10 @@ enum HushrelayInbox {
         }
     }
 
-    private static let log = Logger(subsystem: "ai.virtus.hushrelay.mobile", category: "inbox")
+    private static let log = Logger(subsystem: "dev.hushrelay.ios", category: "inbox")
     private nonisolated static let folderName = "HushrelayInbox"
     private nonisolated static let coordinationQueue = DispatchQueue(
-        label: "ai.virtus.hushrelay.mobile.inbox",
+        label: "dev.hushrelay.ios.inbox",
         qos: .userInitiated,
         attributes: .concurrent
     )
