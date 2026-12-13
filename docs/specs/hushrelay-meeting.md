@@ -312,6 +312,30 @@ These names are stable identifiers for tests and logs. The words a person sees a
   silently lose them, so it needs a new `format` name. A new `device.kind` or `summarizer.engine` value is additive:
   a version 1 reader leaves the kind out and reads the engine as `unknown`.
 
+### Version 2 (draft): who spoke, and when things were said
+
+Version 2 adds what on-device speaker separation and timed notes need. Every field below is **additive**: a version 1
+reader reads a version 2 file, lists these keys as `unknownField`, and the meeting still means what it says (its lines
+lose only who said them, its next steps only when they were said). Nothing in version 1 changes meaning, `source` keeps
+its three values (a phone's lines stay `room`), and no field holds audio, a voiceprint or an embedding.
+
+**Status.** Draft. No reader reads these fields yet, and writers keep writing `"version": 1` until this section is
+final and `read.json` has version 2 cases that the desktop, iPhone and Android readers all pass. A writer that then
+writes any of them writes `"version": 2`.
+
+| Field | Where | What it is |
+| --- | --- | --- |
+| `voice` | `speakers[]` | A whole number from 1 to 999: the anonymous voice cluster this speaker is (`Speaker 1`, `Speaker 2`, as the desktop shows them). In version 2 a speaker has a `name`, a `voice`, or both; one with only a `voice` is skipped by a version 1 reader as `badEntry`, and its lines read without a speaker. |
+| `from` | `speakers[]` | Where the name or voice came from: `callApp` (what the call app showed), `calendar` (the event's guests), `user` (typed or tapped by the person), or `voice` (separated by voice, unnamed). Any other value is `badField` and left out. |
+| `isRecorder` | `speakers[]` | `true` for the person who recorded, as they confirmed it ("This is me"). At most one speaker; a second `true` is `badField`. Never inferred from a voiceprint the file carries: it carries none. |
+| `ownerSpeaker` | `summary.nextSteps[]` | The id (from `speakers`) of the person a step falls to. A writer also writes `owner` as that speaker's name, so a version 1 reader still shows who. An id not in `speakers` is `badField`. A writer leaves it out when the owner is not sure: it never guesses one. |
+| `atMs` | `summary.nextSteps[]` | Whole milliseconds from the start of the recording, 0 to `durationMs`: the line where the step was agreed. Out of range is `badField`. |
+| `moments` | top level | Up to 200 timed marks, in time order: `{atMs, kind, text}`. `kind` is `bookmark` (the person pressed Bookmark; `text` is its optional label, a line string of at most 120 characters) or `decision` (`text` is a decision from `summary.decisions`, compared by key). The list is checked like `chapters`: `overLimit`, then `badEntry` (not an object, `atMs` not whole, `kind` unknown), then the text rules, then `badTiming` (past `durationMs` or before the moment before it). A `decision` whose text is not in `summary.decisions` is `badEntry`. |
+| `diarizer` | top level | `{engine, version}`: what separated the voices. `engine` is `hushrelayCampPlus` (the desktop's CAM++ clustering, whose `version` is its `DIARIZER_VERSION`) or `fluidAudio` (FluidAudio's diarizer on a phone); any other engine reads as `unknown`. `version` is a whole number from 1. Written only when `speakers` has a `voice`. |
+
+A desktop that reads version 2 keeps `voice`, `from` and `isRecorder` in its speaker table where it has a place for
+them, and the rest in `imported.json` beside the version 1 pieces.
+
 ## Writing
 
 Every writer:
