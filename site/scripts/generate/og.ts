@@ -1,7 +1,6 @@
 // Renders the Open Graph / Twitter card (public/og.png, 1200 × 630): the app icon, the name,
-// and one line. scripts/og/hushrelay-icon.png is the 1024 px icon exported from the built Hushrelay.app
-// (iconutil -c iconset Hushrelay.app/Contents/Resources/AppIcon.icns), so it carries Icon
-// Composer's glass and shadow.
+// and one line. scripts/og/hushrelay-icon.png is the 1024 px icon on the macOS icon grid, rendered
+// from assets/brand/hushrelay-app-icon.svg by `bun run generate:brand`.
 import { chromium } from "playwright"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"

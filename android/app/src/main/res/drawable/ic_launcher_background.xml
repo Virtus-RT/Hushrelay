@@ -1,0 +1,4 @@
+<!-- The launcher icon's tile (assets/brand/hushrelay-app-icon.svg): Virtus ink-95 to ink-100. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="#1c1c1c" android:endColor="#000000" />
+</shape>

@@ -401,16 +401,12 @@ a {
 .wordmark__icon {
   width: 1.35rem;
   height: 1.35rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 4.5;
+  fill: currentColor;
 }
 
+/* The mark's dot: Virtus brand-coral (assets/brand/README.md). */
 .wordmark__core {
-  fill: currentColor;
-  stroke: none;
+  fill: #eb5e42;
 }
 
 /* Meetings beside GitHub, in the same quiet type. */

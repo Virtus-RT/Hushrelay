@@ -1,0 +1,6 @@
+<!-- The launcher icon's mark in colour (assets/brand/hushrelay-app-icon.svg): Virtus ivory-07 and brand-coral. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M10,8a7,7 0,0 1,7 7v34a7,7 0,0 1,-14 0V15a7,7 0,0 1,7 -7ZM54,8a7,7 0,0 1,7 7v34a7,7 0,0 1,-14 0V15a7,7 0,0 1,7 -7Z" android:fillColor="#efebe3" />
+    <path android:pathData="M32,22a10,10 0,1 1,0 20a10,10 0,1 1,0 -20Z" android:fillColor="#eb5e42" />
+</vector>

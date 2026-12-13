@@ -76,11 +76,9 @@ button { font: inherit; color: inherit; }
 .page[data-phase="show"] .header { opacity: 0; pointer-events: none; }
 .wordmark { display: inline-flex; align-items: center; gap: 0.7rem; font-size: 0.8rem; font-weight: 620; letter-spacing: 0.15em; }
 .wordmark__icon { width: 1.45rem; height: 1.45rem; }
-/* Hushrelay's mark: a hexagon, a hexagon inside it, and a solid one inside that. */
-.hushrelaymark { flex: none; fill: none; stroke: currentColor; stroke-linejoin: round; }
-.hushrelaymark__o { stroke-width: 2; }
-.hushrelaymark__i { stroke-width: 1.7; }
-.hushrelaymark__c { fill: currentColor; stroke: none; }
+/* Hushrelay's mark: two pillars and a brand-coral dot between them (assets/brand/README.md). */
+.hushrelaymark { flex: none; fill: currentColor; }
+.hushrelaymark__c { fill: #eb5e42; }
 .badge {
   margin-left: -0.15rem;
   padding: 0.2rem 0.5rem 0.22rem;

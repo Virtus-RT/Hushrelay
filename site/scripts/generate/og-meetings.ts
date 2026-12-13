@@ -8,10 +8,9 @@ import { fileURLToPath } from "node:url"
 
 const font = readFileSync(new URL("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", import.meta.url)).toString("base64")
 
-const mark = (size: number, stroke: string) => `<svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" stroke="${stroke}" stroke-linejoin="round">
-  <path stroke-width="2.4" d="M18 3.1 30.9 10.55v14.9L18 32.9 5.1 25.45v-14.9Z"/>
-  <path stroke-width="2" d="M18 9.1 25.71 13.55v8.9L18 26.9l-7.71-4.45v-8.9Z"/>
-  <path fill="${stroke}" stroke="none" d="m18 13.3 4.07 2.35v4.7L18 22.7l-4.07-2.35v-4.7Z"/>
+const mark = (size: number, fill: string) => `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+  <path fill="${fill}" d="M10 8a7 7 0 0 1 7 7v34a7 7 0 0 1-14 0V15a7 7 0 0 1 7-7ZM54 8a7 7 0 0 1 7 7v34a7 7 0 0 1-14 0V15a7 7 0 0 1 7-7Z"/>
+  <path fill="#eb5e42" d="M32 22a10 10 0 1 1 0 20a10 10 0 1 1 0-20Z"/>
 </svg>`
 
 const html = `<!doctype html>
