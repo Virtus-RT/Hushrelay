@@ -230,6 +230,8 @@ nonisolated struct TypingLearning: Equatable, Sendable {
     static func derive(from corrections: [TypingJournalCorrection]) -> TypingLearning {
         // A fix, an undo or a keep between "its" and "it's" counts toward the one you ended with.
         var endings: [String: (apostrophe: Int, plain: Int)] = [:]
+        // A pair differing only by an apostrophe is always a slip. Check that
+        // cheap condition first so unrelated retypes never run edit distance twice.
         for correction in corrections where correction.kind != .autocorrected && correction.teaches {
             let typed = correction.typed.lowercased().replacingOccurrences(of: "’", with: "'")
             let final = correction.final.lowercased().replacingOccurrences(of: "’", with: "'")

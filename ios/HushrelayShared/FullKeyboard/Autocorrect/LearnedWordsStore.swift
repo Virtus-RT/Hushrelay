@@ -126,6 +126,8 @@ final class LearnedWordsStore {
     /// Returns true when the word is in the learned list after this call.
     @discardableResult
     func recordExplicitKeep(_ raw: String, isKnown: Bool = false) -> Bool {
+        // Incognito leaves the word alone in this session without persisting it.
+        guard !KeyboardIncognito.isOn(in: defaults) else { return false }
         dropIfErased()
         let key = raw.lowercased()
         guard key.count >= 2, key.count <= 40 else { return false }
@@ -161,7 +163,8 @@ final class LearnedWordsStore {
     /// once a session, however often it is typed in it. True when that made it a learned word.
     @discardableResult
     func recordStood(_ raw: String) -> Bool {
-        guard countsStanding(raw) else { return false }
+        // Hushrelay: Incognito counts nothing toward a learned word.
+        guard !KeyboardIncognito.isOn(in: defaults), countsStanding(raw) else { return false }
         let key = raw.lowercased()
         counted.insert(key)
         readPending()
@@ -185,6 +188,7 @@ final class LearnedWordsStore {
     }
 
     func learn(_ raw: String) {
+        guard !KeyboardIncognito.isOn(in: defaults) else { return }
         dropIfErased()
         let key = raw.lowercased()
         guard !key.isEmpty, !wordSet.contains(key) else { return }

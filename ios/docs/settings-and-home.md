@@ -11,9 +11,9 @@ Home fits one screen: the
 Hushrelay header (with "Ready" or "Finish setup ›" on the right, swapping with the recording and warm-mic pills),
 Dictate, and four rows that each open a short page, then **iOS Settings ↗**
 (Hushrelay's page in iOS Settings), **Run setup again** and **What's new** (see
-[What's new](#whats-new)), and last **Privacy
+[What's new](#whats-new-hexmobilewhatsnew)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
-[Send feedback](#send-feedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
+[Send feedback](#send-feedback-hexmobilefeedback)), **Rate Hushrelay on the App Store** and **Hushrelay for Mac, Windows &
 Linux** (the desktop app, at `https://virtusrt.ai/hushrelay`), then **Acknowledgements**.
 After 10 completed dictations (counted silently in the App Group under
 `successful_dictation_count`), the container app invokes Apple's native StoreKit review
@@ -67,7 +67,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   default until you choose, Medium or Strong; choosing one plays a key tick at it), Emoji key,
   Emoji suggestions (Full only; the strip's emoji, with or without the key) and Clear emoji
   history while either is on, which asks first; and a field to try the keyboard in.
-- **Privacy:** "Everything stays on this iPhone", Learn how I type (what it
+- **Privacy:** "Typing data stays on this iPhone", Learn how I type (what it
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).

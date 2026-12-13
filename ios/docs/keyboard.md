@@ -39,6 +39,38 @@ still nothing opens Hushrelay unless Open Hushrelay is tapped. Without Full Acce
 shows the Full Access hint instead of the menu, so the row isn't offered there. The dictation
 bar has no such menu: its styles and languages are trays of chips.
 
+## Where dictation ran
+
+In **Settings › Labs › Dictation › Provider**, choose an engine, then enable
+[Remote dictation or Astra dictation](dictation.md#astra-dictation) for
+ordinary text fields, including **Auto-start** and warm sessions. Tap the icon
+beside the waveform or clock for the current route or the reason for fallback.
+
+| Icon | Meaning |
+| --- | --- |
+| Cloud outline | Hushrelay plans to send the recording when you stop. |
+| Cloud outline with up arrow | Audio is uploading to your private relay as you speak. |
+| Filled cloud with up arrow | Transcribe during pauses is on. The relay can send phrases to the selected provider while you speak. |
+| Filled cloud | Hushrelay is waiting for the provider. |
+| Cloud with a checkmark | The selected provider supplied the transcript. |
+| Phone | The iPhone handled recognition. Tap for the reason, such as Incognito or the time limit. |
+| Slashed cloud | A remote attempt failed. The phone took over. |
+
+The result stays for four seconds in the dictation bar or next to **Undo
+dictation**. The icon and Undo have separate tap targets. VoiceOver reads the
+outcome. Any live preview comes from the iPhone. To see one on supported
+in-keyboard recordings, choose **Settings › Dictation › Live words › In bar**.
+Open **Settings › Labs › Dictation diagnostics** (**Astra diagnostics** on the
+original route) for recent timings or to check
+the relay without recording. In phrase mode, **Started before stop** shows
+how many pieces the relay actually sent early. Typing logs can stay off.
+
+[Work context](dictation.md#work-context) is a separate Labs switch for
+providers that support prompts. It lets the relay supply names and project details and raises the 30-second
+limit to 60 seconds. A keyboard can hint at a message, search or post.
+It sends no app name or text from the field. **Work context used** in
+diagnostics confirms the profile accompanied the transcription.
+
 ## Auto-start
 
 Settings › Keyboard › Auto-start (`FullKeyboardSettings.dictationBarAutoStart`)
@@ -72,7 +104,8 @@ word is: an empty slot, beside the Hushrelay key, or a bar with nothing in it,
 through the Hushrelay key's own path (`HushrelayKeyGesture`, `hushrelayKeyHeld`), but not
 while the bar shows the Full Access hint or a notice. A tap there does nothing,
 a slide cancels it, and a word's slot keeps its tap and its hold (Add to
-vocabulary). The bar's Paste is plain text on the words' line, and Undo dictation,
+vocabulary on what you typed; Don't suggest on a suggested word with Labs › Don't suggest
+words on). The bar's Paste is plain text on the words' line, and Undo dictation,
 Paste and Next keyboard centre on the keyboard's middle, not the strip's. Paste shows
 only while the field is empty, as Apple's keyboard offers a copy, and Code
 from Messages only in an empty one-time-code field with a number pad or with
@@ -84,16 +117,25 @@ third-party keyboard on, where that switch lands on them about half the
 time) a tap opens iOS's keyboard list, as the globe's hold does, to pick
 Apple's. Where Apple's keyboard is split (the Duo unfolded and upright, where the
 switch can end the app) it always opens the list. It needs no Full Access, which only Paste does.
-**Passwords** (a key, and the word) shows the same way in an empty field iOS marks as a username,
-password or new password, by the same route: iOS offers saved logins (Passwords, and password
+**Passwords** (a key, and the word) shows the same way in a field iOS marks as a username,
+password, new password or (Hushrelay) email address, or one with an email keyboard and no content type
+(Safari's `type="email"`), empty or not (Paste beside it still needs an empty field), by the same route: iOS offers saved logins (Passwords, and password
 managers' AutoFill extensions such as Bitwarden's) only in Apple's keyboard's bar. In practice
 Hushrelay sees only web usernames (Safari's `autocomplete="username"`, iOS 26.5 and 27.2 simulators):
 iOS brings its own keyboard, with its Passwords bar, to a native `.username` field and to every
 secure field, and comes back to Hushrelay in the next ordinary field. Under Hushrelay, Safari's own sign-in
 sheet (Fill Password) still covers the keyboard as it does Apple's, and the field's menu offers
-AutoFill › Passwords (on the simulator that item showed no list under either keyboard). An
-email field gets no chip: a keyboard sees only its own field's traits and can't tell a login
-form's from any other. With only Hushrelay (or Hushrelay and Emoji) there is nothing to switch to and no
+AutoFill › Passwords (on the simulator that item showed no list under either keyboard). Upstream
+gave an email field no chip, since a keyboard sees only its own field's traits and can't tell a
+login form's from any other; Hushrelay shows it there (most sites sign in with an email, and Apple's
+keyboard offers AutoFill in every email field), and keeps it once Safari has filled in a
+remembered address. Hushrelay on the iOS 26.5 simulator, a Safari page with six fields: Hushrelay stayed in
+`autocomplete="username"`, `type="email"` with `autocomplete="username"` or `"email"` or none, and
+a plain text field named email, with the chip in all but the plain one; the password field got
+Apple's keyboard and its Passwords bar; one tap on the chip in the email field (Hushrelay and English
+only) switched to Apple's keyboard with its Passwords bar. Settings › Keyboard › Switch for
+passwords (off by default) makes that switch by itself in an empty login field, once per field
+and only where the next keyboard is surely Apple's (`PasswordsHandOver`). With only Hushrelay (or Hushrelay and Emoji) there is nothing to switch to and no
 chip. Deciding reads only whether the field is empty, as Paste does; nothing in these fields
 is typed, read or logged beyond what Hushrelay already skipped. When iOS prompts
 Allow Paste (read ≥ 0.3 s) or refuses a paste read, the strip shows a
@@ -513,7 +555,11 @@ their place at once). Once one is in use those offsets stop moving the decoder's
   keeps its key through the usual few points of drift from where it came down. Off, every
   touch types the key drawn under it, as before.
 
-## Smart context autocorrect (Settings › Labs › Smart context autocorrect)
+## Smart context autocorrect (upstream / Hushrelay debug only)
+
+Hushrelay release builds do not show, download, or load upstream’s Smart Context typing model.
+Hushrelay keeps its own tap and next-word model. The upstream implementation below is only
+available in debug builds for evaluation.
 
 Off until turned on (`experiments.smartContextAutocorrect`, `--experiment-smart-context`), on
 an iPhone with 6 GB of memory or more (`TypingLMHardwareGate`; below that the switch is
@@ -613,6 +659,28 @@ Spatial autocorrect's readings (`TypingDecoder.NeverSuggest`, so the models stil
 them as words). An expression is blocked only as the pair ("blow job"), never its words
 alone. A word it may not offer, typed in full, is never corrected (as on Android); your own `UILexicon` words
 (Contacts names, text replacements) are always offered.
+
+## Don't suggest words (full keyboard, Settings › Labs)
+
+Off by default (`experiments.suggestionBlocks`, App Group). Holding a word the strip
+suggested (a completion or correction, a next word, a swipe's other reading) shows
+"“word”" over "Never suggested again" with a Don't suggest chip, in the Add to vocabulary
+notice's place, until the text changes; holding what you typed (the left slot) still offers
+Add to vocabulary, and an emoji or the word autocorrect replaced offers nothing. Never in a
+field that takes text as typed (`needsLiteralText`: secure, email, URL, username, one-time
+code) or one that takes no words. The chip adds the word, lowercased, to
+`suggestionBlocks.words` (at most 500, 64 characters each), and the keyboard holds the list
+in memory (`SuggestionBlockList`, read once per settings sync, only with the Lab on), so a
+keystroke's check is one set lookup. A blocked word, matched whatever its capitals or as
+one word of a phrase, is never shown in the strip (`FullKeyboardEngine.publishSuggestions`
+filters every result, a background search's late one included), suggested by either
+language, put in by space or a slash, swiped, or written by a repair (retroactive, or the
+neural model's): it joins `OffensiveWords` in `mayOffer`, the strip worker's search and the
+decoders' `NeverSuggest`. Your text replacements still apply. A blocked word typed in full
+stays as typed and keeps its left slot. With Incognito on, or without Full Access, nothing is
+written: the notice says so and the word is blocked only while this keyboard runs. Labs lists
+the saved words, each with an ✕ to have it suggested again; Add to vocabulary takes a word
+off the list too. Unit tests only (`SuggestionBlockTests`).
 
 ## Swipe typing (Settings › Keyboard › Swipe typing)
 
@@ -1160,6 +1228,19 @@ for now: its docked keyboards would need Apple's own number row on the 13-inch a
 above the strip on the others. There the switch is hidden (Hushrelay is an iPhone app, so the page
 reads the device's model, not its idiom), and Key flicks takes its place.
 
+**Key hints (Hushrelay).** On an iPhone the letter keys carry Gboard-style hints: a small muted
+character in each keycap's top-right corner (8.5 pt at white 0.66, the ink's right edge 5.2 pt in
+from the keycap's so narrow marks don't float, and a digit's top 3 pt down), 1 to 0 over row 1,
+@ # $ % & - ( ) : over row 2 and " ' , . ! ? / over row 3 (`KeyboardHints`). English on QWERTY
+only, the rows they were read on; other languages and layouts keep Apple's long presses. With
+Number row on, row 1 keeps none. Held, a key opens its callout on the hint, under the
+finger, then its own letter and accents (Quick accents, when on, still opens on the main
+accent). Let go in place and the hint goes in as a typed character, as a flick does: a mark
+after a word corrects it, a digit is just a digit (typing logs: `insert` `src: hint`). The keys'
+frames don't change, so Spatial autocorrect and swipes see the same keyboard. The space bar
+names the keyboard's language when nothing else does (Gboard's "English"). The docked iPad keeps
+Apple's key flicks instead.
+
 ## Web search fields (full keyboard)
 
 A `.webSearch` field (Safari's address bar, and any search field that asks for it) has
@@ -1576,6 +1657,20 @@ without the space, and turns the fix down for the session. Space keeps the fix. 
 comes back whenever the cursor is at the end of the latest autocorrection again, revisions
 ("well see" to "we'll see") and joins included. Text replacements offer none, as on Apple's.
 
+### Pull down to undo autocorrect (Settings › Labs › Typing, off by default)
+
+After Space changes “teh ” to “the ”, pull down from the suggestion bar about
+one key height and lift. Hushrelay restores “teh ” with its space. If you already
+backspaced to the undo arrow, pulling down works like tapping that arrow.
+
+The gesture starts on the bar, moves at least 40 points down and travels at
+least twice as far down as sideways. Letter swipes and space-bar drags keep
+their gestures. A selection, a changed correction, a protected field, or a
+swipe in progress prevents the edit. The recognizer is disabled with the Lab off.
+
+- Stored as `experiments.pullDownToUndoAutocorrect` in the App Group; without Full Access
+  the keyboard reads it as off.
+
 ## Key clicks
 
 Every key of the full keyboard (delete, shift, 123 and return included, and
@@ -1734,3 +1829,25 @@ archives static view snapshots rather than hosting live `CAMetalLayer`s.
 Meter polling stays alive through a temporary non-recording state of the
 same capture; it resumes app levels and keyboard snapshots when the recorder
 is ready again. Capture completion, interruption, and Stop end polling.
+
+## Bring your desktop vocabulary to Hushrelay
+
+With Hushrelay running on the desktop, run this from the repository root. Pick a new
+filename each time. The exporter creates an owner-only file and refuses to overwrite it.
+
+```sh
+hushrelay vocabulary list --json | python3 ios/scripts/export-vocabulary.py ~/my-words.hushrelaywords
+```
+
+Move the file privately with AirDrop or Files. Open it in Hushrelay or use Settings ›
+Dictation › Custom vocabulary › Words file. Review the additions and clashes,
+choose Add, and turn on Custom vocabulary for dictation. The keyboard uses
+the saved terms for typing and swiping. The phone holds up to 100 terms.
+You can undo the import. Repeat to add new words. Removing a word on the
+desktop leaves your phone's copy alone.
+
+By default only spellings travel. Pass `--include-sounds-like` before the
+filename to include alternate spellings as dictation replacements. Review
+the Word replacements section carefully. A common word used as an alias can
+also occur in ordinary speech. Deselect that section to import just the terms.
+Keep these files out of Git. No transcript or typing journal is needed.

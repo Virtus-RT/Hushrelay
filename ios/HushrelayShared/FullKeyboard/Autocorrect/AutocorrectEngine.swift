@@ -1,37 +1,5 @@
 import UIKit
 
-/// One slot in the 3-column suggestion strip above the keys.
-nonisolated struct KeyboardSuggestion: Equatable, Sendable {
-    enum Kind: Equatable, Sendable {
-        /// Left slot (`"typed"`): keeps the exact characters and teaches Hushrelay not to rewrite them.
-        case keepLiteral
-        /// Center slot: best replacement or completion (`autoReplace` highlights when Space will apply it).
-        case primary(autoReplace: Bool)
-        /// Right slot: runner-up completion or spelling guess.
-        case secondary
-        /// A word that can follow the one just finished. Only an explicit pick inserts it.
-        case nextWord
-        /// An emoji for the word just finished (Settings › Keyboard › Emoji), offered after a space,
-        /// when the strip has no words to show.
-        case emoji
-        /// Another reading of the word just swiped (Settings › Keyboard › Swipe typing): tapping it
-        /// puts it in that word's place.
-        case swiped
-        /// What you typed before autocorrect changed it, offered once the cursor is back at the
-        /// end of the corrected words (delete takes only their space): tapping it puts it back.
-        case revert
-    }
-
-    let displayText: String
-    let replacement: String
-    let kind: Kind
-
-    var willAutoReplace: Bool {
-        if case .primary(let auto) = kind { return auto }
-        return false
-    }
-}
-
 /// Cautious on-device suggestions and replace-on-space engine combining `UILexicon`,
 /// deterministic contractions/transpositions, QWERTY-ranked `UITextChecker`, and `LearnedWordsStore`.
 @MainActor
@@ -84,6 +52,7 @@ final class AutocorrectEngine {
     private(set) var lexiconTerms: [String] = []
     private var systemLexiconTerms: [String] = []
     private(set) var vocabulary: [String] = []
+    private(set) var vocabularyIndex = VocabularyIndex([])
     private(set) var suppressedInSession: Set<String> = []
     /// Learn how I type: typos you fixed the same way twice, words you explicitly turned down, and
     /// single-word dictation fixes.
@@ -110,6 +79,9 @@ final class AutocorrectEngine {
     /// Spatial autocorrect is on): English chooses between words the same letters spell with
     /// and without an apostrophe by the words around them (`contextChoice`). Nil without one.
     var contextModel: TypingDecoderModel?
+    /// Hushrelay: the neural language model, for English: spatial autocorrect scores words after the
+    /// whole sentence so far with it, and the strip's next words come from it. Nil without one.
+    var contextLM: ContextLanguageModel? = ContextLanguageModel.bundled
     /// The letter keys for `decoder`, from the current layout.
     var decoderKeys: TypingDecoder.Keys? {
         didSet { partner?.decoderKeys = decoderKeys }
@@ -162,6 +134,15 @@ final class AutocorrectEngine {
             partner?.allowsSwearing = allowsSwearing
         }
     }
+    /// Labs › Don't suggest words (`AutocorrectEngine+SuggestionBlocks`); empty while it's off.
+    var blockedSuggestions = SuggestionBlockList() {
+        didSet {
+            guard oldValue != blockedSuggestions else { return }
+            userWordsRevision += 1
+            decoderCache = nil
+            partner?.blockedSuggestions = blockedSuggestions
+        }
+    }
     /// Settings › Keyboard › Auto-capitalization. Off, a fix from the dictionary or Spatial
     /// autocorrect's model adds no capital you didn't type, as Apple's keyboard with
     /// Auto-Capitalization off: "i" stays "i", "im" becomes "i'm", "mary" stays "mary" and
@@ -212,6 +193,7 @@ final class AutocorrectEngine {
     /// `allowsSwearing`), unless it is your own from `UILexicon` (a Contacts name, a text
     /// replacement), as Apple's keyboard offers those.
     func mayOffer(_ candidate: String, after previous: String? = nil) -> Bool {
+        if blockedSuggestions.blocks(candidate) { return false }
         guard offensiveWords.blocks(candidate, allowSwearing: allowsSwearing, after: previous) else { return true }
         return lexiconTerms.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame }
             || lexiconShortcuts.values.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame }
@@ -241,7 +223,7 @@ final class AutocorrectEngine {
         }
         lexiconShortcuts = shortcuts
         systemLexiconTerms = terms
-        lexiconTerms = terms + Self.vocabularyWords(vocabulary)
+        lexiconTerms = terms + vocabularyIndex.words
         userWordsRevision += 1
         partner?.loadLexiconEntries(entries)
     }
@@ -250,7 +232,8 @@ final class AutocorrectEngine {
     func setVocabulary(_ terms: [String]) {
         guard terms != vocabulary else { return }
         vocabulary = terms
-        lexiconTerms = systemLexiconTerms + Self.vocabularyWords(terms)
+        vocabularyIndex = VocabularyIndex(terms)
+        lexiconTerms = systemLexiconTerms + vocabularyIndex.words
         userWordsRevision += 1
         decoderCache = nil
         partner?.setVocabulary(terms)
@@ -433,9 +416,11 @@ final class AutocorrectEngine {
         engine.lexiconShortcuts = lexiconShortcuts
         engine.systemLexiconTerms = systemLexiconTerms
         engine.vocabulary = vocabulary
+        engine.vocabularyIndex = vocabularyIndex
         engine.lexiconTerms = lexiconTerms
         if !learnsPerLanguage { engine.learning = learning }
         engine.allowsSwearing = allowsSwearing
+        engine.blockedSuggestions = blockedSuggestions
         engine.addsCapitals = addsCapitals
         engine.decoderKeys = decoderKeys
         engine.decoderBaselineKeys = decoderBaselineKeys
@@ -660,6 +645,11 @@ final class AutocorrectEngine {
             // language's commonest words: no slot stays empty, and without the neural model
             // the list is exactly the typing model's own.
             var words = neuralNextWords(after: beforeInput, previous: previous, model: predictionModel)
+            // Hushrelay: the neural model's likeliest words after the whole sentence so far.
+            if words.isEmpty, let lm = contextLM, language.rawValue == "en" {
+                let sentence = ContextLanguageModel.sentenceWords(String(before), dropsLast: false)
+                words = lm.nextWords(after: sentence, count: 5, allowing: { mayOffer($0, after: previous) })
+            }
             if let model = predictionModel, model.language == language.rawValue {
                 words += model.nextWords(after: previous, allowing: { mayOffer($0, after: previous) })
             }
@@ -888,7 +878,15 @@ final class AutocorrectEngine {
     /// can, the fix in the language of the words before it, else the cheaper slip on these
     /// keys, else the keyboard's own language's. Held-out English benchmark, French beside it:
     /// 7.56% WER before, 5.79% now, against 5.75% alone.
+    /// Less Labs › Don't suggest words: a blocked fix, or a blocked word typed in full, gets none.
     func cautiousReplacement(for token: String) -> String? {
+        guard let fix = cautiousReplacementCandidate(for: token) else { return nil }
+        guard blockedSuggestions.blocks(fix) || blockedSuggestions.blocks(token), shortcut(for: token) != fix else { return fix }
+        (lastFixLanguage, lastFixNeuralDiagnostic) = (nil, nil)
+        return nil
+    }
+
+    private func cautiousReplacementCandidate(for token: String) -> String? {
         lastFixNeuralDiagnostic = nil
         if let shortcut = shortcut(for: token) {
             lastFixLanguage = nil
@@ -1083,7 +1081,8 @@ final class AutocorrectEngine {
         // A word that may not be offered, typed in full, is a word you meant: never corrected
         // into another (as on Android: blocked by the current setting, or after its expression's
         // first word).
-        if offensiveWords.blocks(lower, allowSwearing: allowsSwearing, after: Self.previousWord(beforeInput ?? "", token: token)) {
+        if offensiveWords.blocks(lower, allowSwearing: allowsSwearing, after: Self.previousWord(beforeInput ?? "", token: token))
+            || blockedSuggestions.blocks(lower) {
             return nil
         }
         // A typo you fixed the same way at least twice (Learn how I type), unless what you
@@ -1290,6 +1289,7 @@ final class AutocorrectEngine {
 
     func suggestionSearch(token: String, before: String?, predictionModel: TypingDecoderModel?) -> SuggestionSearch {
         syncUserWords()
+        let previous = Self.previousWord(before ?? "", token: token)
         let known = knowsAsTyped(token) || properNoun(for: token) != nil
         let taps = decoderTaps ?? []
         let geometric = decoderGeometricKeys ?? decoderBaselineKeys ?? decoderKeys
@@ -1298,16 +1298,20 @@ final class AutocorrectEngine {
         var search = SuggestionSearch(
             decoder: decoder?.model.language == language.rawValue ? decoder : nil,
             keys: decoderKeys, baseline: decoderBaselineKeys, taps: taps,
-            token: token, previous: Self.previousWord(before ?? "", token: token),
+            token: token, previous: previous,
             valid: known || preciseUnknownTwoLetter,
             needsPartnerDecision: workingPartner?.knowsAsTyped(token) == true,
-            vocabularySpellings: Set(Self.vocabularyWords(vocabulary) + learning.dictationWords.filter { mayOffer($0) }),
+            vocabularySpellings: vocabularyIndex.spellings.union(learning.dictationWords.lazy.filter { self.mayOffer($0) }),
             model: predictionModel?.language == language.rawValue ? predictionModel : nil,
             neural: neuralSnapshot(before: before, token: token),
-            offensive: offensiveWords, swearing: allowsSwearing,
+            offensive: offensiveWords, swearing: allowsSwearing, blocked: blockedSuggestions,
             ownTerms: lexiconTerms + Array(lexiconShortcuts.values)
         )
-        search.decoder?.neural = neuralSnapshot(before: before, token: token)
+        // A ready upstream snapshot replaces, rather than stacks with, Hushrelay’s tap LM.
+        search.decoder?.neural = search.neural
+        if search.neural == nil, let model = search.decoder?.model {
+            search.decoder?.hushrelayNeural = neuralContext(before: before ?? "", previous: previous, model: model)
+        }
         search.decoder?.recordsNeuralDiagnostic = recordsNeuralDiagnostic
         if preciseUnknownTwoLetter, let validMargin = search.decoder?.parameters.validMargin {
             search.decoder?.parameters.validMargin = max(validMargin, 8.0)
@@ -1404,7 +1408,7 @@ final class AutocorrectEngine {
     /// Your own words for Swipe typing: Contacts names and other `UILexicon` terms, one-word
     /// text replacements, and words you explicitly kept that may be offered.
     var ownWords: [String] {
-        lexiconTerms + lexiconShortcuts.values.filter { !$0.contains(" ") }
+        (lexiconTerms + lexiconShortcuts.values.filter { !$0.contains(" ") }).filter { !blockedSuggestions.blocks($0) }
             + (learnedWords.words + learning.dictationWords).filter { mayOffer($0) }
     }
 
@@ -1426,9 +1430,9 @@ final class AutocorrectEngine {
         let id = ObjectIdentifier(model)
         if let built = userWordsBuilt, built.revision == userWordsRevision, built.model == id { return }
         let learned = (learnedWords.words + learning.dictationWords + Array(learning.typos.values)).filter { mayOffer($0) }
-        let words = lexiconTerms + Array(lexiconShortcuts.values) + learned
+        let words = (lexiconTerms + Array(lexiconShortcuts.values)).filter { !blockedSuggestions.blocks($0) } + learned
         decoder?.userWords = TypingDecoder.UserWords(words, model: model)
-        decoder?.neverSuggest = TypingDecoder.NeverSuggest(offensiveWords.blocked(allowSwearing: allowsSwearing), model: model)
+        decoder?.neverSuggest = TypingDecoder.NeverSuggest(neverOffered, model: model)
         userWordsBuilt = (userWordsRevision, id)
         decoderCache = nil
     }

@@ -20,8 +20,9 @@ final class EmojiPanelLettersKeyTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    /// Off by default, like every experiment.
-    func testTheExperimentDefaultsOff() {
+    /// Off by default since Dec 9 (`EmojiPanelSpacingTests`): ABC at the bar's leading end. A
+    /// stored value still reads back.
+    func testOffByDefault() {
         let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertFalse(settings.emojiLettersUnderEmojiKey, "off by default")
         settings.emojiLettersUnderEmojiKey = true

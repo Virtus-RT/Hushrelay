@@ -56,6 +56,10 @@ struct TypingJournalSettings {
         }
     }
 
+    /// Settings › Keyboard › Incognito: the journal keeps applying what it learned, but
+    /// records nothing new.
+    var isIncognito: Bool { KeyboardIncognito.isOn(in: defaults) }
+
     /// When Delete what Hushrelay learned last ran, so another process drops what it still holds.
     var erasedAt: TimeInterval {
         get { defaults?.double(forKey: Key.erasedAt) ?? 0 }
@@ -189,7 +193,7 @@ final class TypingJournal {
     private var learning: (revision: Int, disabled: Set<String>, value: TypingLearning)?
     /// `typingLearning(for:)`, one language at a time, for Learn each language separately.
     private var languageLearning: [String: (revision: Int, disabled: Set<String>, value: TypingLearning)] = [:]
-    /// Bumped whenever corrections or dictation fixes change.
+    /// Bumped when corrections or dictation fixes can change what the keyboard learns.
     private(set) var revision = 0
     /// Bumped whenever per-key tap offsets (`snapshot.keys` or `pendingKeys`) change.
     private(set) var keysRevision = 0
@@ -433,7 +437,7 @@ final class TypingJournal {
     }
 
     func recordTap(on key: KeyboardKey, at point: CGPoint) {
-        guard let character = key.character?.lowercased(), character.count == 1,
+        guard !settings.isIncognito, let character = key.character?.lowercased(), character.count == 1,
               key.frame.width > 0, key.frame.height > 0 else { return }
         syncExternalChanges()
         var stats = pendingKeys[character] ?? TypingJournalKeyStats()
@@ -448,7 +452,7 @@ final class TypingJournal {
 
     /// Called before a backspace removes part of the word being typed.
     func willErase(word: String?) {
-        guard erasedWord == nil, let word, !word.isEmpty else { return }
+        guard !settings.isIncognito, erasedWord == nil, let word, !word.isEmpty else { return }
         erasedWord = word
     }
 
@@ -464,7 +468,7 @@ final class TypingJournal {
     }
 
     func record(_ kind: TypingJournalCorrection.Kind, typed: String, final: String, language: String? = nil) {
-        guard !typed.isEmpty, !final.isEmpty, typed != final else { return }
+        guard !settings.isIncognito, !typed.isEmpty, !final.isEmpty, typed != final else { return }
         if kind != .retyped { erasedWord = nil }
         refreshFromDisk(force: true)
         snapshot.corrections.append(
@@ -472,16 +476,22 @@ final class TypingJournal {
                 kind: kind, typed: typed, final: final, at: Date().timeIntervalSince1970, language: language
             )
         )
+        // Forward autocorrections count in Insights but never teach the keyboard.
+        // Evicting an older user fix from a full journal can still change learning.
+        var affectsLearning = kind != .autocorrected
         if snapshot.corrections.count > TypingJournalSnapshot.correctionLimit {
-            snapshot.corrections.removeFirst(snapshot.corrections.count - TypingJournalSnapshot.correctionLimit)
+            let overflow = snapshot.corrections.count - TypingJournalSnapshot.correctionLimit
+            affectsLearning = affectsLearning || snapshot.corrections.prefix(overflow).contains { $0.kind != .autocorrected }
+            snapshot.corrections.removeFirst(overflow)
         }
-        revision += 1
+        if affectsLearning { revision += 1 }
         scheduleSave()
     }
 
     /// Adds what happened to one dictation: its outcome, and its word pairs with counts,
     /// kept under the language it was dictated in (`LanguageLearning.dictationCode`).
     func recordDictation(_ result: DictationEditResult, language: String? = nil) {
+        guard !settings.isIncognito else { return }
         refreshFromDisk(force: true)
         let now = Date().timeIntervalSince1970
         snapshot.dictationOutcomes.append(TypingJournalDictationOutcome(

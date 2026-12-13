@@ -60,7 +60,8 @@ final class KeyboardStripView: UIView {
         }
     }
     var onSelectSuggestion: ((KeyboardSuggestion) -> Void)?
-    /// A slot was held (half a second): the word you typed offers Add to vocabulary.
+    /// A slot was held (half a second): the word you typed offers Add to vocabulary, and with
+    /// Labs › Don't suggest words on, a suggested word offers Don't suggest.
     var onHoldSuggestion: ((KeyboardSuggestion) -> Void)?
     var onUndoDictation: (() -> Void)?
     var onPaste: (() -> Void)?
@@ -77,12 +78,18 @@ final class KeyboardStripView: UIView {
     var onOpenNotice: (() -> Void)?
     /// The notice's ✕ was tapped (a `dismissible` notice).
     var onDismissNotice: (() -> Void)?
+    /// The strip was pulled down. The engine verifies the correction at release.
+    var onPullUndo: (() -> Void)?
+    /// Whether that Lab is on. Off, the pull recognizer never begins.
+    var pullUndoEnabled = false { didSet { pullUndoGesture.isEnabled = pullUndoEnabled } }
 
     private let statusLabel = UILabel()
     private let undoChip = UIButton(type: .custom)
+    private let routeButton = AstraBadgeButton(type: .system)
     private let slotButtons: [SlotButton] = [SlotButton(), SlotButton(), SlotButton()]
     private var currentSuggestions: [KeyboardSuggestion] = []
     private var showsUndo = false
+    private var astraResult: AstraStatus?
     private var statusText: String?
     private var clipboard: KeyboardClipboardOffer?
     private var showsClipboardHistory = false
@@ -123,6 +130,14 @@ final class KeyboardStripView: UIView {
         let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(handlePasteHold(_:)))
         recognizer.minimumPressDuration = 0.35
         recognizer.cancelsTouchesInView = true
+        recognizer.isEnabled = false
+        return recognizer
+    }()
+    /// Begins only for a steep downward pan on the strip, so taps and holds on the
+    /// words, and every other chip, keep their own touches (`gestureRecognizerShouldBegin`).
+    private lazy var pullUndoGesture: UIPanGestureRecognizer = {
+        let recognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePullUndo(_:)))
+        recognizer.maximumNumberOfTouches = 1
         recognizer.isEnabled = false
         return recognizer
     }()
@@ -195,6 +210,8 @@ final class KeyboardStripView: UIView {
         clipboardHistoryButton.addTarget(self, action: #selector(handleOpenClipboardHistory), for: .touchUpInside)
         addSubview(clipboardHistoryButton)
         addSubview(undoChip)
+        routeButton.isHidden = true
+        addSubview(routeButton)
 
         var next = UIButton.Configuration.plain()
         next.image = UIImage(
@@ -217,6 +234,7 @@ final class KeyboardStripView: UIView {
             button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleSlotHold(_:))))
             addSubview(button)
         }
+        addGestureRecognizer(pullUndoGesture)
         applyPalette()
     }
 
@@ -247,15 +265,20 @@ final class KeyboardStripView: UIView {
         clipboard: KeyboardClipboardOffer? = nil,
         fullAccessHint: Bool = false,
         notice: KeyboardStripNotice? = nil,
-        showsClipboardHistory: Bool = false
+        showsClipboardHistory: Bool = false,
+        astraResult: AstraStatus? = nil
     ) {
         let changed = suggestions != currentSuggestions || showsUndo != self.showsUndo
             || statusText != self.statusText || clipboard != self.clipboard
             || fullAccessHint != showsFullAccessHint || notice != self.notice
-            || showsClipboardHistory != self.showsClipboardHistory
+            || showsClipboardHistory != self.showsClipboardHistory || astraResult != self.astraResult
         guard changed else { return }
         currentSuggestions = suggestions
         self.showsUndo = showsUndo
+        if self.astraResult != astraResult {
+            self.astraResult = astraResult
+            routeButton.status = astraResult
+        }
         self.statusText = statusText
         self.clipboard = clipboard
         self.showsClipboardHistory = showsClipboardHistory
@@ -269,6 +292,7 @@ final class KeyboardStripView: UIView {
         if let noticeView { show(noticeView, notice != nil && !fullAccessHint) }
         let showsHint = fullAccessHint || notice != nil
         show(undoChip, showsUndo && !showsHint)
+        show(routeButton, showsUndo && !showsHint && astraResult != nil)
         let showsClipboard = showsClipboard
         var paste = pasteControl.configuration
         let pasteTitle = clipboard == .dictation ? String(localized: "Paste dictation") : String(localized: "Paste")
@@ -440,6 +464,7 @@ final class KeyboardStripView: UIView {
 
     private func applyPalette() {
         statusLabel.textColor = palette.textMuted
+        routeButton.tintColor = palette.stripText
         var paste = pasteControl.configuration
         paste?.baseForegroundColor = palette.stripText
         pasteControl.configuration = paste
@@ -474,9 +499,14 @@ final class KeyboardStripView: UIView {
         let chipH = min(34, max(18, min(bounds.height - 2 * pillInset, chipHeight ?? .infinity)))
         // On the keyboard's middle, as Paste and Next keyboard, kept inside the strip.
         let midX = barMidX ?? bounds.width / 2
-        let chipSize = undoChip.sizeThatFits(CGSize(width: bounds.width, height: chipH))
+        var chipSize = undoChip.sizeThatFits(CGSize(width: bounds.width, height: chipH))
+        let iconWidth = astraResult == nil ? 0 : min(bounds.width * 0.25, 44)
+        chipSize.width = min(bounds.width - iconWidth, chipSize.width)
+        let groupWidth = iconWidth + chipSize.width
+        let x = max(0, min(bounds.width - groupWidth, midX - groupWidth / 2))
+        place(routeButton, CGRect(x: x, y: 0, width: iconWidth, height: bounds.height))
         place(undoChip, CGRect(
-            x: max(0, min(bounds.width - chipSize.width, midX - chipSize.width / 2)),
+            x: x + iconWidth,
             y: max(0, midY - chipH / 2),
             width: chipSize.width,
             height: chipH
@@ -636,6 +666,22 @@ final class KeyboardStripView: UIView {
     @objc private func handleSlotTap(_ sender: SlotButton) {
         guard let item = Self.slots(for: currentSuggestions).firstIndex(of: sender.tag) else { return }
         onSelectSuggestion?(currentSuggestions[item])
+    }
+
+    private var canPullUndo: Bool {
+        pullUndoEnabled && !showsUndo && !showsClipboard && !showsClipboardHistoryChip
+            && !showsFullAccessHint && notice == nil && statusText == nil
+    }
+
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard recognizer === pullUndoGesture else { return super.gestureRecognizerShouldBegin(recognizer) }
+        return canPullUndo && StripPullUndo.mayBegin(translation: pullUndoGesture.translation(in: self))
+    }
+
+    @objc private func handlePullUndo(_ recognizer: UIPanGestureRecognizer) {
+        guard recognizer.state == .ended, canPullUndo,
+              StripPullUndo.isPull(translation: recognizer.translation(in: self)) else { return }
+        onPullUndo?()
     }
 
     @objc private func handleSlotHold(_ recognizer: UILongPressGestureRecognizer) {

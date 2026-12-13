@@ -310,22 +310,38 @@ nonisolated final class StreamingAudioResampler {
         }
         inputBuffer.frameLength = AVAudioFrameCount(frames)
         hasFedFrames = true
-        var consumedInput = false
+        let input = ConverterInputSlice(inputBuffer)
         try runConverter(stopOnInputRanDry: true, emitFloats: emitFloats) { _, outStatus in
-            if !consumedInput {
-                consumedInput = true
-                outStatus.pointee = .haveData
-                return inputBuffer
+            input.take(status: outStatus)
+        }
+    }
+
+    // AVAudioConverter's @Sendable callback borrows this slice during the synchronous
+    // conversion. The resampler does not refill the PCM buffer until conversion returns.
+    private final class ConverterInputSlice: @unchecked Sendable {
+        private let buffer: AVAudioPCMBuffer
+        private let lock = NSLock()
+        private var consumed = false
+
+        init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
+
+        func take(status: UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioPCMBuffer? {
+            lock.withLock {
+                guard !consumed else {
+                    status.pointee = .noDataNow
+                    return nil
+                }
+                consumed = true
+                status.pointee = .haveData
+                return buffer
             }
-            outStatus.pointee = .noDataNow
-            return nil
         }
     }
 
     private func runConverter(
         stopOnInputRanDry: Bool,
         emitFloats: (UnsafeBufferPointer<Float>) throws -> Void,
-        inputBlock: AVAudioConverterInputBlock
+        inputBlock: @escaping AVAudioConverterInputBlock
     ) throws {
         guard let converter, let outputBuffer else {
             throw StreamingAudioResamplerError.invalidFormat
@@ -486,11 +502,12 @@ nonisolated final class StreamingAudioResampler {
 
         let isPacketized = file.fileFormat.streamDescription.pointee.mFormatID != kAudioFormatLinearPCM
         var readAny = false
-        while true {
+        while file.framePosition < totalSourceFrames {
             let posBeforeRead = file.framePosition
+            let toRead = AVAudioFrameCount(min(Int64(scratchFrames), totalSourceFrames - posBeforeRead))
             scratch.frameLength = 0
             do {
-                try file.read(into: scratch)
+                try file.read(into: scratch, frameCount: toRead)
             } catch {
                 let ns = error as NSError
                 if ns.domain == NSOSStatusErrorDomain && ns.code == Int(kAudioFileEndOfFileError) {

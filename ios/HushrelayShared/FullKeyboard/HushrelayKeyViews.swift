@@ -281,6 +281,7 @@ final class HushrelayKeyRecordingPanel: UIView {
 
     let scope: DotScopeHostView
     private let well = UIView()
+    private let routeButton = AstraBadgeButton(type: .system)
     private let cancelButton = PanelKeyButton()
     private let doneButton = PanelKeyButton()
     private let doneSpinner = UIActivityIndicatorView(style: .medium)
@@ -314,6 +315,8 @@ final class HushrelayKeyRecordingPanel: UIView {
         well.layer.cornerCurve = .continuous
         well.clipsToBounds = true
         well.addSubview(scope)
+        routeButton.isHidden = true
+        well.addSubview(routeButton)
 
         cancelButton.symbol = "xmark"
         cancelButton.accessibilityLabel = "Cancel dictation"
@@ -340,7 +343,12 @@ final class HushrelayKeyRecordingPanel: UIView {
         scope.tearDown()
     }
 
-    func update(phase: DotScopePhase, style _: DictationStyle = .polished) {
+    func update(phase: DotScopePhase, style _: DictationStyle = .polished, status: AstraStatus? = nil) {
+        if routeButton.status != status {
+            routeButton.status = status
+            routeButton.isHidden = status == nil
+            setNeedsLayout()
+        }
         guard phase != currentPhase else { return }
         let wasShowingSpinner = showsSpinner
         let firstUpdate = currentPhase == nil
@@ -437,6 +445,7 @@ final class HushrelayKeyRecordingPanel: UIView {
     }
 
     private func applyPalette() {
+        routeButton.tintColor = palette.keyText
         scope.isDark = palette.isDark
         cancelButton.palette = palette
         doneButton.palette = palette
@@ -484,7 +493,9 @@ final class HushrelayKeyRecordingPanel: UIView {
         let wellLeft = hushrelayOnLeading ? cancelRect.maxX + 6 : innerLeft
         let wellRight = hushrelayOnLeading ? innerRight : cancelRect.minX - 6
         well.frame = CGRect(x: wellLeft, y: rowY, width: max(24, wellRight - wellLeft), height: rowH)
-        scope.frame = well.bounds
+        let iconWidth = routeButton.isHidden ? 0 : min(well.bounds.width * 0.5, 44)
+        routeButton.frame = CGRect(x: 0, y: 0, width: iconWidth, height: rowH)
+        scope.frame = CGRect(x: iconWidth, y: 0, width: well.bounds.width - iconWidth, height: rowH)
     }
 
     @objc private func done() { onDone?() }

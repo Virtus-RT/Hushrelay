@@ -632,8 +632,8 @@ extension FullKeyboardEngineTests {
 
     func testShiftKeyTargetsIsOnUntilTurnedOff() {
         let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertTrue(settings.adaptiveTouchHitTest, "on by default for new/unset users")
-        XCTAssertTrue(FullKeyboardSettings(defaults: nil).adaptiveTouchHitTest, "unset without the App Group")
+        XCTAssertFalse(settings.adaptiveTouchHitTest, "off by default for new/unset users")
+        XCTAssertFalse(FullKeyboardSettings(defaults: nil).adaptiveTouchHitTest, "unset without the App Group")
         XCTAssertFalse(engine.adaptiveHitTest, "the keys read touches as drawn until synced")
         settings.adaptiveTouchHitTest = false
         XCTAssertFalse(FullKeyboardSettings(defaults: defaults).adaptiveTouchHitTest, "explicit false preserved")

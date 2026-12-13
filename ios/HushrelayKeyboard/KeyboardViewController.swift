@@ -73,6 +73,16 @@ final class KeyboardViewController: UIInputViewController {
     /// This appearance hasn't yet checked Settings › Keyboard › Auto-start, which waits until
     /// its keys are up (and UIKit has named the field).
     private var autoStartPending = false
+    private var autoStarting = false
+    private var appearance = UUID()
+    private var astraWarmJob: (id: String, route: AstraKeyboardRoute)?
+    private var lastStreamCheck: TimeInterval = 0
+    private var astraField: AstraField {
+        AstraField(appearance: appearance, document: currentDocument, visible: isShown && !isRetired,
+                   fullAccess: hasFullAccess, secure: textDocumentProxy.isSecureTextEntry,
+                   content: textDocumentProxy.textContentType, keyboard: textDocumentProxy.keyboardType,
+                   returnKey: textDocumentProxy.returnKeyType)
+    }
     private let switchGuess = KeyboardSwitchGuessStore()
     /// Notes when the field's app goes to the background, for `KeyboardSwitchGuess`; one per process.
     private static let hostLeaveObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
@@ -86,7 +96,7 @@ final class KeyboardViewController: UIInputViewController {
     private lazy var barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticStrength))
     private var barCoreHaptics: CoreHapticsKeyTickDriver?
     /// Settings › Labs › Steadier key haptics as of the last bridge sync.
-    private var usesCoreHapticsKeyTicks = true
+    private var usesCoreHapticsKeyTicks = false
     /// Settings › Keyboard › Strength as of the last bridge sync.
     private var hapticStrength = KeyHapticStrength.light {
         didSet {
@@ -142,6 +152,7 @@ final class KeyboardViewController: UIInputViewController {
         reportFullAccess(force: true)
         // Before any typing log starts: the keyboard may update before Hushrelay is opened.
         TypingLogSettings().turnOffOnce()
+        RetiredLabs.applyOnce()
         KeyboardLocalDictation.allowHapticsWhileRecording()
         _ = Self.hostLeaveObserver
         configureView()
@@ -153,6 +164,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         reportFullAccess(force: true)
         isRetired = false
+        appearance = UUID()
         autoStartPending = true
         coldStartJobID = UUID().uuidString
         lastSettingsSyncAt = 0
@@ -247,6 +259,8 @@ final class KeyboardViewController: UIInputViewController {
               viewModel.stagePhase == .idle,
               !KeyboardFieldRouting.route(for: textDocumentProxy.keyboardType).field.isNumberPad
         else { return }
+        autoStarting = true
+        defer { autoStarting = false }
         switch viewModel.route {
         case .warm:
             startWarmDictation()
@@ -260,6 +274,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         bridge.recordKeyboardHidden(at: Date().timeIntervalSince1970)
+        astraWarmJob = nil
         switchGuess.keyboardHid(in: currentDocument, at: Date().timeIntervalSince1970)
         KeyboardNeuralLM.shared.clearPrefetch()
         autoStartPending = false
@@ -368,6 +383,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        if astraWarmJob?.route.permitted == true { astraWarmJob?.route.validate(astraField) }
+        localDictation.checkAstraField()
         if isShown || isRetired { Self.onScreen.moved(keyboardID, to: currentDocument) }
         updateKeyboardTraits()
         followTypingLogField()
@@ -382,6 +399,8 @@ final class KeyboardViewController: UIInputViewController {
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
         fullKeyboard?.engine.commitHangulIfHostMoved()
+        // The host following the space bar's cursor (`SpaceCursor`), if it says so here first.
+        _ = fullKeyboard?.engine.spaceCursorHostChanged()
     }
 
     // MARK: - Record typing logs
@@ -534,7 +553,7 @@ final class KeyboardViewController: UIInputViewController {
     /// Dictations are followed only while Learn how I type is on, in text and web search
     /// fields that allow autocorrect.
     private var learnsFromDictation: Bool {
-        guard TypingJournalSettings().isEnabled,
+        guard TypingJournalSettings().isEnabled, !KeyboardIncognito.isOn(),
               case .keys(let kind, _) = KeyboardFieldRouting.route(for: textDocumentProxy.keyboardType)
         else { return false }
         return TypingJournal.allows(field: kind, target: documentTarget)
@@ -649,6 +668,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func retireSupersededKeyboard() {
+        astraWarmJob = nil
         autoStartPending = false
         if dictationEdits.isTracking { dictationEdits.finish(nil) }
         TypingJournal.sharedIfEnabled()?.flush()
@@ -701,6 +721,7 @@ final class KeyboardViewController: UIInputViewController {
             let language = LanguageLearning.dictationCode(LanguageSettings().effectiveDictationLanguage)
             return TypingJournal.sharedIfEnabled()?.dictationCorrections(language: language) ?? []
         }
+        localDictation.astraField = { [weak self] in self?.astraField }
         localDictation.currentDocument = { [weak self] in self?.currentDocument }
         localDictation.liveText = viewModel.liveText
         localDictation.onPhaseChange = { [weak self] in
@@ -843,6 +864,9 @@ final class KeyboardViewController: UIInputViewController {
             let openedColdStart = url == self.viewModel.coldStartURL
             if openedColdStart, case .opensHushrelay(let reason?) = self.viewModel.route {
                 KeyboardSelfDictation().recordHandedToHushrelay(reason)
+            }
+            if openedColdStart, case .startRecording(let id, _, _) = KeyboardLaunchRequest(url: url) {
+                AstraDictation().prepareHandoff(job: id, field: self.astraField, now: Date().timeIntervalSince1970)
             }
             ContainingAppOpener.open(url, from: self)
             if openedColdStart {
@@ -1026,6 +1050,11 @@ final class KeyboardViewController: UIInputViewController {
         localDictation.syncWarmDucking(snapshot: appSnapshot,
             eligible: isShown && !isRetired && viewModel.pendingCommand?.kind != .stop
                 && viewModel.pendingCommand?.kind != .cancel, now: now)
+        if let job = astraWarmJob, now - lastStreamCheck >= 0.2, appSnapshot.jobID == job.id,
+           appSnapshot.state == .recording, AstraDictation().streamsAudio {
+            lastStreamCheck = now
+            if job.route.permitted && job.route.validate(astraField) { bridge.confirmStream(jobID: job.id, at: now) }
+        }
         let snap = localSnapshot ?? appSnapshot
         if let timeline = warmStartTimeline, timeline.observe(snap, now: now) { warmStartTimeline = nil }
         var insertedResult = false
@@ -1084,6 +1113,7 @@ final class KeyboardViewController: UIInputViewController {
               let resultID = snap.resultID,
               let transcript = snap.transcript,
               bridge.lastInsertedResultID != resultID else { return false }
+        viewModel.showAstraResult(snap.resultAstraStatus)
         insertDictation(
             transcript,
             resultID: resultID,
@@ -1220,8 +1250,7 @@ final class KeyboardViewController: UIInputViewController {
         let sensitive = ClipboardPrivacy.isSensitiveField(
             isSecureTextEntry: textDocumentProxy.isSecureTextEntry,
             textContentType: textDocumentProxy.textContentType,
-            keyboardType: textDocumentProxy.keyboardType,
-            autocorrectionType: textDocumentProxy.autocorrectionType
+            keyboardType: textDocumentProxy.keyboardType
         )
         guard !sensitive else { return }
         ClipboardHistoryStore.shared.addDictation(text)
@@ -1354,7 +1383,7 @@ final class KeyboardViewController: UIInputViewController {
             self.localDictation.start(
                 in: self.view,
                 microphone: self.bridge.microphone,
-                pressedAt: self.takeHushrelayKeyPress()
+                pressedAt: self.takeHushrelayKeyPress(), automatic: self.autoStarting
             )
         } : nil
         viewModel.localDictationChanged(available: available, was: wasAvailable, reason: reason)
@@ -1447,7 +1476,10 @@ final class KeyboardViewController: UIInputViewController {
             now: now,
             animated: true
         )
-        bridge.send(.start, jobID: jobID, style: viewModel.style, sentAt: now)
+        let route = AstraKeyboardRoute(field: astraField, warm: true, automatic: autoStarting)
+        astraWarmJob = (jobID, route)
+        bridge.send(.start, jobID: jobID, style: viewModel.style,
+                    allowsAstra: route.permitted, astraContext: route.context, sentAt: now)
     }
 
     private func stopWarmDictation() {
@@ -1459,10 +1491,15 @@ final class KeyboardViewController: UIInputViewController {
             now: now,
             animated: true
         )
-        bridge.send(.stop, jobID: jobID, style: viewModel.style, sentAt: now)
+        let route = astraWarmJob?.id == jobID ? astraWarmJob?.route : nil
+        astraWarmJob = nil
+        let allowed = route?.validate(astraField) ?? AstraDictation().stopHandoff(job: jobID, field: astraField, now: now)
+        bridge.send(.stop, jobID: jobID, style: viewModel.style, allowsAstra: allowed,
+                    astraContext: route?.context, sentAt: now)
     }
 
     private func cancelWarmDictation() {
+        astraWarmJob = nil
         localDictation.endWarmDucking()
         let now = Date().timeIntervalSince1970
         guard let jobID = viewModel.currentSnapshot.jobID ?? viewModel.pendingCommand?.jobID else { return }

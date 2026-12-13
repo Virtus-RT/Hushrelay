@@ -44,6 +44,9 @@ nonisolated struct KeyboardKey: Equatable, Sendable {
     /// What pulling the key down types, drawn small above its label: Apple's key flicks on a
     /// docked iPad (`KeyboardFlicks`); nil elsewhere.
     var flick: String?
+    /// Hushrelay: Gboard's hint on an iPhone's letter key, drawn small in its top-right corner and
+    /// offered first when the key is held (`KeyboardHints`); nil elsewhere.
+    var hint: String?
 
     var character: String? {
         if case .character(let text) = kind { return text }
@@ -752,7 +755,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 commaPeriodKeys: self.commaPeriodKeys,
                 noCommaKey: self.noCommaKey
             )
-            self.keys = built.keys
+            var keys = built.keys
+            if metrics.pad == nil { KeyboardHints.add(to: &keys, layer: layer, language: language, numberRow: metrics.numberRowHeight > 0) }
+            self.keys = keys
             self.split = built.split
         } else {
             var built = Self.buildKeys(
@@ -772,6 +777,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 commaPeriodKeys: self.commaPeriodKeys,
                 noCommaKey: self.noCommaKey
             )
+            if metrics.pad == nil { KeyboardHints.add(to: &built, layer: layer, language: language, numberRow: metrics.numberRowHeight > 0) }
             // Settings › Labs › Numbers on row 1: an iPhone's top-row letters flick 1 to 0 (a
             // docked iPad's flicks come from its own rows, `KeyboardPadRows`).
             if posture == .phone, metrics.pad == nil, orientation == .portrait, KeyboardFlicks.onPhone {

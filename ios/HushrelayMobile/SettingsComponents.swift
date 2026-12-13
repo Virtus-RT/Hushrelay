@@ -458,26 +458,19 @@ enum SettingsSnapshotFixture {
         keyboard.numberRow = on
         keyboard.autocorrect = true
         keyboard.spatialAutocorrect = true
-        keyboard.germanSpatialAutocorrect = on
-        keyboard.koreanKeyboard = on
-        keyboard.dvorakPunctuation = on
         keyboard.commaPeriodKeys = on
         keyboard.noCommaKey = on
         keyboard.holdSpaceDictates = on
-        keyboard.quickAccents = on
         keyboard.periodPunctuation = on
         keyboard.emojiShortcodes = on
-        keyboard.emojiLettersUnderEmojiKey = on
         keyboard.keyboardThemesEnabled = false
         keyboard.keyboardTheme = .automatic
         keyboard.suggestSwearWords = on
         keyboard.keyPopups = true
-        keyboard.animateSuggestions = true
         keyboard.haptics = true
         keyboard.emojiKey = true
         keyboard.emojiSuggestions = true
         keyboard.swipeTyping = true
-        keyboard.swipeMoreLanguages = on
         let emojiUsage = EmojiUsageStore()
         emojiUsage.clear()
         if on {
@@ -497,11 +490,7 @@ enum SettingsSnapshotFixture {
         LiveDictationSettings().typesIntoField = on
         DictationTranslationSettings().targetLanguage = "ja"
         TypingJournalSettings().isEnabled = on
-        TypingJournalSettings().learnsPerLanguage = on
         TypingLogSettings().isEnabled = on
-        HinglishSettings().isEnabled = on
-        GreeklishSettings().isEnabled = on
-        TwoLanguageDictationSettings().isEnabled = on
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on

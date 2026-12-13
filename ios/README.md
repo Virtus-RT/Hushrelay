@@ -1,17 +1,33 @@
-# Hushrelay for iPhone
+# Hushrelay (Hushrelay for iPhone fork)
 
-**Status:** Internal TestFlight app (`HushrelayMobile`), custom keyboard extension
-(`HushrelayKeyboard`), and Live Activity + Control Center widget extension
-(`HushrelayWidgets`). Dictation runs on the iPhone: Apple Speech on iOS 26+
+**Status:** Self-built iOS keyboard fork of [Virtus-RT/Hushrelay](https://github.com/Virtus-RT/Hushrelay)
+(`HushrelayMobile` host app, `HushrelayKeyboard` custom keyboard extension, and `HushrelayWidgets` Live Activity +
+Control Center widget extension). For end-to-end setup, signing, and optional neural LM
+(`hushrelay-lm.bin`) extraction instructions, start with the root [`README.md`](../README.md).
+
+Dictation runs on the iPhone: Apple Speech on iOS 26+
 (`SpeechTranscriber`, or `DictationTranscriber` for the languages it lacks),
 FluidAudio Parakeet V2 (iOS 18+, English), and `SFSpeechRecognizer` before
 iOS 26. The keyboard dictates by itself on iOS 26+ (in-keyboard dictation), or
-over the shared App Group (`group.ai.virtus.hushrelay.mobile`) in a warm session.
-Audio never leaves the iPhone, and Hushrelay removes each capture's file after
-inference, cancellation, or failure.
+over the shared App Group in a warm session.
+Audio stays on the phone by default. Personal builds can offer
+[remote dictation](docs/dictation.md#astra-dictation) in Labs.
+Configure [one or more providers](relay/providers.md),
+then open **Settings → Labs → Dictation → Provider**. Enable **Remote
+dictation** or the original **Astra dictation** switch. Turn it off to go
+local. Changing providers also resets the opt-ins and recent phone reports.
 
-This README is the map. Each area's detail lives in `docs/`, and the doc for
-the area you touch is the spec for it.
+You can turn on streaming while you speak, then enable early phrase
+transcription. Early calls can include phrases you later cancel.
+[Work context](docs/dictation.md#work-context) requires prompt support and raises the limit to 60 seconds.
+Tap the [keyboard icon](docs/keyboard.md#where-dictation-ran) to check the
+route. Diagnostics show recent attempts. Hushrelay sends content-free timing and
+outcome reports to your relay and removes capture files after inference,
+cancellation or failure.
+
+This README is the map. Signing details live in [`Signing/README.md`](Signing/README.md), optional
+neural LM notes live in [`NeuralLM/README.md`](NeuralLM/README.md), and each area's spec lives in
+`docs/`.
 
 ## Area docs
 

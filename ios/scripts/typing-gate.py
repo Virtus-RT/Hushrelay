@@ -47,6 +47,8 @@ import unicodedata
 IOS = Path(__file__).resolve().parents[1]
 BENCH = IOS.parent / 'android/benchmark/typing'
 MODELS = IOS / 'HushrelayKeyboard/TypingModel'
+# HUSHRELAY_GATE_HELD_OUT: another held-out directory in the same format (scripts/make-noisy-set.py).
+HELD_OUT = Path(os.environ.get('HUSHRELAY_GATE_HELD_OUT') or BENCH / 'held-out')
 ANDROID_MODELS = IOS.parent / 'android/app/src/main/assets/typing'
 LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'nb', 'pl']
 ROW_Y, SPACE = [66.5, 122.5, 178.5], [64.76, 212.0, 238.34, 45.0]
@@ -115,7 +117,7 @@ def prepare(out, langs):
     items, geo = [], {}
     for lang in langs:
         keys = geo[lang] = geometry(lang)
-        with gzip.open(BENCH / 'held-out' / (lang + '.tsv.gz'), 'rt', encoding='utf-8') as f:
+        with gzip.open(HELD_OUT / (lang + '.tsv.gz'), 'rt', encoding='utf-8') as f:
             rows = [line.rstrip('\n').split('\t') for line in f]
         mapping = maps[lang]
         holds = {c: s['hold'] if isinstance(s, dict) else s for c, s in mapping.items()}
@@ -129,7 +131,7 @@ def prepare(out, langs):
             taps, want = centred(text + ' ', keys, holds, lang)
             items.append(dict(id=f'{lang}-clean-{n}', set='clean', language=lang, taps=taps, want=want, reference=text))
         accents = [text for _, _, text, _, _ in rows if text != text.translate(shifted)][:500]
-        extra = BENCH / 'held-out' / f'accent-{lang}.tsv'
+        extra = HELD_OUT / f'accent-{lang}.tsv'
         if extra.exists():
             accents += [row.split('\t')[2] for row in extra.read_text(encoding='utf-8').splitlines()]
         for n, text in enumerate(accents):
@@ -288,19 +290,31 @@ def score(out, langs):
               f" {rate(r['ambiguous_harm']):>6} {sum(c['passed'] for c in r['critical_cases']):5}/{len(r['critical_cases'])}"
               f"   {'PASS' if r['passed'] else 'FAIL'}"
               f"   {rate(r['capitals']['names']):>9} {rate(r['capitals']['wrongly_capitalised']):>13}")
-    (out / 'typing-quality.json').write_text(json.dumps(dict(engine='ios-simulator', thresholds=limits, languages=results),
-                                                         ensure_ascii=False, indent=2) + '\n')
+    report = dict(engine='ios-simulator', thresholds=limits, languages=results)
+    suggestions_file = out / 'suggestions-en.json'
+    if 'en' in langs and suggestions_file.exists():
+        counts = json.loads(suggestions_file.read_text(encoding='utf-8'))
+        report['suggestions_en'] = {key: tally(counts[key]['hit'], counts[key]['total'])
+                                    for key in ('prefix1', 'prefix2', 'prefix3', 'nextWord')}
+        summary = '  '.join(f"{key} {rate(m)} ({m['count']}/{m['total']})"
+                            for key, m in report['suggestions_en'].items())
+        print(f'en top 3: {summary}')
+    (out / 'typing-quality.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return int(any(not r['passed'] for r in results))
 
 
-def run_real_thumb_gate(out, destination):
+def run_real_thumb_gate(out, destination, derived_data):
     log = out / 'xcodebuild-real-thumb.log'
     with log.open('w') as f:
         code = subprocess.call(
             ['xcodebuild', 'test', '-project', str(IOS / 'HushrelayMobile.xcodeproj'), '-scheme', 'HushrelayMobile',
-             '-destination', destination, '-only-testing:HushrelayMobileTests/RealThumbGateTests',
-             '-parallel-testing-enabled', 'NO', 'SWIFT_OPTIMIZATION_LEVEL=-O'],
-            cwd=IOS, env=dict(os.environ), stdout=f, stderr=subprocess.STDOUT)
+             '-destination', destination,
+             *(['-derivedDataPath', str(derived_data.resolve())] if derived_data else []),
+             '-only-testing:HushrelayMobileTests/RealThumbGateTests',
+             '-parallel-testing-enabled', 'NO', 'SWIFT_OPTIMIZATION_LEVEL=-O',
+             *os.environ.get('HUSHRELAY_GATE_BUILD_SETTINGS', '').split()],
+            cwd=IOS, env=dict(os.environ, SWIFT_DETERMINISTIC_HASHING='1',
+                              TEST_RUNNER_SWIFT_DETERMINISTIC_HASHING='1'), stdout=f, stderr=subprocess.STDOUT)
     if code:
         print(f'real-thumb gate: FAIL ({code}); see {log}', file=sys.stderr)
         return 1
@@ -308,22 +322,39 @@ def run_real_thumb_gate(out, destination):
     return 0
 
 
-def run(out, langs, destination):
+def run(out, langs, destination, derived_data):
     prepare(out, langs)
     for lang in langs:
-        env = dict(os.environ, TEST_RUNNER_HUSHRELAY_TYPING_GATE=str(out), TEST_RUNNER_HUSHRELAY_TYPING_GATE_LANGUAGE=lang)
+        env = dict(os.environ, TEST_RUNNER_HUSHRELAY_TYPING_GATE=str(out), TEST_RUNNER_HUSHRELAY_TYPING_GATE_LANGUAGE=lang,
+                   SWIFT_DETERMINISTIC_HASHING='1', TEST_RUNNER_SWIFT_DETERMINISTIC_HASHING='1')
+        suggestions = out / 'suggestions-en.json'
+        output = out / f'output-{lang}.json'
+        output.unlink(missing_ok=True)
+        if lang == 'en':
+            suggestions.unlink(missing_ok=True)
         log = out / f'xcodebuild-{lang}.log'
         with log.open('w') as f:
             code = subprocess.call(['xcodebuild', 'test', '-project', str(IOS / 'HushrelayMobile.xcodeproj'), '-scheme', 'HushrelayMobile',
-                                    '-destination', destination, '-only-testing:HushrelayMobileTests/TypingGateReplayTests',
-                                    '-parallel-testing-enabled', 'NO', 'SWIFT_OPTIMIZATION_LEVEL=-O'],
+                                    '-destination', destination,
+                                    *(['-derivedDataPath', str(derived_data.resolve())] if derived_data else []),
+                                    *(['-only-testing:HushrelayMobileTests/SuggestionQualityReplayTests'] if lang == 'en' else []),
+                                    '-only-testing:HushrelayMobileTests/TypingGateReplayTests',
+                                    '-only-testing:HushrelayMobileTests/SpaceCursorProbeTests/testDefaultSpaceCursorDragsVerticallyAfterFreshInstallAndRetiredLabsUpgrade',
+                                    '-only-testing:HushrelayMobileTests/RetroactiveRepairTests/testProtectedFieldTextStaysLiteral',
+                                    '-only-testing:HushrelayMobileTests/RetroactiveRepairTests/testSearchAndAddressLayoutsKeepQueryPunctuationLiteral',
+                                    '-only-testing:HushrelayMobileTests/RetroactiveRepairTests/testTypingModelIsHandedOnlyFieldsItMayReadAndWithoutAnswersTypesAsBefore',
+                                    '-only-testing:HushrelayMobileTests/KeyboardClipboardTests/testClipboardHistoryPrivacySkips',
+                                    '-only-testing:HushrelayMobileTests/PasswordsChipTests/testThePasswordsChipShowsInAnEmailFieldAndSwitchesKeyboards',
+                                    '-parallel-testing-enabled', 'NO', 'SWIFT_OPTIMIZATION_LEVEL=-O',
+                                    # HUSHRELAY_GATE_BUILD_SETTINGS: extra NAME=value settings, such as signing for a fork.
+                                    *os.environ.get('HUSHRELAY_GATE_BUILD_SETTINGS', '').split()],
                                    cwd=IOS, env=env, stdout=f, stderr=subprocess.STDOUT)
-        if code or not (out / f'output-{lang}.json').exists():
+        if code or not output.exists() or (lang == 'en' and not suggestions.exists()):
             raise SystemExit(f'{lang}: xcodebuild failed ({code}); see {log}')
         print(f'{lang}: replayed', file=sys.stderr)
     status = score(out, langs)
     if 'en' in langs:
-        status |= run_real_thumb_gate(out, destination)
+        status |= run_real_thumb_gate(out, destination, derived_data)
     return status
 
 
@@ -333,6 +364,7 @@ def main():
     parser.add_argument('out', nargs='?', type=Path, default=IOS / 'build/typing-gate')
     parser.add_argument('languages', nargs='*')
     parser.add_argument('--destination', help="xcodebuild destination for run, such as 'id=<SIM_UDID>'")
+    parser.add_argument('--derived-data-path', type=Path, help='isolated Xcode DerivedData directory for run')
     args = parser.parse_intermixed_args()
     langs = args.languages or LANGUAGES
     for lang in langs:
@@ -345,7 +377,7 @@ def main():
         return score(out, langs)
     if not args.destination:
         parser.error('run needs --destination')
-    return run(out, langs, args.destination)
+    return run(out, langs, args.destination, args.derived_data_path)
 
 
 if __name__ == '__main__':

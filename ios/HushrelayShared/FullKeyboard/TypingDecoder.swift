@@ -23,6 +23,7 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
     private let pairWordsAt: Int
     private let pairCostsAt: Int
     private let blobAt: Int
+    let prefixIndex: PrefixIndex
 
     init?(url: URL) {
         let fd = open(url.path, O_RDONLY)
@@ -75,6 +76,9 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
         self.pairWordsAt = pairWordsAt
         self.pairCostsAt = pairCostsAt
         self.blobAt = blobAt
+        self.prefixIndex = PrefixIndex.build(
+            base: base, offsetsAt: offsetsAt, blobAt: blobAt, blobSize: blob, wordCount: words, letters: letters
+        )
     }
 
     deinit {
@@ -325,23 +329,8 @@ nonisolated protocol TypingDecoderWords {
     func length(_ i: Int) -> Int
     /// The word's letter code at `depth`, or -1 past its end.
     func byte(_ i: Int, _ depth: Int) -> Int
-}
-
-extension TypingDecoderWords {
     /// The words in `lo..<hi` (which share their first `depth` codes) whose next code is `byte`.
-    func narrow(_ lo: Int, _ hi: Int, depth: Int, byte target: Int) -> (Int, Int) {
-        var a = lo, b = hi
-        while a < b {
-            let mid = (a + b) / 2
-            if byte(mid, depth) < target { a = mid + 1 } else { b = mid }
-        }
-        var c = a, d = hi
-        while c < d {
-            let mid = (c + d) / 2
-            if byte(mid, depth) <= target { c = mid + 1 } else { d = mid }
-        }
-        return (a, c)
-    }
+    func narrow(_ lo: Int, _ hi: Int, depth: Int, byte target: Int) -> (Int, Int)
 }
 
 extension TypingDecoderModel: TypingDecoderWords {}
@@ -592,6 +581,32 @@ nonisolated struct TypingDecoder: Sendable {
     var userWords = UserWords()
     /// Words never offered; set by `AutocorrectEngine` for the language and Suggest swear words.
     var neverSuggest = NeverSuggest()
+    /// Hushrelay: the sentence so far, scored by the neural language model, for words read after
+    /// the context's last word; nil scores with the word pairs alone.
+    var hushrelayNeural: NeuralContext?
+
+    /// Hushrelay: what `ContextLanguageModel` makes of the word after `words` (the sentence so far).
+    /// The decoder mixes its probability with the word pairs' (`weight` of it), and only for a
+    /// word read right after `previousIndex`, the typing model's index of the context's last
+    /// word (nil at a sentence's start, or for a word the typing model lacks).
+    struct NeuralContext {
+        let model: ContextLanguageModel
+        let words: [String]
+        let previousIndex: Int?
+        var weight = ContextLanguageModel.mixWeight
+
+        func cost(of word: String) -> Double? { model.cost(of: word, after: words) }
+
+        var logLinear = ContextLanguageModel.mixLogLinear
+
+        /// The two models' costs (-ln p) mixed: a weighted sum of the costs (log-linear, a word
+        /// both must find likely) or -ln of the weighted sum of the probabilities (linear).
+        func mixed(_ neural: Double, pairs: Double) -> Double {
+            if logLinear { return weight * neural + (1 - weight) * pairs }
+            return -log(weight * exp(-neural) + (1 - weight) * exp(-pairs))
+        }
+    }
+
     /// Labs › Smart context autocorrect: the neural model's odds for the word being typed,
     /// when they are ready (`TypingDecoder+NeuralLM`). Nil decides as without it.
     var neural: TypingLMSnapshot?
@@ -651,7 +666,7 @@ nonisolated struct TypingDecoder: Sendable {
         let literalIndex = model.index(ofCodes: letters)
         let literalIsYours = userWords.index(of: letters) != nil
         let literalLM = calibratedLiteralLM(
-            index: literalIndex, letters: letters, valid: literalIsValid, isYours: literalIsYours, prev: prev
+            index: literalIndex, letters: letters, valid: literalIsValid, isYours: literalIsYours, prev: prev, typed: typed
         )
         literalCost += parameters.lmWeight * literalLM
         let isKnownWord = literalIndex != nil || literalIsValid || literalIsYours
@@ -798,20 +813,28 @@ nonisolated struct TypingDecoder: Sendable {
         return String(String.UnicodeScalarView(scalars)).precomposedStringWithCanonicalMapping
     }
 
-    /// -ln P(word | previous) with stupid backoff (0.4) to the unigram.
+    /// -ln P(word | previous) with stupid backoff (0.4) to the unigram, mixed with the neural
+    /// model's for the word after the sentence so far (`hushrelayNeural`).
     private func lmCost(_ word: Int, after prev: Int?) -> Double {
         let backoff = 0.92 + model.unigramCost(word)
-        guard let prev, let bigram = model.bigramCost(prev, word) else { return backoff }
-        return min(bigram, backoff)
+        var pairs = backoff
+        if let prev, let bigram = model.bigramCost(prev, word) { pairs = min(bigram, backoff) }
+        guard let neural = hushrelayNeural, prev == neural.previousIndex, let cost = neural.cost(of: model.word(word)) else { return pairs }
+        return neural.mixed(cost, pairs: pairs)
     }
 
     /// Language-model cost of what was literally typed. A valid dictionary word of four or more
     /// letters that happens to sit in the model's rare tail (-ln P up to 31.875) is never
     /// charged more than `unknownValidCost`, and regular English inflections inherit a floor
     /// from their stem when commoner.
-    private func calibratedLiteralLM(index: Int?, letters: [UInt8], valid: Bool, isYours: Bool, prev: Int?) -> Double {
+    private func calibratedLiteralLM(index: Int?, letters: [UInt8], valid: Bool, isYours: Bool, prev: Int?, typed: String) -> Double {
         var lm = index.map { lmCost($0, after: prev) }
             ?? (valid ? parameters.unknownValidCost : parameters.unknownCost)
+        // A word the typing model lacks that the neural model knows ("lol", "ok") is as common
+        // as it says after the sentence so far.
+        if index == nil, let neural = hushrelayNeural, prev == neural.previousIndex, let cost = neural.cost(of: typed) {
+            lm = min(lm, neural.mixed(cost, pairs: lm))
+        }
         if valid, letters.count >= 4 {
             lm = min(lm, parameters.unknownValidCost)
             if model.language == "en", letters.count >= 5, let stemLM = inflectedStemLM(letters) {
@@ -1263,7 +1286,7 @@ extension TypingDecoder {
         let literalIndex = model.index(ofCodes: letters)
         let literalIsYours = userWords.index(of: letters) != nil
         let literalLM = calibratedLiteralLM(
-            index: literalIndex, letters: letters, valid: literalIsValid, isYours: literalIsYours, prev: prev
+            index: literalIndex, letters: letters, valid: literalIsValid, isYours: literalIsYours, prev: prev, typed: typed
         )
         literalCost += parameters.lmWeight * literalLM
         let isKnownWord = literalIndex != nil || literalIsValid || literalIsYours

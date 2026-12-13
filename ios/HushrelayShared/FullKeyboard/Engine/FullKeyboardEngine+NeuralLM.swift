@@ -61,7 +61,7 @@ extension FullKeyboardEngine {
     /// typing model for its language to offer the words. Never a secure field, nor one Learn
     /// how I type keeps out of (`TypingJournal.allows`).
     var allowsTypingLM: Bool {
-        autocorrect.isEnabled && target.isSecureTextEntry != true
+        autocorrect.isEnabled && !needsLiteralText
             && TypingJournal.allows(field: field, target: target)
             && (autocorrect.decoder != nil || autocorrect.contextModel != nil)
     }
@@ -244,6 +244,7 @@ extension FullKeyboardEngine {
         let before = finished.before + word
         guard autocorrect.typingLMReadsField, typingContext == before + ending,
               !retroactiveRepair.isSuppressed(wrong: finished.text, right: replacement),
+              !autocorrect.blockedSuggestions.blocks(replacement),
               let verified = canRewriteFinishedWord(finished, plainToken: word, ending: ending, before: before, committed: ending),
               let raw = target.documentContextBeforeInput else { return }
         // The word just finished may have been corrected itself: its revert goes with this one's.
