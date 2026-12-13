@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BellhopReportKey</key>
+	<string>$(BELLHOP_REPORT_KEY)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -102,6 +104,27 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/vnd.anomaly.hushrelay-words+json</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Hushrelay meeting file</string>
+			<key>UTTypeIdentifier</key>
+			<string>ai.virtus.hushrelay.meeting</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>hushrelaymeeting</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.anomaly.hushrelay-meeting+json</string>
 				</array>
 			</dict>
 		</dict>

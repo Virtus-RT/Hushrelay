@@ -486,6 +486,8 @@ struct ContentView: View {
             )
         case .privacy:
             PrivacySettingsPage()
+        case .meetings:
+            MeetingsPage(controller: MeetingController.shared)
         case .experiments:
             ExperimentsSettingsPage()
         }

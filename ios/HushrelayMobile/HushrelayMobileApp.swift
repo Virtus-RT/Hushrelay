@@ -30,6 +30,9 @@ struct HushrelayMobileApp: App {
         #endif
         KeyboardParakeetSettings().forgetUnavailableWithoutReason()
         HushrelayInbox.sweep()
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            MeetingController.shared.recoverAtLaunch()
+        }
     }
 
     private static var initialOpenedFromKeyboard: Bool {

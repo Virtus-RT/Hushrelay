@@ -107,6 +107,27 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Hushrelay meeting file</string>
+			<key>UTTypeIdentifier</key>
+			<string>ai.virtus.hushrelay.meeting</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>hushrelaymeeting</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.anomaly.hushrelay-meeting+json</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 </dict>
 </plist>

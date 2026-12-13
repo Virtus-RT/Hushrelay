@@ -273,8 +273,9 @@ final class HushrelayWordsSharedCasesTests: XCTestCase {
     }
 }
 
-/// The JSON Schema 2020-12 keywords `hushrelay-words.schema.json` uses, enough to check a writer.
-private struct SchemaCheck {
+/// The JSON Schema 2020-12 keywords `hushrelay-words.schema.json` and `hushrelay-meeting.schema.json` use,
+/// enough to check a writer.
+struct SchemaCheck {
     let root: NSDictionary
 
     func errors(in value: Any) -> [String] {
@@ -300,7 +301,17 @@ private struct SchemaCheck {
         case "array": if !(value is NSArray) { errors.append("\(path): not an array") }
         case "string": if !(value is NSString) { errors.append("\(path): not a string") }
         case "boolean": if !isBool { errors.append("\(path): not a boolean") }
+        case "integer":
+            if let number = value as? NSNumber, !isBool, number.doubleValue == number.doubleValue.rounded() {
+                if let min = (schema["minimum"] as? NSNumber)?.doubleValue, number.doubleValue < min { errors.append("\(path): under \(min)") }
+                if let max = (schema["maximum"] as? NSNumber)?.doubleValue, number.doubleValue > max { errors.append("\(path): over \(max)") }
+            } else {
+                errors.append("\(path): not an integer")
+            }
         default: break
+        }
+        if let allowed = schema["enum"] as? [Any], !allowed.contains(where: { ($0 as AnyObject).isEqual(value) }) {
+            errors.append("\(path): not one of \(allowed)")
         }
         if let object = value as? NSDictionary {
             let properties = schema["properties"] as? NSDictionary ?? [:]

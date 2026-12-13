@@ -19,11 +19,12 @@ enum HushrelayLayout {
     }
 }
 
-/// The home screen's four settings pages.
+/// The home screen's settings pages.
 enum SettingsPage: String, Hashable, CaseIterable {
     case dictation
     case keyboard
     case privacy
+    case meetings
     case experiments
 
     var title: String {
@@ -31,6 +32,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         case .dictation: String(localized: "Dictation")
         case .keyboard: String(localized: "Keyboard")
         case .privacy: String(localized: "Privacy")
+        case .meetings: String(localized: "Meetings")
         case .experiments: String(localized: "Labs")
         }
     }
@@ -40,6 +42,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         case .dictation: "waveform"
         case .keyboard: "keyboard"
         case .privacy: "lock"
+        case .meetings: "person.2.wave.2"
         case .experiments: "testtube.2"
         }
     }
