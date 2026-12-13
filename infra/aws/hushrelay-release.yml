@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Hushrelay macOS release. Two secrets under one customer managed key, and one GitHub OIDC role that reads only
-  those two secrets during the release job on the dev branch.
+  Hushrelay release secrets (macOS, iOS, Android Play, Cloudflare). Customer managed KMS key, Secrets Manager
+  secrets, and one GitHub OIDC role that reads only those secrets during release jobs on the dev branch.
 
 Metadata:
   com.aws.cloudformation.Context:
@@ -97,7 +97,55 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Name: hushrelay/release/apple-notary-key
-      Description: App Store Connect API key (.p8, PEM or base64) for notarytool. The owner puts the value.
+      Description: App Store Connect API key (.p8, PEM or base64) for notarytool and TestFlight uploads. The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  AppleDistributionCertificateSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/apple-distribution-certificate
+      Description: Apple Distribution certificate as a base64 .p12 for iOS/App Store builds. The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  GooglePlayServiceAccountSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/google-play-service-account
+      Description: Google Play Developer API service account JSON for AAB uploads. The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  GooglePlayUploadKeystoreSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/google-play-upload-keystore
+      Description: Android Play App Signing upload keystore (base64 JKS and key properties JSON). The owner puts the value.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  CloudflareDeployTokenSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/cloudflare-deploy-token
+      Description: Scoped Cloudflare API token for hushrelay.dev site, release service, and R2 mailbox deploys.
       KmsKeyId: !GetAtt ReleaseKey.Arn
       Tags:
         - Key: git_sha
@@ -137,6 +185,74 @@ Resources:
               ArnNotEquals:
                 aws:PrincipalArn: !GetAtt ReleaseRole.Arn
 
+  AppleDistributionCertificateSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref AppleDistributionCertificateSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  GooglePlayServiceAccountSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref GooglePlayServiceAccountSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  GooglePlayUploadKeystoreSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref GooglePlayUploadKeystoreSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  CloudflareDeployTokenSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref CloudflareDeployTokenSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
   ReleaseRole:
     Type: AWS::IAM::Role
     Properties:
@@ -162,14 +278,18 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ReadTheAppleSecrets
+              - Sid: ReadTheReleaseSecrets
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource:
                   - !Ref AppleSigningCertificateSecret
                   - !Ref AppleNotaryKeySecret
+                  - !Ref AppleDistributionCertificateSecret
+                  - !Ref GooglePlayServiceAccountSecret
+                  - !Ref GooglePlayUploadKeystoreSecret
+                  - !Ref CloudflareDeployTokenSecret
               # Secrets Manager decrypts with the encryption context SecretARN = the secret ARN.
-              - Sid: DecryptTheAppleSecretsThroughSecretsManager
+              - Sid: DecryptTheReleaseSecretsThroughSecretsManager
                 Effect: Allow
                 Action: kms:Decrypt
                 Resource: !GetAtt ReleaseKey.Arn
@@ -177,7 +297,7 @@ Resources:
                   StringEquals:
                     kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
                   StringLike:
-                    kms:EncryptionContext:SecretARN: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:hushrelay/release/apple-*
+                    kms:EncryptionContext:SecretARN: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:hushrelay/release/*
       Tags:
         - Key: git_sha
           Value: !Ref GitSha
@@ -189,3 +309,11 @@ Outputs:
     Value: !Ref AppleSigningCertificateSecret
   AppleNotaryKeySecretArn:
     Value: !Ref AppleNotaryKeySecret
+  AppleDistributionCertificateSecretArn:
+    Value: !Ref AppleDistributionCertificateSecret
+  GooglePlayServiceAccountSecretArn:
+    Value: !Ref GooglePlayServiceAccountSecret
+  GooglePlayUploadKeystoreSecretArn:
+    Value: !Ref GooglePlayUploadKeystoreSecret
+  CloudflareDeployTokenSecretArn:
+    Value: !Ref CloudflareDeployTokenSecret
