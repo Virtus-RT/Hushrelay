@@ -175,8 +175,8 @@ during a load.
 ## Social image
 
 The Open Graph and Twitter image is `public/og.png` (1200 × 630): the app icon,
-the name, and one line. `scripts/og/hushrelay-icon.png` is the 1024 px icon exported
-from the built app (`iconutil -c iconset Hushrelay.app/Contents/Resources/AppIcon.icns`).
+the name, and one line. `scripts/og/hushrelay-icon.png` is the 1024 px icon
+rendered from `assets/brand/hushrelay-app-icon.svg` by `bun run generate:brand`.
 Regenerate with `bun run generate:og`, bump the `?v=` on both image tags in
 `index.html`, rebuild, deploy, and fetch the published PNG.
 

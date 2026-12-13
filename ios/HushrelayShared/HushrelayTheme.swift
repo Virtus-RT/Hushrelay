@@ -197,7 +197,8 @@ struct HushrelayStatusDot: View {
     }
 }
 
-/// Hushrelay's concentric-hexagon brand mark (`site/src/App.tsx`).
+/// Hushrelay's brand mark (`assets/brand/hushrelay-logo.svg`): two pillars with a dot between them,
+/// drawn on the mark's 64-unit grid. `coreColor` colours the dot (the brand's coral), else `color`.
 struct HushrelayMarkView: View {
     var size: CGFloat = 20
     var color: Color = HushrelayTheme.textBase
@@ -205,38 +206,15 @@ struct HushrelayMarkView: View {
 
     var body: some View {
         Canvas { context, canvasSize in
-            let side = min(canvasSize.width, canvasSize.height)
-            let s = side / 64.0
-            let lineWidth = max(1.15, 4.5 * s)
-            let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-
-            func hushrelayPath(_ points: [(CGFloat, CGFloat)]) -> Path {
-                var path = Path()
-                guard let first = points.first else { return path }
-                path.move(to: CGPoint(x: first.0 * s, y: first.1 * s))
-                for pt in points.dropFirst() {
-                    path.addLine(to: CGPoint(x: pt.0 * s, y: pt.1 * s))
-                }
-                path.closeSubpath()
-                return path
+            let s = min(canvasSize.width, canvasSize.height) / 64.0
+            func pillar(_ x: CGFloat) -> Path {
+                Path(roundedRect: CGRect(x: x * s, y: 8 * s, width: 14 * s, height: 48 * s), cornerRadius: 7 * s)
             }
+            let dot = Path(ellipseIn: CGRect(x: 22 * s, y: 22 * s, width: 20 * s, height: 20 * s))
 
-            let outer = hushrelayPath([
-                (32, 4), (57, 18.5), (57, 45.5),
-                (32, 60), (7, 45.5), (7, 18.5),
-            ])
-            let middle = hushrelayPath([
-                (32, 15), (48, 24.25), (48, 39.75),
-                (32, 49), (16, 39.75), (16, 24.25),
-            ])
-            let core = hushrelayPath([
-                (32, 24), (39.5, 28.25), (39.5, 36.75),
-                (32, 41), (24.5, 36.75), (24.5, 28.25),
-            ])
-
-            context.stroke(outer, with: .color(color), style: stroke)
-            context.stroke(middle, with: .color(color), style: stroke)
-            context.fill(core, with: .color(coreColor ?? color))
+            context.fill(pillar(3), with: .color(color))
+            context.fill(pillar(47), with: .color(color))
+            context.fill(dot, with: .color(coreColor ?? color))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

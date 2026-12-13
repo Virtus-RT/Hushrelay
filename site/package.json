@@ -9,6 +9,7 @@
     "test": "bun test",
     "preview": "vite preview",
     "check:downloads": "bun scripts/check-downloads.ts",
+    "generate:brand": "bun scripts/generate/brand.ts",
     "generate:og": "bun scripts/generate/og.ts",
     "generate:og-meetings": "bun scripts/generate/og-meetings.ts",
     "import:meetings": "bun scripts/meetings/import.ts",

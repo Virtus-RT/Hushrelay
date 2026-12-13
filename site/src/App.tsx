@@ -7,9 +7,8 @@ import { OptionKey, SoundToggle, useShout } from "./Shout"
 function HushrelayMark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 64 64" className="wordmark__icon">
-      <path d="M32 4 57 18.5v27L32 60 7 45.5v-27Z" />
-      <path d="M32 15 48 24.25v15.5L32 49l-16-9.25v-15.5Z" />
-      <path className="wordmark__core" d="m32 24 7.5 4.25v8.5L32 41l-7.5-4.25v-8.5Z" />
+      <path d="M10 8a7 7 0 0 1 7 7v34a7 7 0 0 1-14 0V15a7 7 0 0 1 7-7ZM54 8a7 7 0 0 1 7 7v34a7 7 0 0 1-14 0V15a7 7 0 0 1 7-7Z" />
+      <path className="wordmark__core" d="M32 22a10 10 0 1 1 0 20a10 10 0 1 1 0-20Z" />
     </svg>
   )
 }
