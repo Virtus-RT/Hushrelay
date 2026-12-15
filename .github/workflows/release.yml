@@ -46,6 +46,8 @@ name: Release
 #   platform signed, the AUR, and Homebrew. Tags trigger nothing: only after
 #   everything published does the last job tag v<version> on the released
 #   commit and create the GitHub release. Site deployment is separate.
+#   The AUR and Homebrew jobs run only when the repository variables
+#   PUBLISH_AUR and PUBLISH_HOMEBREW are 'true' (their deploy keys exist).
 #
 # A run always releases the commit it runs on (github.sha): there is no ref
 # input, every job checks out github.sha, and plan.sh fails unless the commit
@@ -754,7 +756,7 @@ jobs:
   aur-stage:
     name: AUR package
     needs: [plan, build, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.plan.outputs.channel == 'stable' }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.plan.outputs.channel == 'stable' && vars.PUBLISH_AUR == 'true' }}
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     env:
@@ -851,7 +853,7 @@ jobs:
   homebrew-stage:
     name: Homebrew cask
     needs: [plan, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.plan.outputs.channel == 'stable' }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.plan.outputs.channel == 'stable' && vars.PUBLISH_HOMEBREW == 'true' }}
     runs-on: macos-15
     env:
       RELEASE: ${{ needs.plan.outputs.service }}
