@@ -133,7 +133,9 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Name: hushrelay/release/apple-distribution-certificate
-      Description: Apple Distribution certificate as a base64 .p12 for iOS/App Store builds. The owner puts the value.
+      Description: >-
+        Apple Distribution certificate for iOS and App Store builds, JSON (p12_base64, password, certificate_id, type,
+        name, expires).
       KmsKeyId: !GetAtt ReleaseKey.Arn
       Tags:
         - Key: git_sha

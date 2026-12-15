@@ -474,9 +474,9 @@ owner puts each value from a file (see [Release secrets (AWS)](#release-secrets-
 
 | Secret (`hushrelay/release/…`) | Use |
 | --- | --- |
-| `apple-signing-certificate` | Developer ID Application certificate, base64 `.p12`, no password (team `YG8TW2523B`); `sign-macos` |
+| `apple-signing-certificate` | Developer ID Application certificate, base64 `.p12`, no password (team `YG8TW2523B`); `sign-macos`. Empty: the App Store Connect API refuses to create Developer ID certificates for a key that is not the Account Holder's (403 "This operation can only be performed by the Account Holder."), so the Account Holder creates it in the developer portal |
 | `apple-notary-key` | App Store Connect API key `.p8` for notarytool and TestFlight uploads; `sign-macos` (with vars `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`) |
-| `apple-distribution-certificate` | Apple Distribution certificate, base64 `.p12`, for iOS and App Store builds |
+| `apple-distribution-certificate` | Apple Distribution certificate for iOS and App Store builds: JSON `p12_base64` (3DES/SHA1 `.p12`), `password`, `certificate_id` (`6JL6A4C33R`, created 2026-12-15 through the App Store Connect API, expires 2027-12-15), `type`, `name`, `expires` |
 | `google-play-service-account` | Google Play Developer API service account JSON for AAB uploads |
 | `google-play-upload-keystore` | Android Play App Signing upload keystore (base64 JKS and key properties JSON) |
 | `cloudflare-deploy-token` | scoped Cloudflare API token for the site deploys (Deploy, roles `github/hushrelay-dev` and `github/hushrelay-production` only) |
