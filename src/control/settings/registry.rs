@@ -1093,6 +1093,36 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: hushrelay status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
     ),
     key(
+        "labs.meeting_templates",
+        Kind::Bool,
+        "Labs: Apple Intelligence writes meeting titles and summaries with a preset or a saved prompt (macOS)",
+    ),
+    key(
+        "meetings.summary_template",
+        Kind::Text,
+        "Labs: the template meetings are summarized with unless a meeting has its own: general, one-on-one, stand-up, interview, lecture, sales-call, brainstorm, or a saved prompt's name (macOS, with labs.meeting_templates)",
+    ),
+    key(
+        "meetings.summary_prompts",
+        Kind::Json,
+        "Labs: saved summary prompts as a JSON array of {\"name\": ..., \"prompt\": ...} (macOS, with labs.meeting_templates); an empty array (the default) has none",
+    ),
+    key(
+        "labs.meeting_chat",
+        Kind::Bool,
+        "Labs: ask Apple Intelligence about a finished meeting from its detail; answers cite its lines and are never saved (macOS)",
+    ),
+    key(
+        "labs.meeting_more_imports",
+        Kind::Bool,
+        "Labs: Meetings › Import… also takes video and several files, files dropped on the Meetings pane are imported, and Open meeting file… adds a .hushrelaymeeting file after its review (macOS)",
+    ),
+    key(
+        "labs.meeting_outcomes",
+        Kind::Bool,
+        "Labs: meeting notes also list the decisions made and the next steps agreed, read from the whole transcript in parts by Apple Intelligence on this Mac, never by OpenCode (macOS)",
+    ),
+    key(
         "labs.meeting_tags",
         Kind::Bool,
         "Labs: add and remove your own tags on finished meetings, filter the Recordings list by tag, and write tags to the exported Markdown's YAML frontmatter",
@@ -1101,6 +1131,11 @@ pub(super) const KEYS: &[Key] = &[
         "labs.speaker_diarization",
         Kind::Bool,
         "Labs: tell remote speakers apart by voice in any meeting or imported recording as Speaker 1, Speaker 2, and so on, using ephemeral in-memory voice embeddings that never touch disk",
+    ),
+    key(
+        "labs.meeting_export_formats",
+        Kind::Bool,
+        "Labs: a finished meeting's actions menu exports it as Markdown, plain text, text with timestamps or speakers, SRT, or WebVTT",
     ),
     key(
         "meetings.enabled",
@@ -1391,8 +1426,13 @@ pub(super) const NEEDS: &[(&str, &str)] = &[
     ("labs.meeting_shortcut", "meetings"),
     ("labs.meeting_lifecycle_events", "meetings"),
     ("labs.meeting_tags", "meetings"),
+    ("labs.meeting_chat", "meetings"),
+    ("labs.meeting_templates", "meetings"),
+    ("labs.meeting_more_imports", "meetings"),
+    ("labs.meeting_outcomes", "meetings"),
     ("labs.meeting_retranscribe", "meetings"),
     ("labs.speaker_diarization", "meetings"),
+    ("labs.meeting_export_formats", "meetings"),
     ("labs.stop_any_call_recording", "meetings"),
     ("labs.meeting_api_status", "meetings"),
     ("labs.meeting_microphone_mute", "meetings"),

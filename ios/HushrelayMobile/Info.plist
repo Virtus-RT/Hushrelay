@@ -5,6 +5,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).meeting-summary.*</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).meeting-import.*</string>
 	</array>
 	<key>BellhopReportKey</key>
 	<string>$(BELLHOP_REPORT_KEY)</string>
@@ -38,6 +39,30 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>dev.hushrelay.meeting</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Audio</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.audio</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Video</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.movie</string>
 			</array>
 		</dict>
 	</array>

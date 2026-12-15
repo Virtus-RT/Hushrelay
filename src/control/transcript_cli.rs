@@ -669,6 +669,10 @@ fn meeting_json(
         let mut json = serde_json::json!({
             "title": notes.title, "summary": notes.summary, "generated_at_ms": notes.generated_at_ms,
         });
+        // Additive: only notes written with a template carry it.
+        if let Some(template) = &notes.template {
+            json["template"] = serde_json::json!(template);
+        }
         import::add_outcomes(&mut json, meeting);
         json
     });

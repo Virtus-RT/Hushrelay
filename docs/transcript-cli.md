@@ -338,6 +338,7 @@ type MeetingShow = {
     title: string
     summary: string
     generated_at_ms: number
+    template?: string // only notes written with Labs › Summary templates: a preset's name or a saved prompt's
     // only a meeting added from a meeting file that carried any; model-written
     decisions?: string[]
     next_steps?: { text: string; owner?: string }[]

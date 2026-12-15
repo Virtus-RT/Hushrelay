@@ -665,8 +665,16 @@ impl PlatformState {
 pub(super) enum MeetingRequest {
     Start,
     Stop,
-    /// Import a local audio file as a meeting (macOS; Labs › Import audio).
-    Import(PathBuf),
+    /// Import local audio files as meetings, in order (macOS). One request
+    /// carries every chosen or dropped file.
+    Import(Vec<PathBuf>),
+    /// Write a finished meeting to a chosen file in one export format
+    /// (Labs › Export meetings as text and subtitles).
+    Export {
+        id: String,
+        format: crate::meeting::export_formats::Format,
+        path: PathBuf,
+    },
     /// Delete selected lines from a saved meeting's transcript
     /// (Labs › Delete transcript lines).
     DeleteTranscript {
@@ -691,6 +699,12 @@ pub(super) enum MeetingRequest {
     },
     Trash(String),
     Summarize(String),
+    /// Keep `template` for a finished meeting and write its summary again
+    /// with it (macOS; Labs › Summary templates).
+    SummarizeAs {
+        id: String,
+        template: String,
+    },
     /// Labs › Transcribe meetings again: start, cancel, restore, or dismiss.
     Retranscribe(crate::meeting::retranscribe::Request),
     Reveal(crate::meeting::RevealTarget),

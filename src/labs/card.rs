@@ -122,8 +122,13 @@ impl Feature {
             Self::AirpodsStereo => "Keep AirPods in stereo",
             Self::MeetingLifecycleEvents => "Meeting events for other apps",
             Self::MeetingTags => "Meeting tags",
+            Self::MeetingChat => "Chat with a meeting",
+            Self::MeetingTemplates => "Summary templates",
+            Self::MeetingMoreImports => "More ways to import meetings",
+            Self::MeetingOutcomes => "Decisions and next steps",
             Self::MeetingRetranscribe => "Transcribe meetings again",
             Self::SpeakerDiarization => "Speaker diarization",
+            Self::MeetingExportFormats => "Export meetings as text and subtitles",
             Self::HorizonTyping => "Type into Omnissa Horizon",
             Self::VocabularySpellings => "Misheard as for every model",
             Self::SoundAlikeVocabulary => "Sound-alike vocabulary",
@@ -475,11 +480,26 @@ impl Feature {
             Self::MeetingTags => {
                 "Tag recordings with your own labels, filter the list by tag, and keep tags in the exported Markdown"
             }
+            Self::MeetingChat => {
+                "Ask Apple Intelligence about a finished recording. Answers cite its lines, and nothing is saved"
+            }
+            Self::MeetingTemplates => {
+                "Summarize meetings as a stand-up, interview, lecture, sales call and more, or with a prompt you saved"
+            }
+            Self::MeetingMoreImports => {
+                "Import video and several files at once, drop files on Meetings, and open meeting files from another Hushrelay"
+            }
+            Self::MeetingOutcomes => {
+                "Meeting notes also list the decisions made and the next steps agreed, written on this Mac"
+            }
             Self::MeetingRetranscribe => {
                 "Run a finished meeting's saved audio again in another language, keeping the old transcript to restore"
             }
             Self::SpeakerDiarization => {
                 "Tell remote speakers apart by voice in meeting transcripts as Speaker 1, Speaker 2, and so on, matched on this device"
+            }
+            Self::MeetingExportFormats => {
+                "Export a finished meeting as Markdown, plain text, text with timestamps or speakers, SRT, or WebVTT"
             }
             Self::HorizonTyping => {
                 "Type dictations into Omnissa Horizon one key at a time instead of pasting, for sessions that block the clipboard"

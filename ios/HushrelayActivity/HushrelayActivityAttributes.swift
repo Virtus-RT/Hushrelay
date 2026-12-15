@@ -72,7 +72,7 @@ nonisolated struct CancelHushrelayDictationIntent: LiveActivityIntent {
 nonisolated struct HushrelayMeetingActivityAttributes: ActivityAttributes {
     nonisolated enum Stage: String, Codable, Hashable, Sendable {
         case recording
-        /// A call or another app has the microphone for now.
+        /// Paused by hand, or a call or another app has the microphone for now.
         case paused
         case summarizing
         case saved
@@ -82,9 +82,14 @@ nonisolated struct HushrelayMeetingActivityAttributes: ActivityAttributes {
 
     nonisolated struct ContentState: Codable, Hashable, Sendable {
         var stage: Stage
+        /// What the timer counts up from: the start, moved later by every finished pause.
         var startedAt: Date
         /// How many moments were bookmarked: a count only, since the Lock Screen is visible to others.
         var moments = 0
+        /// When the pause in force began, so the timer stands still at it.
+        var pausedAt: Date?
+        /// Labs › Pause meetings: the activity shows Pause and Resume.
+        var canPause: Bool?
     }
 
     var sessionID: String
@@ -96,6 +101,10 @@ nonisolated enum HushrelayMeetingCommand: String, Codable, Sendable {
     /// Start when idle, stop when recording: the Action Button and Control Center.
     case toggle
     case bookmark
+    case pause
+    case resume
+    /// Pause when recording, resume when paused: Control Center.
+    case togglePause
 }
 
 /// Bridges the meeting's Live Activity buttons, controls and shortcuts back into the main app's controller.

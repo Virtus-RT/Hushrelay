@@ -1,0 +1,204 @@
+{
+  "description": "Each case renders one file in files/ in one export format, with the raw or cleaned text, and expects exactly the bytes in expected/ (docs/specs/hushrelay-meeting.md, \"Export as text and subtitles\"). fileName and hasLabels, where present, are checked too.",
+  "cases": [
+    {
+      "name": "valid-phone: markdown, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "markdown",
+      "text": "raw",
+      "expected": "expected/valid-phone.markdown.md",
+      "fileName": "hushrelay-meeting-20260921-1421.md",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-phone: text, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "text",
+      "text": "raw",
+      "expected": "expected/valid-phone.text.txt",
+      "fileName": "hushrelay-meeting-20260921-1421.txt",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-phone: textTimestamps, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "textTimestamps",
+      "text": "raw",
+      "expected": "expected/valid-phone.textTimestamps.txt",
+      "fileName": "hushrelay-meeting-20260921-1421-timestamps.txt",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-phone: textSpeakers, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "textSpeakers",
+      "text": "raw",
+      "expected": "expected/valid-phone.textSpeakers.txt",
+      "fileName": "hushrelay-meeting-20260921-1421-speakers.txt",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-phone: srt, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "srt",
+      "text": "raw",
+      "expected": "expected/valid-phone.srt.srt",
+      "fileName": "hushrelay-meeting-20260921-1421.srt",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-phone: vtt, raw text (room lines have no label)",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "format": "vtt",
+      "text": "raw",
+      "expected": "expected/valid-phone.vtt.vtt",
+      "fileName": "hushrelay-meeting-20260921-1421.vtt",
+      "hasLabels": false
+    },
+    {
+      "name": "valid-desktop: markdown, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "markdown",
+      "text": "raw",
+      "expected": "expected/valid-desktop.markdown.md",
+      "hasLabels": true
+    },
+    {
+      "name": "valid-desktop: text, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "text",
+      "text": "raw",
+      "expected": "expected/valid-desktop.text.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "valid-desktop: textTimestamps, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "textTimestamps",
+      "text": "raw",
+      "expected": "expected/valid-desktop.textTimestamps.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "valid-desktop: textSpeakers, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "textSpeakers",
+      "text": "raw",
+      "expected": "expected/valid-desktop.textSpeakers.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "valid-desktop: srt, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "srt",
+      "text": "raw",
+      "expected": "expected/valid-desktop.srt.srt",
+      "hasLabels": true
+    },
+    {
+      "name": "valid-desktop: vtt, raw text (You, Them and a named speaker)",
+      "file": "files/valid-desktop.hushrelaymeeting",
+      "format": "vtt",
+      "text": "raw",
+      "expected": "expected/valid-desktop.vtt.vtt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: markdown, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "markdown",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.markdown.md",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: text, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "text",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.text.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: textTimestamps, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "textTimestamps",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.textTimestamps.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: textSpeakers, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "textSpeakers",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.textSpeakers.txt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: srt, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "srt",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.srt.srt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: vtt, raw text (tags, template, bookmarks, an hour past, cue escaping)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "vtt",
+      "text": "raw",
+      "expected": "expected/v2-tags-moments.vtt.vtt",
+      "hasLabels": true
+    },
+    {
+      "name": "v2-tags-moments: text, cleaned text (an empty cleaned line is left out)",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "text",
+      "text": "cleaned",
+      "expected": "expected/v2-tags-moments.text.cleaned.txt"
+    },
+    {
+      "name": "v2-tags-moments: markdown, cleaned text",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "format": "markdown",
+      "text": "cleaned",
+      "expected": "expected/v2-tags-moments.markdown.cleaned.md"
+    },
+    {
+      "name": "valid-no-summarizer: markdown, raw text (no summary)",
+      "file": "files/valid-no-summarizer.hushrelaymeeting",
+      "format": "markdown",
+      "text": "raw",
+      "expected": "expected/valid-no-summarizer.markdown.md"
+    },
+    {
+      "name": "minimal: markdown, raw text (no lines)",
+      "file": "files/minimal.hushrelaymeeting",
+      "format": "markdown",
+      "text": "raw",
+      "expected": "expected/minimal.markdown.md"
+    },
+    {
+      "name": "minimal: text, raw text (no lines)",
+      "file": "files/minimal.hushrelaymeeting",
+      "format": "text",
+      "text": "raw",
+      "expected": "expected/minimal.text.txt"
+    },
+    {
+      "name": "minimal: srt, raw text (no lines)",
+      "file": "files/minimal.hushrelaymeeting",
+      "format": "srt",
+      "text": "raw",
+      "expected": "expected/minimal.srt.srt"
+    },
+    {
+      "name": "minimal: vtt, raw text (no lines)",
+      "file": "files/minimal.hushrelaymeeting",
+      "format": "vtt",
+      "text": "raw",
+      "expected": "expected/minimal.vtt.vtt"
+    }
+  ]
+}

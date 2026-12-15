@@ -40,13 +40,17 @@ mod labs;
 mod last_session;
 mod meet_app;
 mod meeting_audio_source;
+mod meeting_chat;
 mod meeting_events;
+mod meeting_export;
+mod meeting_imports;
 mod meeting_menu_bar_timer;
 mod meeting_mute;
 mod meeting_radar;
 mod meeting_retranscribe;
 mod meeting_shortcut;
 mod meeting_tags;
+mod meeting_templates;
 mod meetings;
 mod menu;
 mod middle_mouse;
@@ -370,6 +374,10 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(airpods_stereo::TRANSLATIONS)
         .chain(meeting_events::TRANSLATIONS)
         .chain(meeting_tags::TRANSLATIONS)
+        .chain(meeting_export::TRANSLATIONS)
+        .chain(meeting_chat::TRANSLATIONS)
+        .chain(meeting_templates::TRANSLATIONS)
+        .chain(meeting_imports::TRANSLATIONS)
         .chain(meeting_retranscribe::TRANSLATIONS)
         .chain(rise_and_fall::TRANSLATIONS)
         .chain(voice_remote::TRANSLATIONS)
@@ -715,10 +723,14 @@ mod tests {
         include_str!("../rune_ui/meeting_capsules/radar.rs"),
         include_str!("../rune_ui/meetings.rs"),
         include_str!("../rune_ui/meetings/detail.rs"),
+        include_str!("../rune_ui/meetings/export.rs"),
+        include_str!("../rune_ui/meetings/imports.rs"),
         include_str!("../rune_ui/meetings/radar_terms.rs"),
         include_str!("../rune_ui/meetings/selection.rs"),
         include_str!("../rune_ui/meetings/setup.rs"),
         include_str!("../rune_ui/meetings/tags.rs"),
+        include_str!("../rune_ui/meetings/chat.rs"),
+        include_str!("../rune_ui/meetings/templates.rs"),
         include_str!("../rune_ui/models.rs"),
         include_str!("../rune_ui/found.rs"),
         include_str!("../rune_ui/found_choice.rs"),

@@ -95,6 +95,9 @@ final class HushrelayMeetingSharedCasesTests: XCTestCase {
             ("summary", summary),
             ("chapters", meeting.chapters.map { ["title": $0.title, "summary": $0.summary, "startMs": $0.startMs] as [String: Any] }),
             ("chaptersRefined", meeting.chaptersRefined),
+            ("tags", meeting.tags),
+            ("moments", meeting.moments.map { omit([("atMs", $0.atMs), ("kind", $0.kind.rawValue), ("text", $0.text)]) }),
+            ("templateName", meeting.templateName ?? NSNull()),
         ])
     }
 
@@ -133,7 +136,7 @@ final class HushrelayMeetingSharedCasesTests: XCTestCase {
 
     func testFixtureFilesPassTheSchema() throws {
         let schema = SchemaCheck(root: try load("hushrelay-meeting.schema.json"))
-        for name in ["valid-phone", "valid-desktop", "valid-android", "valid-no-summarizer"] {
+        for name in ["valid-phone", "valid-desktop", "valid-android", "valid-no-summarizer", "v2-tags-moments"] {
             let data = try Data(contentsOf: folder.appendingPathComponent("files/\(name).hushrelaymeeting"))
             let parsed = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
             XCTAssertEqual(schema.errors(in: parsed), [], name)

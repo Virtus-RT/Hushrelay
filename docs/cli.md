@@ -433,7 +433,10 @@ has no `"id"`.
 running Hushrelay on every OS: it moves the meeting's exported Markdown, any
 separate notes file Hushrelay tracks, and then its recording folder to the Trash,
 never removing anything outright, so an open Meetings window drops the row at
-its next scan and the files stay recoverable from the Trash. The id is
+its next scan and the files stay recoverable from the Trash. The exported
+Markdown carries a `<!-- hushrelay:meeting <id> -->` line: once the person
+deletes that file, another file under its name (a later meeting's export, or
+one of their own) is not this meeting's and stays where it is. The id is
 exactly the one `hushrelay meetings list --json` prints (no prefixes). An unknown
 id, or a meeting that is recording, transcribing, writing notes, or waiting for
 the final transcript of a run Hushrelay quit during, is refused with its own code

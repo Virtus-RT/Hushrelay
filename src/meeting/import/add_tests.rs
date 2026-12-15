@@ -266,3 +266,57 @@ fn a_meeting_past_retention_is_refused_and_nothing_is_written() {
         u64::MAX / 2
     ));
 }
+
+/// The shared `template-name.json` cases: the template a meeting's summary
+/// was written with is the one its export names, the file's until a summary
+/// is written here again, and every preset has the shared English name.
+#[test]
+fn the_shared_template_name_cases_agree() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hushrelay-meeting");
+    let cases: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixtures.join("template-name.json")).unwrap()).unwrap();
+    let presets = cases["presets"].as_array().unwrap();
+    assert_eq!(presets.len(), crate::meeting::templates::Preset::ALL.len());
+    for preset in presets {
+        let found =
+            crate::meeting::templates::Preset::from_id(preset["rust"].as_str().unwrap()).unwrap();
+        assert_eq!(found.name(), preset["name"].as_str().unwrap());
+    }
+    let write = cases["write"].as_array().unwrap();
+    assert!(write.len() >= 4);
+    for case in write {
+        let name = case["name"].as_str().unwrap();
+        let root = Root::new("template-name");
+        let mut file = fixture(
+            Path::new(case["file"].as_str().unwrap())
+                .file_stem()
+                .unwrap()
+                .to_str()
+                .unwrap(),
+        );
+        file.start.utc_ms = crate::desktop::events::now_ms() - 3_600_000;
+        let came_with = file.template_name.clone();
+        let Outcome::Added(id) = add_now(&root.0, &file, false).unwrap() else {
+            panic!("{name}: a new meeting is added");
+        };
+        let library = Library::new(&root.0);
+        let exported = crate::meeting::export_formats::from_meeting(&library.meeting(&id).unwrap());
+        assert_eq!(
+            exported.template_name, came_with,
+            "{name}: the file's own summary keeps its name"
+        );
+
+        // A summary written here, with the case's template or none.
+        let path = root.0.join(&id).join("manifest.json");
+        let mut manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        manifest["notes"]["template"] = case["templateName"].clone();
+        fs::write(&path, manifest.to_string()).unwrap();
+        let exported = crate::meeting::export_formats::from_meeting(&library.meeting(&id).unwrap());
+        assert_eq!(
+            exported.template_name.as_deref(),
+            case["expect"]["templateName"].as_str(),
+            "{name}"
+        );
+    }
+}

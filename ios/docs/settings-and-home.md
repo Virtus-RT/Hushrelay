@@ -74,7 +74,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
 - **Meetings** (on by default; recording starts only on an explicit **Record** press): Record and Stop with the
   time it has run, the list of meetings on this iPhone, and a meeting's summary, decisions and next steps,
   chapters, cleaned or as-heard transcript, and **Export meeting file**. See [`meetings.md`](meetings.md).
-- **Labs**, in four groups: **Dictation**: While dictating, Show what goes in, Live words from the speech model,
+- **Labs**, in five groups: **Meetings**: Speakers in meetings, Live meeting notes, Live transcript, Pause meetings,
+  and Meeting widget (Meeting titles on the Lock Screen below it while it's on; see [`meetings.md`](meetings.md));
+  **Dictation**: While dictating, Show what goes in, Live words from the speech model,
   Voice isolation, Clean up with Apple Intelligence and the 14-language speech model (its download status below
   the switch while it's on or installed); **Output**: Signature (below the switch while it's on, its one line, at
   most 200 characters, empty appending nothing; on, every normal dictation in the app and in the keyboard ends
@@ -85,7 +87,10 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   key haptics, Pull down to undo autocorrect, Emoji shortcodes and Don't suggest words (the saved words below the
   switch, each with an ✕). Dictation always runs on the iPhone, with Apple Speech or Parakeet. The other Labs
   switches of earlier builds are retired (`RetiredLabs`): promoted ones are on for everyone, the rest are off, and
-  Settings no longer lists them. Clipboard history lives in Settings › Keyboard.
+  Settings no longer lists them. Clipboard history lives in Settings › Keyboard. **Meetings** Labs, besides
+  Speakers in meetings and Live meeting notes: Export as text and subtitles, Search meetings, Tags and bookmark
+  labels, and Save Markdown to a folder (its folder below the switch while it's on); see
+  [`meetings.md`](meetings.md#export-search-and-tags).
   Last, **Send feedback**, for testers to say how an experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard

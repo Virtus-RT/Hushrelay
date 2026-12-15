@@ -900,7 +900,7 @@ fn refine_meeting_with(
 pub(super) fn retitle_export(manifest: &mut MeetingManifest, previous: &str) {
     let title = display_title(manifest);
     if title != previous
-        && let Some(path) = manifest.export_path.clone().filter(|path| path.exists())
+        && let Some(path) = super::exported_markdown(manifest)
         && let Err(error) = super::notes::retitle_markdown_file(
             &path,
             &mut manifest.export_sha256,

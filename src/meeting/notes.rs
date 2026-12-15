@@ -92,6 +92,14 @@ pub struct MeetingNotes {
     /// before Hushrelay recorded it have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub written_by: Option<NotesWriter>,
+    /// The template the summary was written with (Labs › Summary
+    /// templates): a preset's English name or a saved prompt's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
+    /// Decisions and next steps (Labs › Decisions and next steps); none
+    /// when the lab was off or the pass failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcomes: Option<super::outcomes::MeetingOutcomes>,
 }
 
 impl MeetingNotes {
@@ -135,7 +143,7 @@ pub(super) fn excerpt_budget(context_tokens: usize, cap: usize) -> usize {
 
 /// Coalesced turns as `[mm:ss] You: text` lines, split at word boundaries
 /// so no line exceeds `LINE_CHARS`.
-fn transcript_lines(entries: &[TranscriptEntry], labels: Labels<'_>) -> Vec<String> {
+pub(super) fn transcript_lines(entries: &[TranscriptEntry], labels: Labels<'_>) -> Vec<String> {
     let mut lines = Vec::new();
     for turn in coalesce_transcript(entries.iter().cloned()) {
         let prefix = format!(
@@ -431,6 +439,8 @@ impl MeetingNotes {
             excerpt_chars: summary.excerpt_chars,
             transcript_chars: summary.transcript_chars,
             written_by: summary.notes.written_by,
+            template: None,
+            outcomes: None,
         }
     }
 }
@@ -476,12 +486,17 @@ fn base_title(manifest: &MeetingManifest) -> String {
 pub(super) fn render_notes_block(notes: &MeetingNotes) -> String {
     let summary = notes.summary.trim();
     format!(
-        "{NOTES_START}\n## Summary\n\n{}\n\n_{}_\n{NOTES_END}\n",
+        "{NOTES_START}\n## Summary\n\n{}\n{}\n_{}_\n{NOTES_END}\n",
         if summary.is_empty() {
             "_Nothing to summarize._"
         } else {
             summary
         },
+        notes
+            .outcomes
+            .as_ref()
+            .map(super::outcomes::markdown)
+            .unwrap_or_default(),
         notes_footer(notes.written_by.as_ref()),
     )
 }
@@ -811,7 +826,7 @@ fn apply_notes_to_export(
     descriptive_filenames: bool,
     separate_notes: bool,
 ) -> Result<()> {
-    let Some(path) = manifest.export_path.clone().filter(|path| path.exists()) else {
+    let Some(path) = super::exported_markdown(manifest) else {
         return Ok(());
     };
     let block = render_notes_block(manifest.notes.as_ref().expect("notes were set"));
@@ -836,17 +851,21 @@ pub(super) fn rewrite_export_transcript(
     manifest: &mut MeetingManifest,
     entries: &[TranscriptEntry],
 ) -> Result<()> {
-    let Some(path) = manifest.export_path.clone().filter(|path| path.exists()) else {
+    let Some(path) = super::exported_markdown(manifest) else {
         return Ok(());
     };
     let mut written = manifest.export_sha256.clone();
-    super::write::markdown::rewrite(
+    let outcome = super::write::markdown::rewrite(
         &path,
         &mut written,
         super::write::markdown::RewritePolicy::WholeFileIfOwned,
         |_| super::markdown::render_document(manifest, entries),
     )?;
     manifest.export_sha256 = written;
+    // The whole document was written again, with the meeting's line.
+    if outcome == super::write::markdown::RewriteOutcome::Written {
+        manifest.export_marked = true;
+    }
     Ok(())
 }
 
@@ -968,6 +987,10 @@ fn summarize_with(
         write_manifest(directory, &manifest)?;
         return Err(eyre!("{reason}"));
     }
+    // Labs › Summary templates: only Apple Intelligence on this Mac writes
+    // with a template; it adds one line to the instructions.
+    let template = (crate::labs::meeting_summary_templates() && generator::writes_on_this_mac())
+        .then(|| super::templates::for_meeting(&manifest));
     let never = AtomicBool::new(false);
     if crate::app_settings::meeting_live_chapters() {
         super::chapters::refine_meeting(directory, &entries, &never);
@@ -984,7 +1007,14 @@ fn summarize_with(
         started + TOTAL_DEADLINE,
         |instructions, prompt, timeout| {
             wait_for_dictation(&never);
-            generate(instructions, prompt, timeout)
+            match &template {
+                Some(template) => generate(
+                    &super::templates::instructions(instructions, template),
+                    prompt,
+                    timeout,
+                ),
+                None => generate(instructions, prompt, timeout),
+            }
         },
     );
     match result {
@@ -997,10 +1027,15 @@ fn summarize_with(
                 elapsed_ms = started.elapsed().as_millis() as u64,
                 "generated meeting notes"
             );
+            let mut notes = MeetingNotes::from_summary(summary, started.elapsed());
+            notes.template = template.map(|template| template.name().to_owned());
+            if outcomes_wanted(crate::labs::meeting_outcomes(), notes.written_by.as_ref()) {
+                notes.outcomes = outcomes_for(&entries, &manifest, &terms, &never, id);
+            }
             publish_notes(
                 directory,
                 claim,
-                MeetingNotes::from_summary(summary, started.elapsed()),
+                notes,
                 crate::app_settings::meeting_descriptive_filenames(),
                 crate::app_settings::meeting_notes_file(),
             )
@@ -1019,6 +1054,58 @@ fn summarize_with(
             manifest.notes_error = Some(error.to_string());
             write_manifest(directory, &manifest)?;
             Err(error)
+        }
+    }
+}
+
+/// Labs › Decisions and next steps runs only after Apple Intelligence wrote
+/// the summary: the pass reads the whole transcript, which stays on this Mac
+/// and never goes to OpenCode's model.
+fn outcomes_wanted(lab: bool, written_by: Option<&NotesWriter>) -> bool {
+    lab && written_by == Some(&NotesWriter::AppleIntelligence)
+}
+
+/// Labs › Decisions and next steps: the whole transcript read in parts after
+/// the summary. A failed pass keeps the summary and logs why.
+fn outcomes_for(
+    entries: &[TranscriptEntry],
+    manifest: &MeetingManifest,
+    terms: &[String],
+    never: &AtomicBool,
+    id: &str,
+) -> Option<super::outcomes::MeetingOutcomes> {
+    let lines = super::outcomes::lines(entries, Labels::by_track(&manifest.speakers));
+    let preamble = format!(
+        "{}{}",
+        super::chapters::vocabulary_line(terms),
+        calendar_preamble(manifest.calendar.as_ref())
+    );
+    let started = Instant::now();
+    match super::outcomes::outcomes(
+        &lines,
+        super::language::spoken_language(entries),
+        &preamble,
+        excerpt_budget(generator::context_tokens(), FINAL_EXCERPT_CHARS),
+        started + super::outcomes::DEADLINE,
+        |instructions, prompt, timeout| {
+            wait_for_dictation(never);
+            generator::generate_outcomes(instructions, prompt, timeout)
+        },
+    ) {
+        Ok(outcomes) => {
+            tracing::info!(
+                meeting = id,
+                decisions = outcomes.decisions.len(),
+                next_steps = outcomes.next_steps.len(),
+                partial = outcomes.partial,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "found meeting decisions and next steps"
+            );
+            Some(outcomes)
+        }
+        Err(error) => {
+            tracing::warn!(%error, meeting = id, "could not find meeting decisions and next steps");
+            None
         }
     }
 }
@@ -1133,6 +1220,28 @@ pub fn spawn_summary(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn decisions_and_next_steps_are_never_asked_of_opencode() {
+        use super::{NotesWriter, outcomes_wanted};
+        assert!(outcomes_wanted(true, Some(&NotesWriter::AppleIntelligence)));
+        assert!(!outcomes_wanted(
+            false,
+            Some(&NotesWriter::AppleIntelligence)
+        ));
+        for opencode in [
+            NotesWriter::OpenCode { model: None },
+            NotesWriter::OpenCode {
+                model: Some("provider/model".into()),
+            },
+        ] {
+            assert!(!outcomes_wanted(true, Some(&opencode)));
+        }
+        assert!(
+            !outcomes_wanted(true, None),
+            "an unknown writer is not local"
+        );
+    }
+
     #[test]
     fn cjk_summary_is_bounded_without_panicking() {
         let summary = super::clean_summary(&"会議の議事録".repeat(100));

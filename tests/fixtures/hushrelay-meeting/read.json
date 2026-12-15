@@ -856,7 +856,7 @@
       "file": "files/newer-version.hushrelaymeeting",
       "expect": {
         "result": "read",
-        "version": 2,
+        "version": 3,
         "newerVersion": true,
         "madeBy": {},
         "id": "4f6c1e2a-8d3b-4c55-9a1e-2b7f0c9d1e11",
@@ -1666,6 +1666,198 @@
         "skippedCounts": {
           "overLimit": 4
         }
+      }
+    },
+    {
+      "name": "Version 2: tags, bookmarks with and without a label, a decision moment and the summary template are read",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 2,
+        "newerVersion": false,
+        "madeBy": {
+          "app": "Hushrelay for iPhone",
+          "version": "1.1.0"
+        },
+        "id": "7d1c2b3a-0e4f-4a5b-8c6d-9e0f1a2b3c4d",
+        "title": "Design review",
+        "tags": [
+          "Acme",
+          "Q4 \"launch\" \\ beta"
+        ],
+        "templateName": "Stand-up",
+        "moments": [
+          {
+            "atMs": 4600,
+            "kind": "bookmark",
+            "text": "Pricing question"
+          },
+          {
+            "atMs": 3721000,
+            "kind": "bookmark"
+          },
+          {
+            "atMs": 3722000,
+            "kind": "decision",
+            "text": "Ship the beta."
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "name": "Version 2: each broken tag and moment is skipped by the first rule that applies, a tag needs no letter, a 21st tag is over the limit, and a moment's label is cleaned",
+      "file": "files/v2-bad-tags-and-moments.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 2,
+        "newerVersion": false,
+        "tags": [
+          "Acme",
+          "t1",
+          "t2",
+          "t3",
+          "t4",
+          "t5",
+          "t6",
+          "t7",
+          "t8",
+          "t9",
+          "t10",
+          "t11",
+          "t12",
+          "t13",
+          "t14",
+          "t15",
+          "t16",
+          "t17",
+          "t18",
+          "t19"
+        ],
+        "templateName": null,
+        "moments": [
+          {
+            "atMs": 5000,
+            "kind": "bookmark",
+            "text": "Fine label"
+          },
+          {
+            "atMs": 6000,
+            "kind": "decision",
+            "text": "ship IT."
+          }
+        ],
+        "skipped": [
+          {
+            "path": "tags[1]",
+            "reason": "duplicate"
+          },
+          {
+            "path": "tags[2]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "tags[3]",
+            "reason": "noLetters"
+          },
+          {
+            "path": "tags[4]",
+            "reason": "tooLong"
+          },
+          {
+            "path": "tags[5]",
+            "reason": "hiddenCharacters"
+          },
+          {
+            "path": "tags[25]",
+            "reason": "overLimit"
+          },
+          {
+            "path": "templateName",
+            "reason": "badField"
+          },
+          {
+            "path": "moments[0]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[1]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[2]",
+            "reason": "tooLong"
+          },
+          {
+            "path": "moments[3].color",
+            "reason": "unknownField"
+          },
+          {
+            "path": "moments[4]",
+            "reason": "badTiming"
+          },
+          {
+            "path": "moments[5]",
+            "reason": "badTiming"
+          },
+          {
+            "path": "moments[6]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[8]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[9]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[10]",
+            "reason": "badEntry"
+          },
+          {
+            "path": "moments[11]",
+            "reason": "hiddenCharacters"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Version 2: tags and moments that aren't lists, and a template name that isn't a string",
+      "file": "files/v2-bad-parts.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 2,
+        "tags": [],
+        "moments": [],
+        "templateName": null,
+        "skipped": [
+          {
+            "path": "tags",
+            "reason": "badPart"
+          },
+          {
+            "path": "moments",
+            "reason": "badPart"
+          },
+          {
+            "path": "templateName",
+            "reason": "badField"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A version 1 file reads with no tags, no moments and no template",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "expect": {
+        "result": "read",
+        "version": 1,
+        "tags": [],
+        "moments": [],
+        "templateName": null,
+        "skipped": []
       }
     }
   ]

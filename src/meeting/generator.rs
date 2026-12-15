@@ -53,6 +53,16 @@ pub struct GeneratedChapter {
     pub same_topic: bool,
 }
 
+/// One part of a transcript's decisions and next steps (Labs › Decisions and
+/// next steps).
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
+pub struct GeneratedOutcomes {
+    #[serde(default)]
+    pub decisions: Vec<String>,
+    #[serde(default)]
+    pub next_steps: Vec<super::import::meeting_file::NextStep>,
+}
+
 #[derive(Deserialize)]
 pub(crate) struct GeneratedChapterLines {
     #[serde(default)]
@@ -142,6 +152,14 @@ pub(crate) fn automatic() -> bool {
     chosen().is_some()
 }
 
+/// Whether Apple Intelligence on this Mac writes the notes now.
+pub(crate) fn writes_on_this_mac() -> bool {
+    #[cfg(target_os = "macos")]
+    return matches!(writer(), Ok(Writer::AppleIntelligence));
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
 /// Whether notes can be written when asked; the reason when they cannot.
 pub(crate) fn available() -> Result<(), String> {
     writer().map(|_| ())
@@ -224,6 +242,29 @@ pub(crate) fn generate_chapter(
             r#"{"title": "...", "summary": "...", "same_topic": true}"#,
             timeout,
         ),
+    }
+}
+
+/// One part of a meeting's decisions and next steps. Apple Intelligence
+/// only: the pass reads the whole transcript, which stays on this Mac and
+/// never goes to OpenCode's model.
+pub(crate) fn generate_outcomes(
+    instructions: &str,
+    prompt: &str,
+    timeout: Duration,
+) -> Result<GeneratedOutcomes, GenerationError> {
+    match writer().map_err(GenerationError::Failed)? {
+        #[cfg(target_os = "macos")]
+        Writer::AppleIntelligence => {
+            crate::apple_intelligence::generate_outcomes(instructions, prompt, timeout)
+        }
+        Writer::OpenCode => {
+            let _ = (instructions, prompt, timeout);
+            Err(GenerationError::Failed(
+                "decisions and next steps are written only by Apple Intelligence on this Mac"
+                    .into(),
+            ))
+        }
     }
 }
 
@@ -349,6 +390,13 @@ mod tests {
         assert_eq!(notes.title, "Launch plan");
         assert_eq!(notes.summary, "Dates set.");
         let lines: GeneratedChapterLines = parse_json("{\"lines\": [3, 4]}").unwrap();
+        let outcomes: GeneratedOutcomes = parse_json(
+            r#"{"decisions": ["Ship"], "next_steps": [{"text": "Write", "owner": "Ana"}, {"text": "Book"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(outcomes.decisions, ["Ship"]);
+        assert_eq!(outcomes.next_steps[0].owner.as_deref(), Some("Ana"));
+        assert_eq!(outcomes.next_steps[1].owner, None);
         assert_eq!(lines.lines, [3, 4]);
         assert!(parse_json::<GeneratedNotes>("no json here").is_err());
     }

@@ -1,0 +1,12 @@
+1
+00:00:00,000 --> 00:00:05,000
+Dana: Let's review the roadmap for the desktop app.
+
+2
+00:00:05,500 --> 00:00:12,000
+You: Performance profiling comes first.
+
+3
+00:00:13,000 --> 00:00:20,000
+Them: Then the onboarding flow.
+

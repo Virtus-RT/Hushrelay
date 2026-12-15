@@ -42,6 +42,11 @@ struct ExperimentsSettingsPage: View {
         return AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil)
     }
 
+    private var templatesOn: Bool {
+        _ = revision
+        return cleanupAvailability.isAvailable && MeetingLabs().templates
+    }
+
     private var suggestionBlocksOn: Bool {
         _ = revision
         return SuggestionBlockSettings().isEnabled
@@ -179,7 +184,67 @@ struct ExperimentsSettingsPage: View {
                 isOn: toggleBinding({ MeetingLabs().liveNotes }, { MeetingLabs().liveNotes = $0 })
             )
             .disabled(!cleanupAvailability.isAvailable)
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Live transcript"),
+                detail: String(localized: "While Hushrelay is open, shows each line of a meeting as soon as it's transcribed, after a pause in speech. Never on the Lock Screen."),
+                isOn: toggleBinding({ MeetingLabs().liveTranscript }, { MeetingLabs().liveTranscript = $0 })
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Pause meetings"),
+                detail: String(localized: "Adds Pause and Resume to a meeting, in Hushrelay, on the Lock Screen and in Control Center. While paused the microphone is off and nothing is heard, and the meeting's time doesn't count the pause or a call."),
+                isOn: toggleBinding({ MeetingLabs().pause }, { MeetingLabs().pause = $0 })
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Import audio and video"),
+                detail: String(localized: "Transcribe audio and video files into meetings on this iPhone: pick them in Meetings, share them from Voice Memos, Files and other apps, or use the Transcribe audio file shortcut. Files are read where they are and their sound isn't kept. Turning this off drops files waiting to be transcribed."),
+                isOn: toggleBinding({ MeetingMediaImporter.shared.isEnabled }, { MeetingMediaImporter.shared.isEnabled = $0 })
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Summary templates"),
+                detail: cleanupAvailability.reason ?? String(localized: "Write a meeting's summary again as a stand-up, interview, lecture, sales call and more, or with a prompt you saved. Apple's on-device model writes it on this iPhone."),
+                isOn: toggleBinding({ MeetingLabs().templates }, { MeetingLabs().templates = $0 })
+            )
+            .disabled(!cleanupAvailability.isAvailable)
+            if templatesOn {
+                SettingsDivider()
+                MeetingDefaultTemplateRow()
+            }
+            SettingsDivider()
+            SettingsToggleRow(
+                title: String(localized: "Chat with a meeting"),
+                detail: cleanupAvailability.reason ?? String(localized: "Ask Apple's on-device model about a meeting. Every answer cites the lines it comes from, and a sentence with no source is left out. Questions and answers aren't saved."),
+                isOn: toggleBinding({ MeetingLabs().chat }, { MeetingLabs().chat = $0 })
+            )
+            .disabled(!cleanupAvailability.isAvailable)
         }
+
+        SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Meeting widget"),
+                detail: String(localized: "A Home Screen and Lock Screen widget to record a meeting and see the last one: its start, length and, on the Home Screen, its title. Never what was said."),
+                isOn: toggleBinding({ MeetingLabs().widget }, {
+                    MeetingLabs().widget = $0
+                    MeetingController.shared.publishWidget()
+                })
+            )
+            let _ = revision
+            if MeetingLabs().widget {
+                SettingsDivider()
+                SettingsToggleRow(
+                    title: String(localized: "Meeting titles on the Lock Screen"),
+                    detail: String(localized: "Shows the last meeting's title on the Lock Screen widget too, where anyone holding the iPhone can see it."),
+                    isOn: toggleBinding({ MeetingLabs().widgetTitleOnLockScreen }, {
+                        MeetingLabs().widgetTitleOnLockScreen = $0
+                        MeetingController.shared.publishWidget()
+                    })
+                )
+            }
+        }
+        MeetingLibraryLabsCard()
     }
 
     private var whileDictatingRow: some View {

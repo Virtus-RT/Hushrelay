@@ -31,6 +31,16 @@
         }
       }
     },
+    "Cut short" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已中断"
+          }
+        }
+      }
+    },
     "Dictate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -84,6 +94,126 @@
     "Hushrelay" : {
       "shouldTranslate" : false
     },
+    "Last meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一场会议"
+          }
+        }
+      }
+    },
+    "Meeting paused" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议已暂停"
+          }
+        }
+      }
+    },
+    "Meetings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议"
+          }
+        }
+      }
+    },
+    "Pause meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停会议"
+          }
+        }
+      }
+    },
+    "Pause or resume meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停或继续会议"
+          }
+        }
+      }
+    },
+    "Paused %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停 %@"
+          }
+        }
+      }
+    },
+    "Pauses the meeting being recorded, or resumes the paused one, on device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备上暂停正在录制的会议，或继续已暂停的会议。"
+          }
+        }
+      }
+    },
+    "Pauses the meeting being recorded, or resumes the paused one. Turn on Pause meetings in Hushrelay's Labs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停正在录制的会议，或继续已暂停的会议。请在 Hushrelay 的实验室中打开“暂停会议”。"
+          }
+        }
+      }
+    },
+    "Record a meeting on this iPhone and see the last one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上录制会议，并查看上一场会议。"
+          }
+        }
+      }
+    },
+    "Record meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录制会议"
+          }
+        }
+      }
+    },
+    "Recording meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在录制会议"
+          }
+        }
+      }
+    },
+    "Resume meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续会议"
+          }
+        }
+      }
+    },
     "Starts or finishes on-device dictation and copies the text." : {
       "localizations" : {
         "zh-Hans" : {
@@ -94,12 +224,62 @@
         }
       }
     },
+    "Starts recording the paused meeting again, on device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备上继续录制已暂停的会议。"
+          }
+        }
+      }
+    },
+    "Stop meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止会议"
+          }
+        }
+      }
+    },
     "Stops recording, transcribes on device and copies the text." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止录音，在设备端转录并拷贝文字。"
+          }
+        }
+      }
+    },
+    "Stops the microphone until you resume. The meeting's time doesn't count the pause." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭麦克风，直到你继续。会议时长不计入暂停的时间。"
+          }
+        }
+      }
+    },
+    "Summary to write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要待生成"
+          }
+        }
+      }
+    },
+    "Turn on Meeting widget in Hushrelay's Labs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Hushrelay 的实验室中打开“会议小组件”。"
           }
         }
       }

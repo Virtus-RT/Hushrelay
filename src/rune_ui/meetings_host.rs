@@ -42,6 +42,9 @@ impl LocalMeetings {
             }
             MeetingRequest::Stop => crate::meeting::runtime::request(Controller::Stop),
             MeetingRequest::Import(_) => Err("Importing audio is only available on macOS.".into()),
+            MeetingRequest::Export { id, format, path } => {
+                crate::meeting::export_formats::perform(&id, format, &path)
+            }
             MeetingRequest::DeleteTranscript { id, entries } => {
                 crate::meeting::runtime::request(Controller::DeleteTranscript { id, entries })
             }
@@ -52,6 +55,11 @@ impl LocalMeetings {
             }
             MeetingRequest::SetPlaybackMuted(muted) => {
                 crate::meeting::runtime::request(Controller::SetPlaybackMuted(muted))
+            }
+            MeetingRequest::SummarizeAs { id, template } => {
+                crate::meeting::templates::choose(&id, &template)
+                    .map_err(|error| format!("{error:#}"))?;
+                crate::meeting::runtime::request(Controller::Summarize(id))
             }
             MeetingRequest::Summarize(id) => {
                 crate::meeting::runtime::request(Controller::Summarize(id))
@@ -303,13 +311,20 @@ fn pane_meeting_with(
         twelve_hour_clock: crate::meeting::twelve_hour_clock(start_ms),
         twenty_four_hour_clock: crate::meeting::twenty_four_hour_clock(start_ms),
         duration_ms: meeting.duration_ms(now_ms),
+        start_ms,
         app: manifest.app.clone(),
         tags: manifest.tags.clone(),
+        summary_template: manifest.summary_template.clone(),
         summary: manifest
             .notes
             .as_ref()
             .map(|notes| notes.summary.clone())
             .filter(|summary| !summary.is_empty()),
+        outcomes: manifest
+            .notes
+            .as_ref()
+            .and_then(|notes| notes.outcomes.clone())
+            .filter(|outcomes| !outcomes.is_empty()),
         // Transcribing again holds the notes claim; it shows as its own row.
         notes_running: !matches!(
             again,

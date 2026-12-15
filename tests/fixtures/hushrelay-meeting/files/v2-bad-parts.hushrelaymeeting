@@ -1,0 +1,15 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 2,
+  "id": "v2-bad-parts",
+  "start": {
+    "utcMs": 1790000500000,
+    "offsetSeconds": 0
+  },
+  "durationMs": 60000,
+  "tags": {
+    "Acme": true
+  },
+  "moments": 3,
+  "templateName": 7
+}

@@ -38,7 +38,7 @@ import java.io.IOException
 
 /** One meeting: its summary (or why it has none), the transcript as cleaned or as heard, and Export. */
 @Composable
-internal fun MeetingDetail(state: MeetingState, store: MeetingStore, summarizing: Boolean, actions: MeetingActions) {
+internal fun MeetingDetail(state: MeetingState, store: MeetingStore, summarizing: Boolean, actions: MeetingActions, exportSearch: Boolean) {
     val context = LocalContext.current
     val meeting = remember(state) { store.load(state.id) }
     var heard by remember { mutableStateOf(false) }
@@ -67,7 +67,8 @@ internal fun MeetingDetail(state: MeetingState, store: MeetingStore, summarizing
                 Label(state.title, size = 26, weight = FontWeight.SemiBold, lines = 3, mod = Modifier.semantics { heading() })
                 Label(stringResource(R.string.meeting_row_detail, MeetingFormatting.start(state.start), MeetingFormatting.duration(state.durationMs),
                     context.resources.getQuantityString(R.plurals.meeting_lines, state.lines, state.lines)), size = 14, muted = true, lines = 2)
-                if (!state.stopped) Label(stringResource(R.string.meeting_stopped_early), size = 14, muted = true, lines = Int.MAX_VALUE)
+                if (state.interrupted) Label(stringResource(R.string.meeting_import_interrupted), size = 14, muted = true, lines = Int.MAX_VALUE)
+                else if (!state.stopped) Label(stringResource(R.string.meeting_stopped_early), size = 14, muted = true, lines = Int.MAX_VALUE)
             }
         }
         item { SummaryCard(state, meeting, summarizing, actions) }
@@ -110,6 +111,7 @@ internal fun MeetingDetail(state: MeetingState, store: MeetingStore, summarizing
                 }
             }
         }
+        if (exportSearch) item { ShareAsCard(meeting, cleaned = !heard) { status = it } }
         status?.let { item { Label(it, size = 14, muted = true, lines = Int.MAX_VALUE) } }
         item {
             Card {
@@ -164,5 +166,7 @@ internal fun reason(code: String?) = when (code) {
     SummaryReason.DEVICE -> R.string.meeting_summary_device
     SummaryReason.LANGUAGE -> R.string.meeting_summary_language
     SummaryReason.TOO_SHORT -> R.string.meeting_summary_short
+    SummaryReason.OFFERED -> R.string.meeting_summary_offered
+    SummaryReason.TRANSCRIPT_ONLY -> R.string.meeting_summary_transcript_only
     else -> R.string.meeting_summary_failed
 }

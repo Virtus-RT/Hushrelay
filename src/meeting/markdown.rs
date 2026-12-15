@@ -102,6 +102,7 @@ pub(super) fn render_document(manifest: &MeetingManifest, entries: &[TranscriptE
             markdown.push_str(&format!("- **Attendees:** {}\n", attendees.join(", ")));
         }
     }
+    markdown.push_str(&format!("\n{}\n", super::export_name::mark(&manifest.id)));
     markdown.push_str("\n## Transcript\n\n");
     let body = transcript_markdown(manifest, entries);
     if body.is_empty() {

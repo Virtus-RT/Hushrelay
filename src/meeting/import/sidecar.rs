@@ -10,7 +10,7 @@ use std::path::Path;
 use color_eyre::eyre::{Result, WrapErr};
 use serde::{Deserialize, Serialize};
 
-use super::meeting_file::{Cleanup, Device, MadeBy, NextStep, Start, Summarizer};
+use super::meeting_file::{Cleanup, Device, MadeBy, Moment, NextStep, Start, Summarizer};
 use crate::meeting::{MeetingSource, TranscriptEntryKey};
 
 pub const SIDECAR_FILE: &str = "imported.json";
@@ -35,6 +35,12 @@ pub struct ImportedFile {
     pub decisions: Vec<String>,
     #[serde(default)]
     pub next_steps: Vec<NextStep>,
+    /// Version 2: bookmarks with their labels, and decision moments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moments: Vec<Moment>,
+    /// Version 2: the summary template's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_name: Option<String>,
     /// Each transcript line's cleaned text, by the line's track and span.
     #[serde(default)]
     pub lines: Vec<CleanedLine>,

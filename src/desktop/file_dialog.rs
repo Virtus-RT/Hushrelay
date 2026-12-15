@@ -69,6 +69,36 @@ pub(crate) struct Filter {
 /// The chosen path, `None` when the person cancelled.
 pub(crate) type Choice = Result<Option<PathBuf>, String>;
 
+/// Opens a dialog for any number of existing files without waiting for it;
+/// `wake` runs once it answers. Cancelled answers no files.
+pub(crate) fn open_files(
+    dialog: Dialog,
+    wake: impl Fn() + Send + 'static,
+) -> Pending<Vec<PathBuf>> {
+    let (reply, pending) = channel(wake);
+    let _ = std::thread::Builder::new()
+        .name("hushrelay-file-dialog".into())
+        .spawn(move || {
+            let mut options = rune::FileDialogOptions {
+                title: dialog.title,
+                directory: dialog.directory.filter(|path| path.is_dir()),
+                ..Default::default()
+            };
+            if let Target::File(filters) = dialog.target {
+                for filter in filters {
+                    options = options.filter(filter.label, filter.extensions);
+                }
+            }
+            let choice = pollster::block_on(rune::FileDialogs::native().open_files(options));
+            reply.send(
+                choice
+                    .map(Option::unwrap_or_default)
+                    .map_err(|error| error.to_string()),
+            );
+        });
+    pending
+}
+
 /// Opens `dialog` without waiting for it; `wake` runs once it answers.
 pub(crate) fn open(dialog: Dialog, wake: impl Fn() + Send + 'static) -> Pending {
     let (reply, pending) = channel(wake);
@@ -153,7 +183,7 @@ fn save_panel(mtm: objc2::MainThreadMarker, dialog: Dialog, reply: Reply) {
     panel.beginWithCompletionHandler(&handler);
 }
 
-fn channel(wake: impl Fn() + Send + 'static) -> (Reply, Pending) {
+fn channel<T: Default>(wake: impl Fn() + Send + 'static) -> (Reply<T>, Pending<T>) {
     let (sender, receiver) = sync_channel(1);
     let reply = Reply {
         sender,
@@ -163,34 +193,35 @@ fn channel(wake: impl Fn() + Send + 'static) -> (Reply, Pending) {
     (reply, Pending(receiver))
 }
 
-/// An open dialog's answer, polled from the window.
-pub(crate) struct Pending(Receiver<Choice>);
+/// An open dialog's answer, polled from the window: one path, or with
+/// [`open_files`] every chosen path.
+pub(crate) struct Pending<T = Option<PathBuf>>(Receiver<Result<T, String>>);
 
-impl Pending {
+impl<T: Default> Pending<T> {
     /// `None` while the dialog is open.
-    pub(crate) fn poll(&self) -> Option<Choice> {
+    pub(crate) fn poll(&self) -> Option<Result<T, String>> {
         match self.0.try_recv() {
             Ok(choice) => Some(choice),
             Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(Ok(None)),
+            Err(TryRecvError::Disconnected) => Some(Ok(T::default())),
         }
     }
 }
 
 /// The dialog's one answer. Dropped unanswered (a dialog that never opened)
 /// it answers "nothing chosen", so no caller waits on a dialog that is gone.
-pub(crate) struct Reply {
-    sender: SyncSender<Choice>,
+pub(crate) struct Reply<T: Default = Option<PathBuf>> {
+    sender: SyncSender<Result<T, String>>,
     wake: Box<dyn Fn() + Send>,
     answered: bool,
 }
 
-impl Reply {
-    pub(crate) fn send(mut self, choice: Choice) {
+impl<T: Default> Reply<T> {
+    pub(crate) fn send(mut self, choice: Result<T, String>) {
         self.answer(choice);
     }
 
-    fn answer(&mut self, choice: Choice) {
+    fn answer(&mut self, choice: Result<T, String>) {
         if std::mem::replace(&mut self.answered, true) {
             return;
         }
@@ -199,9 +230,9 @@ impl Reply {
     }
 }
 
-impl Drop for Reply {
+impl<T: Default> Drop for Reply<T> {
     fn drop(&mut self) {
-        self.answer(Ok(None));
+        self.answer(Ok(T::default()));
     }
 }
 
@@ -236,16 +267,31 @@ mod tests {
     #[test]
     fn a_dialog_that_never_answers_reads_as_cancelled() {
         let (wakes, wake) = counted();
-        let (reply, pending) = channel(wake);
+        let (reply, pending) = channel::<Option<PathBuf>>(wake);
         drop(reply);
         assert_eq!(pending.poll(), Some(Ok(None)));
         assert_eq!(wakes.load(Ordering::Relaxed), 1);
     }
 
     #[test]
+    fn several_files_arrive_together_and_a_lost_dialog_chooses_none() {
+        let (_, wake) = counted();
+        let (reply, pending) = channel::<Vec<PathBuf>>(wake);
+        reply.send(Ok(vec![PathBuf::from("/a.m4a"), PathBuf::from("/b.mov")]));
+        assert_eq!(
+            pending.poll(),
+            Some(Ok(vec![PathBuf::from("/a.m4a"), PathBuf::from("/b.mov")]))
+        );
+        let (_, wake) = counted();
+        let (reply, pending) = channel::<Vec<PathBuf>>(wake);
+        drop(reply);
+        assert_eq!(pending.poll(), Some(Ok(Vec::new())));
+    }
+
+    #[test]
     fn failures_reach_the_caller() {
         let (_, wake) = counted();
-        let (reply, pending) = channel(wake);
+        let (reply, pending) = channel::<Option<PathBuf>>(wake);
         reply.send(Err("no file chooser portal".into()));
         assert_eq!(pending.poll(), Some(Err("no file chooser portal".into())));
     }

@@ -2091,4 +2091,4 @@ pub fn parse_offset(input: &str) -> Result<u64> {
 
 #[cfg(test)]
 #[path = "query_tests.rs"]
-mod tests;
+pub(crate) mod tests;

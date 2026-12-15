@@ -22,17 +22,26 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
     var summaryNote: String?
     /// The voices told apart (Labs › Speakers in meetings): labels and names only, never a voice print.
     var voices: [MeetingVoice] = []
-    /// Moments the person bookmarked while recording. The file format has no place for them.
-    var moments: [MeetingMoment] = []
     /// First names of the calendar event's invitees: hints for the transcript and the summary.
     /// Other people's data, so never exported.
     var people: [String] = []
     /// Added from a `.hushrelaymeeting` file rather than recorded here.
     var imported = false
+    /// Transcribed here from an audio or video file (Labs › Import audio and video), not recorded.
+    var fromMedia = false
     /// The language the transcript was heard in (BCP 47), so a summary written later names it.
     var language: String?
+    /// The template the summary was written with (Labs › Summary templates). The file format has no
+    /// place for it, so it stays on this iPhone.
+    var summaryTemplate: MeetingTemplate?
 
     var id: String { meeting.id }
+
+    /// Moments the person bookmarked, with their labels: the meeting's own (version 2 of the file).
+    var moments: [MeetingMoment] {
+        get { meeting.moments }
+        set { meeting.moments = newValue }
+    }
 
     var startDate: Date { Date(timeIntervalSince1970: Double(meeting.start.utcMs) / 1000) }
 
@@ -53,18 +62,27 @@ nonisolated struct StoredMeeting: Codable, Equatable, Identifiable, Sendable {
         status = try container.decode(Status.self, forKey: .status)
         summaryNote = try container.decodeIfPresent(String.self, forKey: .summaryNote)
         voices = try container.decodeIfPresent([MeetingVoice].self, forKey: .voices) ?? []
-        moments = try container.decodeIfPresent([MeetingMoment].self, forKey: .moments) ?? []
+        if meeting.moments.isEmpty {
+            // Before version 2 a meeting kept its bookmarks beside the portable meeting.
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            meeting.moments = try legacy.decodeIfPresent([MeetingMoment].self, forKey: .moments) ?? []
+        }
         people = try container.decodeIfPresent([String].self, forKey: .people) ?? []
         imported = try container.decodeIfPresent(Bool.self, forKey: .imported) ?? false
+        fromMedia = try container.decodeIfPresent(Bool.self, forKey: .fromMedia) ?? false
         language = try container.decodeIfPresent(String.self, forKey: .language)
+        // A template this version can't read (a newer preset) never costs the meeting.
+        summaryTemplate = (try? container.decodeIfPresent(MeetingTemplate.self, forKey: .summaryTemplate)) ?? nil
     }
 }
 
-/// A moment the person bookmarked from the Lock Screen, the Dynamic Island, a shortcut or the app.
-nonisolated struct MeetingMoment: Codable, Equatable, Sendable {
-    /// Milliseconds from the moment Record was pressed.
-    var atMs: Int
+private enum LegacyKeys: String, CodingKey {
+    case moments
 }
+
+/// A moment the person bookmarked from the Lock Screen, the Dynamic Island, a shortcut or the app, with the
+/// label they gave it.
+typealias MeetingMoment = HushrelayMeetingMoment
 
 nonisolated enum MeetingMoments {
     /// A bookmark is never more than this many in one meeting.
@@ -75,6 +93,14 @@ nonisolated enum MeetingMoments {
     static func lineIndex(at atMs: Int, in segments: [HushrelayMeetingSegment]) -> Int? {
         segments.lastIndex { $0.startMs <= atMs }
     }
+
+    /// A bookmark's label as a reader keeps it: one line, cut at 120 characters; nil when nothing usable is left.
+    static func label(_ typed: String) -> String? {
+        let limit = HushrelayMeetingReader.Limit.momentText
+        let cut = String(String.UnicodeScalarView(HushrelayWordsText.cleanLine(typed).unicodeScalars.prefix(limit)))
+        let label = HushrelayWordsText.cleanLine(cut)
+        return HushrelayMeetingReader.lineProblem(label, limit: limit) == nil ? label : nil
+    }
 }
 
 /// Settings › Labs › Meetings: new and unproven, so off until turned on.
@@ -83,13 +109,17 @@ nonisolated struct MeetingLabs: Sendable {
     static let speakersKey = "meetings.labs.speakers"
     /// Live chapters, decisions and next steps from Apple's on-device model while the app is open.
     static let liveNotesKey = "meetings.labs.liveNotes"
+    /// Write a summary again with a preset or a saved prompt.
+    static let templatesKey = "meetings.labs.templates"
+    /// Ask Apple's on-device model about one meeting; answers cite its lines and are never saved.
+    static let chatKey = "meetings.labs.chat"
     private let suite: String?
 
     init(suite: String? = nil) {
         self.suite = suite
     }
 
-    private var defaults: UserDefaults { suite.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+    var defaults: UserDefaults { suite.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
 
     var speakers: Bool {
         get { defaults.bool(forKey: Self.speakersKey) }
@@ -99,6 +129,45 @@ nonisolated struct MeetingLabs: Sendable {
     var liveNotes: Bool {
         get { defaults.bool(forKey: Self.liveNotesKey) }
         nonmutating set { defaults.set(newValue, forKey: Self.liveNotesKey) }
+    }
+
+    /// Export as Markdown, text, SRT or WebVTT, one meeting or several.
+    static let exportFormatsKey = "meetings.labs.exportFormats"
+    /// Search meetings in Hushrelay, never in the system's index.
+    static let searchKey = "meetings.labs.search"
+    /// Tags on meetings, a tag filter, and labels on bookmarks.
+    static let tagsKey = "meetings.labs.tags"
+    /// Save each finished meeting as Markdown in a folder the person chose.
+    static let autoExportKey = "meetings.labs.autoExport"
+
+    var exportFormats: Bool {
+        get { defaults.bool(forKey: Self.exportFormatsKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.exportFormatsKey) }
+    }
+
+    var search: Bool {
+        get { defaults.bool(forKey: Self.searchKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.searchKey) }
+    }
+
+    var tags: Bool {
+        get { defaults.bool(forKey: Self.tagsKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.tagsKey) }
+    }
+
+    var autoExport: Bool {
+        get { defaults.bool(forKey: Self.autoExportKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.autoExportKey) }
+    }
+
+    var templates: Bool {
+        get { defaults.bool(forKey: Self.templatesKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.templatesKey) }
+    }
+
+    var chat: Bool {
+        get { defaults.bool(forKey: Self.chatKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.chatKey) }
     }
 }
 

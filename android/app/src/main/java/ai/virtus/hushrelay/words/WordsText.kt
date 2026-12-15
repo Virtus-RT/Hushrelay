@@ -11,7 +11,7 @@ internal object WordsText {
     const val ELLIPSIS = "…"
     private const val shownLength = 64
 
-    private fun white(cp: Int) = cp in 0x09..0x0D || cp == 0x20 || cp == 0x85 || cp == 0xA0 || cp == 0x1680 ||
+    fun white(cp: Int) = cp in 0x09..0x0D || cp == 0x20 || cp == 0x85 || cp == 0xA0 || cp == 0x1680 ||
         cp in 0x2000..0x200A || cp == 0x2028 || cp == 0x2029 || cp == 0x202F || cp == 0x205F || cp == 0x3000
 
     private fun control(cp: Int) = cp <= 0x1F || cp in 0x7F..0x9F

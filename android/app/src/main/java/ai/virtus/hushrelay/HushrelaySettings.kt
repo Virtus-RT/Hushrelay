@@ -54,6 +54,7 @@ import ai.virtus.hushrelay.typing.AdaptiveTouchModel
 import ai.virtus.hushrelay.typing.AdaptiveTouchStore
 import ai.virtus.hushrelay.typing.TypingPreferences
 import ai.virtus.hushrelay.updates.Updates
+import ai.virtus.hushrelay.meeting.MeetingLabs
 import ai.virtus.hushrelay.meeting.MeetingsActivity
 import ai.virtus.hushrelay.words.ImportedWordsRows
 import ai.virtus.hushrelay.words.WordReplacementsPage
@@ -242,6 +243,9 @@ internal fun HushrelaySettings(setup: Setup, speech: SpeechPreferences, typing: 
     var speechRequests by remember { mutableStateOf(SpeechRequests.enabled(context)) }
     // Labs › Dictation › Speech recognizer for apps is the recognition service's enabled state, not a preference.
     var speechRecognizer by remember { mutableStateOf(SpeechRecognizerLab.enabled(context)) }
+    // Labs › Meetings › Open and import in Meetings is the Open with entry's enabled state, not a preference.
+    var meetingImports by remember { mutableStateOf(MeetingLabs.imports(context)) }
+    var meetingExportSearch by remember(revision) { mutableStateOf(MeetingLabs.exportSearch(context)) }
     val dictationSounds = remember(revision) { speech.dictationSounds }
     val soundSet = remember(revision) { speech.soundSet }
     val keyColors = remember(revision) { typing.keyColors }
@@ -639,6 +643,20 @@ internal fun HushrelaySettings(setup: Setup, speech: SpeechPreferences, typing: 
                                     Rule()
                                     Toggle(stringResource(R.string.signature_same_line), null,
                                         signatureSameLine) { speech.signatureSameLine = it }
+                                }
+                            }
+                            Label(stringResource(R.string.meetings_title), muted = true, size = 14,
+                                mod = Modifier.padding(start = 16.dp))
+                            Card {
+                                // Labs › Meetings: off, Meetings records only, and Android lists Hushrelay for no meeting file.
+                                Toggle(stringResource(R.string.lab_meeting_imports), stringResource(R.string.lab_meeting_imports_detail),
+                                    meetingImports, noteLines = Int.MAX_VALUE) {
+                                    MeetingLabs.setImports(context, it); meetingImports = it
+                                }
+                                Rule()
+                                Toggle(stringResource(R.string.lab_meeting_export_search), stringResource(R.string.lab_meeting_export_search_detail),
+                                    meetingExportSearch, noteLines = Int.MAX_VALUE) {
+                                    MeetingLabs.setExportSearch(context, it); meetingExportSearch = it
                                 }
                             }
                             Label(stringResource(R.string.labs_keyboard), muted = true, size = 14,

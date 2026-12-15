@@ -30,6 +30,7 @@ struct HushrelayMobileApp: App {
         #endif
         KeyboardParakeetSettings().forgetUnavailableWithoutReason()
         HushrelayInbox.sweep()
+        MeetingIntentFile.sweep()
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             MeetingController.shared.recoverAtLaunch()
         }
@@ -141,6 +142,8 @@ struct HushrelayMobileApp: App {
                 CohereNanoDownload.shared.startAutomaticallyIfNeeded()
                 // A meeting stopped from the Lock Screen: its summary is written now Hushrelay is open.
                 Task { await MeetingController.shared.summarizeQueued() }
+                // Labs › Import audio and video: files shared to Hushrelay or left by a shortcut.
+                MeetingMediaImporter.shared.appBecameActive()
             }
         }
         #endif

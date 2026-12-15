@@ -901,6 +901,16 @@ pub(super) const SCENES: &[Scene] = &[
         ui.meetings.rename = TextEdit::new("Arcade launch plan");
         ui.pane = Pane::Meetings;
     }),
+    // Labs › More ways to import meetings and Labs › Decisions and next
+    // steps: Import… and Open meeting file…, a meeting file's review card,
+    // and the selected recording's decisions and next steps.
+    ("meetings-more-imports", |ui| {
+        *ui = mac_fixture();
+        ui.settings.labs.meeting_more_imports = true;
+        ui.settings.labs.meeting_outcomes = true;
+        ui.meetings.more_imports_fixture();
+        ui.pane = Pane::Meetings;
+    }),
     // Labs › Meeting tags: the list filtered to one tag, and the selected
     // recording's tag editor suggesting a tag from another recording.
     ("meetings-tags", |ui| {
@@ -909,6 +919,34 @@ pub(super) const SCENES: &[Scene] = &[
         ui.meetings.tag_filter = Some("Anomaly Arcade".into());
         ui.meetings.tagging = Some("preview-notes".into());
         ui.meetings.tag_draft = TextEdit::new("De");
+        ui.pane = Pane::Meetings;
+    }),
+    ("meetings-chat", |ui| {
+        *ui = mac_fixture();
+        ui.settings.labs.meeting_chat = true;
+        ui.meetings.chat = meetings::chat::Chat::fixture("preview-notes");
+        ui.pane = Pane::Meetings;
+    }),
+    ("meetings-templates", |ui| {
+        *ui = mac_fixture();
+        ui.settings.labs.meeting_templates = true;
+        ui.settings.meetings.summaries = crate::app_settings::MeetingSummaries::Mac;
+        ui.settings.meetings.summary_template = "stand-up".into();
+        ui.settings.meetings.summary_prompts = vec![crate::app_settings::SummaryPrompt {
+            name: "Risks".into(),
+            prompt: "List every risk raised and who raised it.".into(),
+        }];
+        ui.pane = Pane::Meetings;
+    }),
+    ("meetings-templates-settings", |ui| {
+        *ui = mac_fixture();
+        ui.settings.labs.meeting_templates = true;
+        ui.settings.meetings.summaries = crate::app_settings::MeetingSummaries::Mac;
+        ui.settings.meetings.summary_prompts = vec![crate::app_settings::SummaryPrompt {
+            name: "Risks".into(),
+            prompt: "List every risk raised and who raised it.".into(),
+        }];
+        ui.meetings.view = meetings::View::Settings;
         ui.pane = Pane::Meetings;
     }),
     ("meetings-failed", |ui| {

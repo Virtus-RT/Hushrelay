@@ -71,6 +71,26 @@ pub fn meeting_tags() -> bool {
     feature_on(Feature::MeetingTags)
 }
 
+/// Labs › Summary templates: Apple Intelligence writes a meeting's title
+/// and summary with a template (macOS; read as each summary is written and
+/// as the pane draws).
+pub fn meeting_summary_templates() -> bool {
+    feature_on(Feature::MeetingTemplates)
+}
+
+/// Labs › More ways to import meetings: video, several files, files dropped on
+/// the Meetings pane, and Open meeting file… (macOS; read as the pane draws
+/// and as each import is asked for).
+pub fn meeting_more_imports() -> bool {
+    feature_on(Feature::MeetingMoreImports)
+}
+
+/// Labs › Decisions and next steps: meeting notes also list decisions and next
+/// steps (macOS; read as each meeting's notes are written).
+pub fn meeting_outcomes() -> bool {
+    feature_on(Feature::MeetingOutcomes)
+}
+
 /// Labs › Transcribe meetings again: a finished meeting's saved audio runs
 /// through the final pass again in a chosen language, keeping the old
 /// transcript (every OS; read as each run or restore starts and where the
@@ -85,6 +105,13 @@ pub fn meeting_retranscribe() -> bool {
 /// meeting start, on live rolling naming passes, and at finalization).
 pub fn speaker_diarization() -> bool {
     feature_on(Feature::SpeakerDiarization)
+}
+
+/// Labs › Export meetings as text and subtitles: a finished meeting's
+/// Export as menu writes Markdown, text, SRT or WebVTT (every OS; read as
+/// the pane draws its actions menu).
+pub fn meeting_export_formats() -> bool {
+    feature_on(Feature::MeetingExportFormats)
 }
 
 /// Labs › Meeting radar: mute call playback to your ears while Hushrelay keeps

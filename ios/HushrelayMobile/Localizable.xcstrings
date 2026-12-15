@@ -7952,7 +7952,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按一次录音，再按一次转写并复制文本。"
+            "value" : "按一次录音，再按一次转录并复制文本。"
           }
         }
       }
@@ -8163,6 +8163,1920 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在等待 %@"
+          }
+        }
+      }
+    },
+    "Pause meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停会议"
+          }
+        }
+      }
+    },
+    "Resume meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续会议"
+          }
+        }
+      }
+    },
+    "Pause or resume meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停或继续会议"
+          }
+        }
+      }
+    },
+    "Stops the microphone until you resume. The meeting's time doesn't count the pause." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭麦克风，直到你继续。会议时长不计入暂停的时间。"
+          }
+        }
+      }
+    },
+    "Starts recording the paused meeting again, on device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备上继续录制已暂停的会议。"
+          }
+        }
+      }
+    },
+    "Pauses the meeting being recorded, or resumes the paused one, on device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备上暂停正在录制的会议，或继续已暂停的会议。"
+          }
+        }
+      }
+    },
+    "Turn on Pause meetings in Settings › Labs to pause a meeting." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要暂停会议，请在“设置 › 实验室”中打开“暂停会议”。"
+          }
+        }
+      }
+    },
+    "A call or another app still has the microphone. Resume when it's free." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通话或其他 App 仍在使用麦克风。等它释放后再继续。"
+          }
+        }
+      }
+    },
+    "Live transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时转录"
+          }
+        }
+      }
+    },
+    "Paused. Nothing is heard until you resume." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停。继续之前不会收录任何声音。"
+          }
+        }
+      }
+    },
+    "Listening. Each line appears after a pause in speech." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在收听。每当说话停顿后，就会出现一行文字。"
+          }
+        }
+      }
+    },
+    "Transcribing what was just said…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转录刚才说的话…"
+          }
+        }
+      }
+    },
+    "Catching up: %lld parts still to transcribe." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在赶上进度：还有 %lld 段待转录。"
+          }
+        }
+      }
+    },
+    "Paused. The microphone is off and nothing is heard until you resume." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停。麦克风已关闭，继续之前不会收录任何声音。"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "While Hushrelay is open, shows each line of a meeting as soon as it's transcribed, after a pause in speech. Never on the Lock Screen." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 打开时，说话停顿后，会议的每一行一转录完就立即显示。绝不显示在锁定屏幕上。"
+          }
+        }
+      }
+    },
+    "Pause meetings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停会议"
+          }
+        }
+      }
+    },
+    "Adds Pause and Resume to a meeting, in Hushrelay, on the Lock Screen and in Control Center. While paused the microphone is off and nothing is heard, and the meeting's time doesn't count the pause or a call." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Hushrelay、锁定屏幕和控制中心为会议添加“暂停”和“继续”。暂停时麦克风关闭，不收录任何声音，会议时长也不计入暂停或通话的时间。"
+          }
+        }
+      }
+    },
+    "Meeting widget" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议小组件"
+          }
+        }
+      }
+    },
+    "A Home Screen and Lock Screen widget to record a meeting and see the last one: its start, length and, on the Home Screen, its title. Never what was said." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主屏幕和锁定屏幕小组件，用于录制会议并查看上一场会议：开始时间、时长，以及在主屏幕上显示的标题。绝不显示说过的内容。"
+          }
+        }
+      }
+    },
+    "Meeting titles on the Lock Screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在锁定屏幕上显示会议标题"
+          }
+        }
+      }
+    },
+    "Shows the last meeting's title on the Lock Screen widget too, where anyone holding the iPhone can see it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也在锁定屏幕小组件上显示上一场会议的标题，拿着这台 iPhone 的任何人都能看到。"
+          }
+        }
+      }
+    },
+    "Transcribe audio file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录音频文件"
+          }
+        }
+      }
+    },
+    "Get last transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取最近的转录"
+          }
+        }
+      }
+    },
+    "Transcribes an audio or video file on device and adds it to Meetings. Up to five minutes is transcribed while the shortcut waits; a longer file is transcribed the next time Hushrelay is open. Only transcribe recordings everyone in them agreed to." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备端转录音频或视频文件，并添加到会议。快捷指令等待期间最多转录五分钟；更长的文件会在下次打开 Hushrelay 时转录。只转录录音中每个人都同意的录音。"
+          }
+        }
+      }
+    },
+    "Returns the transcript Hushrelay finished last on device, as text or as a text file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以文本或文本文件的形式返回 Hushrelay 在设备端最近完成的转录。"
+          }
+        }
+      }
+    },
+    "Transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题"
+          }
+        }
+      }
+    },
+    "Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        }
+      }
+    },
+    "Include timestamps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含时间戳"
+          }
+        }
+      }
+    },
+    "Transcribe %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录%@"
+          }
+        }
+      }
+    },
+    "Add to Hushrelay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到 Hushrelay"
+          }
+        }
+      }
+    },
+    "Added %lld files. Open Hushrelay to transcribe them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加 %lld 个文件。打开 Hushrelay 即可转录。"
+          }
+        }
+      }
+    },
+    "Added. Open Hushrelay to transcribe it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加。打开 Hushrelay 即可转录。"
+          }
+        }
+      }
+    },
+    "Adding files to Hushrelay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在将文件添加到 Hushrelay"
+          }
+        }
+      }
+    },
+    "Audio: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频：%@"
+          }
+        }
+      }
+    },
+    "Video: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频：%@"
+          }
+        }
+      }
+    },
+    "Can't transcribe this file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法转录此文件"
+          }
+        }
+      }
+    },
+    "Clear import messages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除导入消息"
+          }
+        }
+      }
+    },
+    "Hushrelay can't read this kind of file. Try an audio or video file such as M4A, MP3, WAV, MOV or MP4." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法读取这类文件。请试试 M4A、MP3、WAV、MOV 或 MP4 等音频或视频文件。"
+          }
+        }
+      }
+    },
+    "Hushrelay couldn't read the sound in this file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法读取此文件中的声音。"
+          }
+        }
+      }
+    },
+    "Hushrelay couldn't take these files. Free some space on this iPhone, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法接收这些文件。请释放这台 iPhone 上的一些空间，然后重试。"
+          }
+        }
+      }
+    },
+    "Hushrelay heard no speech in this file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 在此文件中没有听到语音。"
+          }
+        }
+      }
+    },
+    "Hushrelay is busy with dictation, a meeting or another file. It transcribes this one the next time it's open; then Get last transcript returns it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 正忙于听写、会议或其他文件。它会在下次打开时转录此文件；之后“获取最近的转录”会返回它。"
+          }
+        }
+      }
+    },
+    "Hushrelay will transcribe these %lld files on your iPhone the next time you open it. Their sound isn't kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次打开 Hushrelay 时，它会在你的 iPhone 上转录这 %lld 个文件。其声音不会被保留。"
+          }
+        }
+      }
+    },
+    "Hushrelay will transcribe this file on your iPhone the next time you open it. Its sound isn't kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次打开 Hushrelay 时，它会在你的 iPhone 上转录此文件。其声音不会被保留。"
+          }
+        }
+      }
+    },
+    "Import audio and video" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入音频和视频"
+          }
+        }
+      }
+    },
+    "Import audio or video…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入音频或视频…"
+          }
+        }
+      }
+    },
+    "Meetings is off. Turn it on in Hushrelay first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议已关闭。请先在 Hushrelay 中打开。"
+          }
+        }
+      }
+    },
+    "Only %lld files can be shared at once, so %lld were left out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次最多只能共享 %1$lld 个文件，因此有 %2$lld 个未被添加。"
+          }
+        }
+      }
+    },
+    "Only transcribe recordings you're allowed to. If other people can be heard, make sure they agreed to be recorded and transcribed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只转录你有权转录的录音。如果能听到其他人的声音，请确保他们同意被录音和转录。"
+          }
+        }
+      }
+    },
+    "Pick audio or video files to transcribe on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要在这台 iPhone 上转录的音频或视频文件。"
+          }
+        }
+      }
+    },
+    "Stop importing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止导入"
+          }
+        }
+      }
+    },
+    "Stops this file and drops the files waiting." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止此文件并放弃等待中的文件。"
+          }
+        }
+      }
+    },
+    "That's a folder, not an audio or video file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是一个文件夹，而不是音频或视频文件。"
+          }
+        }
+      }
+    },
+    "The file is in iCloud and couldn't be downloaded. Download it in Files, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件在 iCloud 中，无法下载。请在“文件”中下载后重试。"
+          }
+        }
+      }
+    },
+    "The file is no longer there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件已不存在。"
+          }
+        }
+      }
+    },
+    "There's no audio or video here for Hushrelay to transcribe." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里没有可供 Hushrelay 转录的音频或视频。"
+          }
+        }
+      }
+    },
+    "There's no transcript here yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里还没有转录。"
+          }
+        }
+      }
+    },
+    "This file has no sound in it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件中没有声音。"
+          }
+        }
+      }
+    },
+    "This file is about %lld minutes long, longer than a shortcut can wait. Hushrelay transcribes it the next time it's open; then Get last transcript returns it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件约 %lld 分钟长，超过了快捷指令可以等待的时间。Hushrelay 会在下次打开时转录它；之后“获取最近的转录”会返回它。"
+          }
+        }
+      }
+    },
+    "This file is copy-protected, so Hushrelay can't read its sound." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件受版权保护，Hushrelay 无法读取其声音。"
+          }
+        }
+      }
+    },
+    "This file is longer than 24 hours. Split it, then import the parts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件超过 24 小时。请将其拆分后再导入各部分。"
+          }
+        }
+      }
+    },
+    "This video has no sound to transcribe." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此视频没有可转录的声音。"
+          }
+        }
+      }
+    },
+    "Transcribe %lld files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录 %lld 个文件"
+          }
+        }
+      }
+    },
+    "Transcribe audio and video files into meetings on this iPhone: pick them in Meetings, share them from Voice Memos, Files and other apps, or use the Transcribe audio file shortcut. Files are read where they are and their sound isn't kept. Turning this off drops files waiting to be transcribed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上将音频和视频文件转录为会议：在“会议”中选取，从“语音备忘录”、“文件”和其他 App 共享，或使用“转录音频文件”快捷指令。文件在原位置读取，其声音不会被保留。关闭此功能会放弃等待转录的文件。"
+          }
+        }
+      }
+    },
+    "Transcribe on this iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上转录"
+          }
+        }
+      }
+    },
+    "Transcribe with Hushrelay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Hushrelay 转录"
+          }
+        }
+      }
+    },
+    "Transcribe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录"
+          }
+        }
+      }
+    },
+    "Transcribed from a file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件转录"
+          }
+        }
+      }
+    },
+    "Transcribed on device and added to Meetings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在设备端转录并添加到会议。"
+          }
+        }
+      }
+    },
+    "Transcribing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转录%@"
+          }
+        }
+      }
+    },
+    "Transcribing files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转录文件"
+          }
+        }
+      }
+    },
+    "Transcribing on this iPhone, %lld more waiting. Dictation and meetings go first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在这台 iPhone 上转录，还有 %lld 个在等待。听写和会议优先。"
+          }
+        }
+      }
+    },
+    "Transcribing on this iPhone. Dictation and meetings go first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在这台 iPhone 上转录。听写和会议优先。"
+          }
+        }
+      }
+    },
+    "Transcribing took longer than a shortcut can wait. Hushrelay finishes it the next time it's open; then Get last transcript returns it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录时间超过了快捷指令可以等待的时间。Hushrelay 会在下次打开时完成；之后“获取最近的转录”会返回它。"
+          }
+        }
+      }
+    },
+    "Turn on Settings › Labs › Import audio and video in Hushrelay first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在 Hushrelay 中打开“设置 › 实验室 › 导入音频和视频”。"
+          }
+        }
+      }
+    },
+    "Turn on Settings › Labs › Import audio and video in Hushrelay, then share the files again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Hushrelay 中打开“设置 › 实验室 › 导入音频和视频”，然后再次共享文件。"
+          }
+        }
+      }
+    },
+    "Turn on Settings › Labs › Import audio and video in Hushrelay, with Meetings on, then open the file again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Hushrelay 中打开“会议”和“设置 › 实验室 › 导入音频和视频”，然后再次打开文件。"
+          }
+        }
+      }
+    },
+    "Each file is read where it is and transcribed on this iPhone. Its sound isn't kept, and a video gives only its sound. Nothing is sent anywhere." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个文件都在原位置读取，并在这台 iPhone 上转录。其声音不会被保留，视频只使用其声音。不会发送到任何地方。"
+          }
+        }
+      }
+    },
+    "%lld files were left out: at most %lld can wait at once." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %1$lld 个文件未被添加：最多只能同时等待 %2$lld 个。"
+          }
+        }
+      }
+    },
+    "%lld files aren't audio or video and were left out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 个文件不是音频或视频，未被添加。"
+          }
+        }
+      }
+    },
+    "Writing the meeting summary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰写会议摘要"
+          }
+        }
+      }
+    },
+    "Export meetings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出会议"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "格式"
+          }
+        }
+      }
+    },
+    "Choose none" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全不选"
+          }
+        }
+      }
+    },
+    "Choose all" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选"
+          }
+        }
+      }
+    },
+    "Hushrelay couldn't make the files. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法生成这些文件。请重试。"
+          }
+        }
+      }
+    },
+    "Share or save %lld files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享或存储 %lld 个文件"
+          }
+        }
+      }
+    },
+    "Export this meeting as a file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此会议导出为文件"
+          }
+        }
+      }
+    },
+    "Export format" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出格式"
+          }
+        }
+      }
+    },
+    "Hushrelay meeting file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 会议文件"
+          }
+        }
+      }
+    },
+    "The file holds the transcript, as heard and cleaned, the summary with its decisions and next steps, and the chapters. It holds no audio. It is not encrypted: whoever has the file can read it. Hushrelay sends it nowhere; you choose where it goes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件包含转录（原始与整理后两种）、摘要及其决定和后续步骤，以及章节。不含任何音频。文件未加密：拿到文件的人都能读取。Hushrelay 不会把它发送到任何地方，由你决定它的去处。"
+          }
+        }
+      }
+    },
+    "The file holds the transcript as you read it here, and in Markdown also the summary, bookmarks and chapters. It holds no audio and is not encrypted: whoever has the file can read it. Hushrelay sends it nowhere; you choose where it goes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件包含你在这里看到的转录；Markdown 格式还包含摘要、书签和章节。不含任何音频，也未加密：拿到文件的人都能读取。Hushrelay 不会把它发送到任何地方，由你决定它的去处。"
+          }
+        }
+      }
+    },
+    "Hushrelay couldn't make the file. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法生成此文件。请重试。"
+          }
+        }
+      }
+    },
+    "%lld parts that another Hushrelay couldn't read were left out of the file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一台 Hushrelay 无法读取的 %lld 个部分未写入文件。"
+          }
+        }
+      }
+    },
+    "Share or save the file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享或存储文件"
+          }
+        }
+      }
+    },
+    "Markdown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown"
+          }
+        }
+      }
+    },
+    "Plain text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "纯文本"
+          }
+        }
+      }
+    },
+    "Text with timestamps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带时间戳的文本"
+          }
+        }
+      }
+    },
+    "Text with speakers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带发言人的文本"
+          }
+        }
+      }
+    },
+    "SRT subtitles" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SRT 字幕"
+          }
+        }
+      }
+    },
+    "WebVTT subtitles" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WebVTT 字幕"
+          }
+        }
+      }
+    },
+    "Export as text and subtitles" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出为文本和字幕"
+          }
+        }
+      }
+    },
+    "Export a meeting, or several at once, as Markdown, plain text, text with timestamps or speakers, SRT or WebVTT. Every Hushrelay writes the same file for the same meeting." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将一个或多个会议导出为 Markdown、纯文本、带时间戳或发言人的文本、SRT 或 WebVTT。每台 Hushrelay 对同一会议写出的文件都相同。"
+          }
+        }
+      }
+    },
+    "Search meetings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索会议"
+          }
+        }
+      }
+    },
+    "Search titles, summaries, transcripts, speakers and tags in Hushrelay. Nothing is added to the iPhone's search or Spotlight." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Hushrelay 中搜索标题、摘要、转录、发言人和标签。不会向 iPhone 的搜索或“聚焦”添加任何内容。"
+          }
+        }
+      }
+    },
+    "Tags and bookmark labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签和书签名称"
+          }
+        }
+      }
+    },
+    "Tag meetings, show only the meetings with a tag, and label bookmarks. Tags and labels travel with the meeting when you export it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为会议添加标签，只显示带某个标签的会议，并为书签命名。导出会议时，标签和书签名称会一同带上。"
+          }
+        }
+      }
+    },
+    "Save Markdown to a folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Markdown 存储到文件夹"
+          }
+        }
+      }
+    },
+    "Each finished meeting is saved as Markdown in a folder you choose in Files, and saved again when it changes. Hushrelay never deletes a file there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个已结束的会议都会以 Markdown 存储到你在“文件”中选择的文件夹，内容变化时会再次存储。Hushrelay 绝不会删除该文件夹中的文件。"
+          }
+        }
+      }
+    },
+    "Choose the folder finished meetings are saved in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择存储已结束会议的文件夹"
+          }
+        }
+      }
+    },
+    "Folder: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹：%@"
+          }
+        }
+      }
+    },
+    "Choose a folder…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件夹…"
+          }
+        }
+      }
+    },
+    "Hushrelay can't keep this folder. Choose another one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hushrelay 无法保留此文件夹。请选择另一个。"
+          }
+        }
+      }
+    },
+    "Tags" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签"
+          }
+        }
+      }
+    },
+    "Edit tags" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑标签"
+          }
+        }
+      }
+    },
+    "Add tags" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加标签"
+          }
+        }
+      }
+    },
+    "Used before" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用过的标签"
+          }
+        }
+      }
+    },
+    "New tag" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新标签"
+          }
+        }
+      }
+    },
+    "Up to 20 tags, each up to 64 characters. They stay on this iPhone and travel with the meeting when you export it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多 20 个标签，每个最多 64 个字符。标签保留在此 iPhone 上，导出会议时会一同带上。"
+          }
+        }
+      }
+    },
+    "Add %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“%@”"
+          }
+        }
+      }
+    },
+    "Filter by tag" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按标签筛选"
+          }
+        }
+      }
+    },
+    "All meetings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有会议"
+          }
+        }
+      }
+    },
+    "Export meetings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出会议…"
+          }
+        }
+      }
+    },
+    "Titles, summaries, transcripts, speakers, tags" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题、摘要、转录、发言人、标签"
+          }
+        }
+      }
+    },
+    "No meeting holds these words." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有会议包含这些字词。"
+          }
+        }
+      }
+    },
+    "Results" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果"
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要"
+          }
+        }
+      }
+    },
+    "Speaker" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发言人"
+          }
+        }
+      }
+    },
+    "Tag" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签"
+          }
+        }
+      }
+    },
+    "Label this bookmark" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为此书签命名"
+          }
+        }
+      }
+    },
+    "Label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
+    "A few words to find this moment again. Leave it empty to remove the label." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用几个字方便以后找到这一刻。留空则移除名称。"
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出…"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        }
+      }
+    },
+    "One-on-one" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一对一"
+          }
+        }
+      }
+    },
+    "Stand-up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站会"
+          }
+        }
+      }
+    },
+    "Interview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面试"
+          }
+        }
+      }
+    },
+    "Lecture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讲座"
+          }
+        }
+      }
+    },
+    "Sales call" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "销售电话"
+          }
+        }
+      }
+    },
+    "Brainstorm" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头脑风暴"
+          }
+        }
+      }
+    },
+    "What was discussed, decided and agreed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讨论了什么、决定了什么、约定了什么"
+          }
+        }
+      }
+    },
+    "Feedback, concerns and what each person agreed to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈、顾虑，以及每个人同意做的事"
+          }
+        }
+      }
+    },
+    "Progress, plans and anything blocking someone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进展、计划，以及阻碍工作的问题"
+          }
+        }
+      }
+    },
+    "The candidate's answers, strengths and concerns" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候选人的回答、优势和顾虑"
+          }
+        }
+      }
+    },
+    "The main ideas, terms and examples explained" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讲解的主要观点、术语和示例"
+          }
+        }
+      }
+    },
+    "The customer's needs, objections, pricing and follow-ups" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "客户的需求、异议、价格和后续跟进"
+          }
+        }
+      }
+    },
+    "The ideas raised, how they were judged and which were kept" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提出的想法、如何评价，以及保留了哪些"
+          }
+        }
+      }
+    },
+    "Presets" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预设"
+          }
+        }
+      }
+    },
+    "Saved prompts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存提示"
+          }
+        }
+      }
+    },
+    "Edit saved prompts…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑已存提示…"
+          }
+        }
+      }
+    },
+    "Summarize again as…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新总结为…"
+          }
+        }
+      }
+    },
+    "Writes this meeting's summary again on this iPhone with the template you pick." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上用你选的模板重新撰写此会议的总结。"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
+    "Saved prompt name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存提示名称"
+          }
+        }
+      }
+    },
+    "What should the summary cover?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总结应包含什么？"
+          }
+        }
+      }
+    },
+    "Saved prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存提示"
+          }
+        }
+      }
+    },
+    "Save prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储提示"
+          }
+        }
+      }
+    },
+    "New saved prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的已存提示"
+          }
+        }
+      }
+    },
+    "You have %lld saved prompts. Delete one to add another." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已有 %lld 个已存提示。删除一个后才能再添加。"
+          }
+        }
+      }
+    },
+    "Apple's on-device model follows it when it writes a summary, using only what was said. Saved prompts stay on this iPhone and are never in an exported file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 的设备端模型撰写总结时会遵循它，且只使用会议中说过的内容。已存提示只保存在这台 iPhone 上，不会出现在导出的文件中。"
+          }
+        }
+      }
+    },
+    "Template: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模板：%@"
+          }
+        }
+      }
+    },
+    "Ask about this meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问此会议"
+          }
+        }
+      }
+    },
+    "Asks Apple's on-device model. Answers cite the meeting's lines and aren't saved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问 Apple 的设备端模型。回答会引用会议中的语句，且不会被保存。"
+          }
+        }
+      }
+    },
+    "Answers come from Apple's on-device model and cite the lines they use. Check them against the transcript. Questions and answers aren't saved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答来自 Apple 的设备端模型，并引用所依据的语句。请对照转录核实。问题和回答不会被保存。"
+          }
+        }
+      }
+    },
+    "Ask a question" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提出问题"
+          }
+        }
+      }
+    },
+    "Question about this meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于此会议的问题"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
+          }
+        }
+      }
+    },
+    "Stop answering" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止回答"
+          }
+        }
+      }
+    },
+    "Answering on this iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在这台 iPhone 上回答"
+          }
+        }
+      }
+    },
+    "Source line %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Source line %1$lld: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源 L%1$lld：%2$@"
+          }
+        }
+      }
+    },
+    "The meeting doesn't seem to say." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议中似乎没有提到。"
+          }
+        }
+      }
+    },
+    "That needed more of the meeting than Apple Intelligence can read at once. Ask about one part of it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这需要读取的会议内容超出了 Apple 智能一次能读的量。请询问其中某一部分。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence declined to answer that." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能拒绝回答这个问题。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence couldn't answer now. Try again in a moment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能现在无法回答。请稍后再试。"
+          }
+        }
+      }
+    },
+    "Questions wait while the iPhone is hot." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 过热时暂停提问。"
+          }
+        }
+      }
+    },
+    "Questions wait in Low Power Mode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低电量模式下暂停提问。"
+          }
+        }
+      }
+    },
+    "Summary templates" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总结模板"
+          }
+        }
+      }
+    },
+    "Write a meeting's summary again as a stand-up, interview, lecture, sales call and more, or with a prompt you saved. Apple's on-device model writes it on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以站会、面试、讲座、销售电话等形式，或用你存储的提示，重新撰写会议总结。由 Apple 的设备端模型在这台 iPhone 上撰写。"
+          }
+        }
+      }
+    },
+    "Chat with a meeting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与会议对话"
+          }
+        }
+      }
+    },
+    "Ask Apple's on-device model about a meeting. Every answer cites the lines it comes from, and a sentence with no source is left out. Questions and answers aren't saved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向 Apple 的设备端模型询问会议内容。每个回答都会引用其来源语句，没有来源的句子会被省略。问题和回答不会被保存。"
+          }
+        }
+      }
+    },
+    "%lld sentences were left out because they cited no line the model read." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sentence was left out because it cited no line the model read."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sentences were left out because they cited no line the model read."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 句因未引用模型读过的语句而被省略。"
+          }
+        }
+      }
+    },
+    "Default template" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认模板"
+          }
+        }
+      }
+    },
+    "Summaries written after a meeting use it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议结束后撰写的总结会使用它。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence wrote no new summary, so the one you had is kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能没有写出新的总结，因此保留了原有的总结。"
           }
         }
       }

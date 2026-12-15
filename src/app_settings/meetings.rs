@@ -112,6 +112,20 @@ pub struct MeetingSettings {
     /// OpenCode's own default model writes them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opencode_model: Option<String>,
+    /// The template Apple Intelligence summarizes a meeting with when the
+    /// meeting has none of its own: a preset's id or a saved prompt's name
+    /// (macOS; Labs › Summary templates). `general` by default.
+    pub summary_template: String,
+    /// Prompts the person saved to summarize meetings with (macOS; Labs ›
+    /// Summary templates).
+    pub summary_prompts: Vec<SummaryPrompt>,
+}
+
+/// A summary prompt the person wrote and named (Labs › Summary templates).
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct SummaryPrompt {
+    pub name: String,
+    pub prompt: String,
 }
 
 /// How finished meetings are written to the meetings folder.
@@ -430,9 +444,13 @@ impl Default for MeetingSettings {
             stop_when_call_ends: false,
             export: MeetingExportSettings::default(),
             opencode_model: None,
+            summary_template: DEFAULT_SUMMARY_TEMPLATE.into(),
+            summary_prompts: Vec::new(),
         }
     }
 }
+
+pub const DEFAULT_SUMMARY_TEMPLATE: &str = "general";
 
 impl MeetingSettings {
     /// Whether meetings may record and process: always in developer builds,
@@ -628,6 +646,28 @@ pub fn meeting_descriptive_filenames() -> bool {
 /// (read at final export and when notes are written).
 pub fn meeting_notes_file() -> bool {
     MEETING_NOTES_FILE.load(Ordering::Acquire)
+}
+
+static MEETING_SUMMARY_TEMPLATE: OnceLock<RwLock<(String, Vec<SummaryPrompt>)>> = OnceLock::new();
+
+impl MeetingSettings {
+    pub(super) fn apply_summary_template(&self) {
+        *MEETING_SUMMARY_TEMPLATE
+            .get_or_init(Default::default)
+            .write()
+            .unwrap_or_else(|error| error.into_inner()) =
+            (self.summary_template.clone(), self.summary_prompts.clone());
+    }
+}
+
+/// Meetings › Settings' default summary template and saved prompts, as last
+/// applied (read as each summary is written).
+pub fn meeting_summary_template() -> (String, Vec<SummaryPrompt>) {
+    MEETING_SUMMARY_TEMPLATE
+        .get_or_init(|| RwLock::new((DEFAULT_SUMMARY_TEMPLATE.into(), Vec::new())))
+        .read()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone()
 }
 
 pub fn calendar_settings() -> CalendarSettings {
@@ -852,5 +892,23 @@ mod tests {
         let parsed: MeetingSettings = serde_json::from_str(r#"{"enabled":true}"#).unwrap();
         assert!(parsed.speaker_names);
         assert!(parsed.live_chapters);
+    }
+
+    #[test]
+    fn summary_templates_default_to_general_and_apply_with_the_prompts() {
+        let parsed: MeetingSettings = serde_json::from_str(r#"{"enabled":true}"#).unwrap();
+        assert_eq!(parsed.summary_template, "general");
+        assert!(parsed.summary_prompts.is_empty());
+        let mut settings = parsed;
+        settings.summary_template = "Risks".into();
+        settings.summary_prompts = vec![SummaryPrompt {
+            name: "Risks".into(),
+            prompt: "List the risks.".into(),
+        }];
+        settings.apply_summary_template();
+        assert_eq!(
+            meeting_summary_template(),
+            ("Risks".to_owned(), settings.summary_prompts.clone())
+        );
     }
 }

@@ -465,4 +465,8 @@
     <string name="quick_hint">Говорите, затем нажмите «Завершить диктовку»</string>
     <string name="quick_copied">Скопировано. Вставьте туда, где печатали.</string>
     <string name="quick_close">Закрыть</string>
+    <string name="lab_meeting_imports">Открытие и импорт во «Встречах»</string>
+    <string name="lab_meeting_imports_detail">Добавляет во «Встречи» кнопки «Открыть файл встречи» и «Импорт аудио или видео», а Hushrelay появляется в «Открыть с помощью» для файлов встреч. Файлы читаются на месте и не копируются; аудио не сохраняется.</string>
+    <string name="lab_meeting_export_search">Форматы экспорта и поиск во «Встречах»</string>
+    <string name="lab_meeting_export_search_detail">Делитесь встречей в виде Markdown, текста, текста с отметками времени, SRT или WebVTT и ищите встречи по их словам.</string>
 </resources>

@@ -1,4 +1,4 @@
-# Hushrelay meeting file (`.hushrelaymeeting`), version 1
+# Hushrelay meeting file (`.hushrelaymeeting`), versions 1 and 2
 
 A Hushrelay meeting file carries **one recorded meeting** from one Hushrelay to another: the Mac,
 Windows or Linux app, Hushrelay for iPhone and Hushrelay for Android. It holds when the meeting was, how long
@@ -95,7 +95,7 @@ anything else is a new `version` (see [Versions](#versions)).
 | Field | Required | What it is |
 | --- | --- | --- |
 | `format` | yes | Exactly `"hushrelay.meeting"`, case included. |
-| `version` | yes | A whole number, at least 1. This page is version 1. |
+| `version` | yes | A whole number, at least 1. This page is versions 1 and 2. |
 | `id` | yes | The meeting's identity, 1 to 64 characters: ASCII letters and digits first, then letters, digits, `.`, `_` or `-`. A phone writes a lowercase UUID; the Mac writes its folder name. It is how Hushrelay knows it has seen this meeting. Never a path (see [What a reader must never do](#what-a-reader-must-never-do)). |
 | `start` | yes | `{utcMs, offsetSeconds, timeZone}`. `utcMs` is Unix milliseconds, a whole number from 0 to 4,102,444,800,000 (year 2100): the instant **Record** was pressed. `offsetSeconds` is the whole-number UTC offset **at that instant**, within ±64,800 (±18 h), so the local date and time can be shown without a time zone database. `timeZone` is optional: an IANA name such as `Europe/Oslo`, 1 to 64 characters of ASCII letters, digits and `_ + - /`. A reader never looks it up to change the instant; it may use it to show the zone's name. A name it doesn't know is not an error. |
 | `durationMs` | yes | Whole milliseconds the recording ran, 0 to 172,800,000 (48 h). |
@@ -302,48 +302,78 @@ These names are stable identifiers for tests and logs. The words a person sees a
 
 ## Versions
 
-- A version 1 reader reads any `version` ≥ 1. For a newer one it reads the fields it knows, lists the rest as
+- A reader reads any `version` ≥ 1. For one newer than it knows (today: above 2) it reads the fields it knows, lists the rest as
   `unknownField`, and the review sheet says the file was made by a newer Hushrelay.
 - So a later version may only **add** fields. A field it adds must be safe to ignore: dropping it must leave a
   meeting that still means what it says. A change that would make a version 1 reader misread a file needs a new
   `format` name, which version 1 readers refuse.
-- Writers write `"version": 1` until this page says otherwise.
+- Writers write `"version": 1`, or `"version": 2` for a file that holds a [version 2](#version-2-tags-bookmarks-and-the-summary-template) field.
 - A new `source` value is **not** additive: a version 1 reader would skip those lines and the transcript would
   silently lose them, so it needs a new `format` name. A new `device.kind` or `summarizer.engine` value is additive:
   a version 1 reader leaves the kind out and reads the engine as `unknown`.
 
-### Version 2 (draft): who spoke, and when things were said
+### Version 2: tags, bookmarks and the summary template
 
-Version 2 adds what on-device speaker separation and timed notes need. Every field below is **additive**: a version 1
-reader reads a version 2 file, lists these keys as `unknownField`, and the meeting still means what it says (its lines
-lose only who said them, its next steps only when they were said). Nothing in version 1 changes meaning, `source` keeps
-its three values (a phone's lines stay `room`), and no field holds audio, a voiceprint or an embedding.
+Version 2 adds three top-level fields. Every one is **additive**: a version 1 reader reads a version 2 file, lists
+these keys as `unknownField`, and the meeting still means what it says (it loses only its tags, its bookmarks and the
+name of the template its summary followed). Readers of version 2 are the desktop's, the iPhone's and Android's, held to
+the `v2-*` cases in `read.json`.
 
-**Status.** Draft. No reader reads these fields yet, and writers keep writing `"version": 1` until this section is
-final and `read.json` has version 2 cases that the desktop, iPhone and Android readers all pass. A writer that then
-writes any of them writes `"version": 2`.
+| Field | What it is |
+| --- | --- |
+| `tags` | The person's own labels, in their order: at most 20 line strings of at most 64 characters each, compared by key, so `Acme` and `acme` are one tag. The rules are the desktop's Labs › Meeting tags (`src/meeting/tags.rs`). |
+| `moments` | Up to 200 timed marks, in time order: `{atMs, kind, text}`. `atMs` is whole milliseconds from the start of the recording, 0 to `durationMs`. `kind` is `bookmark` (the person pressed Bookmark; `text` is its optional **label**, a line string of at most 120 characters) or `decision` (`text`, required, is a decision from `summary.decisions`, compared by key). |
+| `templateName` | The name of the summary template the summary followed (`Stand-up`), a line string of at most 64 characters. Missing means the default summary. It is a name to show, never a prompt: the template's own text is not in the file. A writer names the template the summary it writes was written with: a built-in one by its English name whatever the device's language, a saved prompt by its own name; a summary written again with no template (or on a device without templates) names none. `template-name.json` holds the names and the writing cases. |
+
+Reading them, after `chapters`:
+
+20. **`tags`**, if present and a list (otherwise `badPart`). For each entry: the list already holds 20 → `overLimit`;
+    not a string → `badEntry`; hidden characters → `hiddenCharacters`; empty after cleaning → `noLetters` (a tag
+    needs no letter: `🔥` is a tag); over 64 characters → `tooLong`; the same key as a tag already read →
+    `duplicate`; otherwise read. Paths are `tags[3]`.
+21. **`moments`**, if present and a list (otherwise `badPart`). For each entry, the first rule that applies
+    decides: the list already holds 200 → `overLimit`; not an object, `atMs` missing or not whole, `kind` missing or
+    not `bookmark` or `decision`, `text` present and not a string, or a `decision` without `text` → `badEntry`;
+    `hiddenCharacters`, `noLetters` or `tooLong` (120) in `text`; `atMs` past `durationMs`, or before the moment read
+    before it → `badTiming`; a `decision` whose `text` is not in `summary.decisions` → `badEntry`; otherwise read.
+    Any other key of a read moment is `unknownField` (`moments[0].color`).
+22. **`templateName`** that is not a string, or is empty, too long, without a letter or digit, or holds hidden
+    characters: `badField`, left out.
+
+A writer writes `"version": 2` when the file holds any of these fields, and `"version": 1` otherwise, so a meeting
+without tags, bookmarks or a template stays a version 1 file. It writes `tags` already cleaned by the tag rules (a
+tag cut at 64 characters, each key once, at most 20), and `moments` in time order.
+
+### Version 3 (draft): who spoke, and when things were said
+
+A later version adds what on-device speaker separation and timed notes need. Every field below is **additive**: an
+earlier reader lists these keys as `unknownField`, and the meeting still means what it says (its lines lose only who
+said them, its next steps only when they were said). Nothing earlier changes meaning, `source` keeps its three values
+(a phone's lines stay `room`), and no field holds audio, a voiceprint or an embedding.
+
+**Status.** Draft. No reader reads these fields yet, and no writer writes them until this section is final and
+`read.json` has cases for them that the desktop, iPhone and Android readers all pass.
 
 | Field | Where | What it is |
 | --- | --- | --- |
-| `voice` | `speakers[]` | A whole number from 1 to 999: the anonymous voice cluster this speaker is (`Speaker 1`, `Speaker 2`, as the desktop shows them). In version 2 a speaker has a `name`, a `voice`, or both; one with only a `voice` is skipped by a version 1 reader as `badEntry`, and its lines read without a speaker. |
+| `voice` | `speakers[]` | A whole number from 1 to 999: the anonymous voice cluster this speaker is (`Speaker 1`, `Speaker 2`, as the desktop shows them). A speaker has a `name`, a `voice`, or both; one with only a `voice` is skipped by an earlier reader as `badEntry`, and its lines read without a speaker. |
 | `from` | `speakers[]` | Where the name or voice came from: `callApp` (what the call app showed), `calendar` (the event's guests), `user` (typed or tapped by the person), or `voice` (separated by voice, unnamed). Any other value is `badField` and left out. |
 | `isRecorder` | `speakers[]` | `true` for the person who recorded, as they confirmed it ("This is me"). At most one speaker; a second `true` is `badField`. Never inferred from a voiceprint the file carries: it carries none. |
-| `ownerSpeaker` | `summary.nextSteps[]` | The id (from `speakers`) of the person a step falls to. A writer also writes `owner` as that speaker's name, so a version 1 reader still shows who. An id not in `speakers` is `badField`. A writer leaves it out when the owner is not sure: it never guesses one. |
+| `ownerSpeaker` | `summary.nextSteps[]` | The id (from `speakers`) of the person a step falls to. A writer also writes `owner` as that speaker's name, so an earlier reader still shows who. An id not in `speakers` is `badField`. A writer leaves it out when the owner is not sure: it never guesses one. |
 | `atMs` | `summary.nextSteps[]` | Whole milliseconds from the start of the recording, 0 to `durationMs`: the line where the step was agreed. Out of range is `badField`. |
-| `moments` | top level | Up to 200 timed marks, in time order: `{atMs, kind, text}`. `kind` is `bookmark` (the person pressed Bookmark; `text` is its optional label, a line string of at most 120 characters) or `decision` (`text` is a decision from `summary.decisions`, compared by key). The list is checked like `chapters`: `overLimit`, then `badEntry` (not an object, `atMs` not whole, `kind` unknown), then the text rules, then `badTiming` (past `durationMs` or before the moment before it). A `decision` whose text is not in `summary.decisions` is `badEntry`. |
 | `diarizer` | top level | `{engine, version}`: what separated the voices. `engine` is `hushrelayCampPlus` (the desktop's CAM++ clustering, whose `version` is its `DIARIZER_VERSION`) or `fluidAudio` (FluidAudio's diarizer on a phone); any other engine reads as `unknown`. `version` is a whole number from 1. Written only when `speakers` has a `voice`. |
 
-A desktop that reads version 2 keeps `voice`, `from` and `isRecorder` in its speaker table where it has a place for
-them, and the rest in `imported.json` beside the version 1 pieces.
+A desktop that reads these keeps `voice`, `from` and `isRecorder` in its speaker table where it has a place for
+them, and the rest in `imported.json` beside the earlier pieces.
 
 ## Writing
 
 Every writer:
 
-- writes UTF-8 without a byte order mark, as one JSON object with `format`, `version: 1`, `madeBy`, `id`, `title`,
+- writes UTF-8 without a byte order mark, as one JSON object with `format`, `version` (1, or 2 with a version 2 field), `madeBy`, `id`, `title`,
   `start`, `durationMs`, `device`, `cleanup`, `segments`, `summarizer` and `chapters`. It writes `segments` and
-  `chapters` even when empty. It writes `summary` only when the meeting has one, and `speakers`, `callApp` and
-  `chaptersRefined` only when there is something to say;
+  `chapters` even when empty. It writes `summary` only when the meeting has one, and `speakers`, `callApp`,
+  `chaptersRefined`, `tags`, `moments` and `templateName` only when there is something to say;
 - sets `madeBy.app` to "Hushrelay for Mac", "Hushrelay for Windows", "Hushrelay for Linux", "Hushrelay for iPhone" or
   "Hushrelay for Android", and `madeBy.version` to the app's version;
 - sets `start` from the time **Record** was pressed, with the device's zone **at that moment** (the offset in
@@ -433,7 +463,8 @@ meeting, so the existing readers (`hushrelay meetings`, `hushrelay mcp`, `/contr
   out, and the meeting's `warnings` say how many.
 - The pieces the manifest has no field for are kept in a sidecar `imported.json` in the same folder: the validated
   `id`, the file's `version`, `madeBy`, `start` (with offset and zone), `device`, `cleanup`, `summarizer`,
-  `decisions`, `nextSteps`, and each line's `cleaned` by its track and span. Hushrelay writes the sidecar from the
+  `decisions`, `nextSteps`, `moments`, `templateName`, and each line's `cleaned` by its track and span. The file's
+  `tags` become the meeting's tags in `manifest.json`, as Labs › Meeting tags keeps them. Hushrelay writes the sidecar from the
   validated result, never by copying the file's bytes.
 - No audio tracks. The meeting reads as `audio_removed_at_ms` already set. Retention follows the person's Meetings
   retention like any meeting (7 days unless they chose one), and the review says so before Add. A meeting that
@@ -478,6 +509,99 @@ export keep the raw text; only `show --json` carries `cleaned`.
 Android's intent filters are the words file's with `application/vnd.anomaly.hushrelay-meeting+json` in place of its
 type, plus `application/json` and `application/octet-stream`, because Android labels an unknown extension that way. There is no
 `BROWSABLE` category. Every platform decides by the content, never by the name: a renamed `.txt` still opens.
+
+## Export as text and subtitles
+
+Besides the meeting file, every Hushrelay can export a meeting as Markdown, plain text, text with timestamps, text with
+speakers, SRT or WebVTT. These are for reading and for other apps; no Hushrelay reads them back. Each format is a
+function of the meeting as a reader returns it, so the desktop, the iPhone and Android write the **same bytes** for
+the same meeting. The shared cases in [`export/`](../../tests/fixtures/hushrelay-meeting/export/) prove it.
+
+**Lines.** One entry per segment, in the meeting's order, never merged. A line's **text** is the segment's raw `text`
+(as search and export keep it), or its `cleaned` text where the app exports the transcript the person is reading; a
+line whose chosen text is empty is left out. Text is put on one line: every run of White_Space (see
+[Cleaning text](#cleaning-text)) becomes one space and the ends are trimmed. A line's **label** is its speaker's
+name; else `You` for `microphone` and `Them` for `system`; a `room` line has none. An app that shows other labels (the
+desktop's `Speaker`, a phone's unnamed `Speaker 2`) passes them in its place.
+
+**Times.** `clock` is whole seconds as `MM:SS`, minutes growing past 59 (`65:02`). Subtitle times are
+`HH:MM:SS,mmm` (SRT) and `HH:MM:SS.mmm` (VTT), hours growing past 99. The start is shown on the recorder's own clock
+(`offsetSeconds`), never the reader's zone.
+
+| Format | Name | Bytes |
+| --- | --- | --- |
+| Plain text | `….txt` | each line's text and `\n` |
+| Text with timestamps | `…-timestamps.txt` | `[clock] text\n` |
+| Text with speakers | `…-speakers.txt` | `label: text\n`, or `text\n` for a line without one. Offered only when some line has a label |
+| SRT | `….srt` | cues numbered from 1: `N\nstart --> end\nlabel: text\n\n` |
+| WebVTT | `….vtt` | `WEBVTT\n\n`, then `start --> end\n<v label>text\n\n` with `&`, `<` and `>` escaped as `&amp;`, `&lt;` and `&gt;` in the label and the text |
+| Markdown | `….md` | below |
+
+A subtitle cue's end is never before its start. Its text keeps the segment's own lines (each trimmed, blank ones
+dropped) and `-->` becomes `->`, so no text can end or break a cue; a cue without a label has no `label: ` or
+`<v label>`. The file name is the meeting file's (`hushrelay-meeting-<yyyymmdd>-<hhmm>`, from the UTC start, never
+the title) with the suffix and extension above.
+
+**Markdown** is YAML front matter, then the meeting:
+
+```markdown
+---
+title: "Roadmap review"
+date: "2026-09-21T15:21:40+01:00"
+duration: "01:05"
+tags:
+  - "Acme"
+---
+
+# Roadmap review
+
+- Started: 2026-09-21 15:21 (UTC+01:00)
+- Duration: 01:05
+- App: Zoom
+
+## Summary
+
+The team reviewed the desktop roadmap and agreed on the order of work.
+
+## Decisions
+
+- Ship the keyboard first.
+
+## Next steps
+
+- Write the spec (Maya)
+
+Written by Apple Foundation Models on the recording device; may be wrong.
+
+## Bookmarks
+
+- 00:30 · Pricing question
+
+## Chapters
+
+1. 00:00 · Roadmap — Priorities for the desktop app.
+
+## Transcript
+
+**Maya** · 00:00
+So let's review the roadmap.
+
+**00:05**
+A line without a label.
+```
+
+- The title is the meeting's, else `Meeting <date> <time>` on the recorder's clock. Front matter strings are YAML
+  double-quoted (`\` and `"` escaped); `tags` is written only when there are tags, and `template` (the
+  `templateName`) only when there is one. `date` is RFC 3339 on the recorder's clock.
+- `App` only with a `callApp`. `## Summary` only with a summary; `## Decisions` and `## Next steps` only when not
+  empty, each item on one line, a next step with ` (owner)`; the `Written by …` line follows whenever there is a
+  summary, naming the summarizer (`Apple Foundation Models`, `Gemini Nano`, `OpenCode`, `an unknown summarizer`).
+- `## Bookmarks` lists `bookmark` moments as `- clock` and ` · label` when it has one. `## Chapters` numbers the
+  chapters, with ` — summary` when there is one.
+- `## Transcript` is each line as `**label** · clock` (or `**clock**` without a label), its text on the next line,
+  and a blank line between lines. A meeting with no lines says `_No speech was transcribed._`.
+- The document ends with exactly one `\n`. Headings and fixed words are English on every platform, like the
+  desktop's own export, so the bytes agree.
 
 ## What a reader must never do
 
@@ -525,6 +649,8 @@ Each case's `name` says in a sentence what it checks.
   reason where `skippedCounts` is set, or the number of segments where `segmentCount` is set). Some cases are generated
   rather than stored (the minimal file padded with spaces to exactly 16 MiB and to 16 MiB + 1 byte, and files of
   10,000 and 10,001 short segments, and of 10,000 segments of 101 letters, where the text limit stops the 9,901st); `read.json` says exactly how each is built, so each app builds the same bytes.
+- **`export/cases.json`**: each case names a file in `files/`, a format and the text (raw or cleaned), and the
+  exact bytes expected in `export/expected/`. **`tags.json`**: the tag rules, as raw tags in and the kept tags out.
 - **`hushrelay-meeting.schema.json`**: JSON Schema 2020-12 for what a writer outputs. The files `valid-phone`,
   `valid-desktop`, `valid-android` and `valid-no-summarizer` pass it.
 - **Still to come, with the first app that imports or writes**: `merge.json` (a device's meetings before, a file already read, the
@@ -539,7 +665,7 @@ How each app loads them:
 - **Desktop:** `tests/meeting_file.rs` loads `read.json` and the files by path (`CARGO_MANIFEST_DIR`), as
   `src/updater/protocol.rs` loads `tests/fixtures/release-protocol`, and compiles the importer's own reader,
   `src/meeting/import/meeting_file.rs`, so the cases hold the code that adds meetings.
-- **iPhone:** the folder as a resource of the `HUSHRELAYMobileTests` target in `ios/project.yml` (`- path: ../tests/fixtures/hushrelay-meeting`, `type: folder`).
+- **iPhone:** the folder as a resource of the `HushrelayMobileTests` target in `ios/project.yml` (`- path: ../tests/fixtures/hushrelay-meeting`, `type: folder`).
 - **Android:** `sourceSets["test"].resources.srcDir("../../tests/fixtures/hushrelay-meeting")` in `android/app/build.gradle.kts`.
 
 A change to this page that changes any outcome changes the cases in the same pull request. All three apps must then pass them again.

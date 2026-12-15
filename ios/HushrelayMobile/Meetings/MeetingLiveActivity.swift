@@ -8,14 +8,14 @@ import Foundation
 final class MeetingLiveActivity {
     private var activityID: String?
 
-    func start(at startedAt: Date) {
+    func start(clock: MeetingClock, canPause: Bool) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let leftovers = Activity<HushrelayMeetingActivityAttributes>.activities.map(\.id)
         if !leftovers.isEmpty {
             Task.detached { await Self.end(ids: leftovers, state: nil, dismissAfter: nil) }
         }
         let attributes = HushrelayMeetingActivityAttributes(sessionID: UUID().uuidString)
-        let state = HushrelayMeetingActivityAttributes.ContentState(stage: .recording, startedAt: startedAt)
+        let state = Self.state(.recording, clock: clock, moments: 0, canPause: canPause)
         if let created = try? Activity.request(
             attributes: attributes, content: ActivityContent(state: state, staleDate: nil), pushType: nil
         ) {
@@ -23,10 +23,19 @@ final class MeetingLiveActivity {
         }
     }
 
-    func update(_ stage: HushrelayMeetingActivityAttributes.Stage, startedAt: Date, moments: Int) {
+    func update(_ stage: HushrelayMeetingActivityAttributes.Stage, clock: MeetingClock, moments: Int, canPause: Bool) {
         guard let id = activityID else { return }
-        let state = HushrelayMeetingActivityAttributes.ContentState(stage: stage, startedAt: startedAt, moments: moments)
+        let state = Self.state(stage, clock: clock, moments: moments, canPause: canPause)
         Task.detached { await Self.update(id: id, state: state) }
+    }
+
+    /// The timer counts recorded time: from `countsFrom`, standing still while paused.
+    nonisolated static func state(
+        _ stage: HushrelayMeetingActivityAttributes.Stage, clock: MeetingClock, moments: Int, canPause: Bool
+    ) -> HushrelayMeetingActivityAttributes.ContentState {
+        HushrelayMeetingActivityAttributes.ContentState(
+            stage: stage, startedAt: clock.countsFrom, moments: moments, pausedAt: clock.pausedSince, canPause: canPause
+        )
     }
 
     /// Shows Saved for a moment, then the activity goes. A summary left for later says so a little longer.

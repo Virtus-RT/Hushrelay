@@ -216,10 +216,17 @@ pub(super) fn detail(ui: &Ui, p: Paint, meeting: &Meeting, layer: &mut Vec<El>) 
                 .wrap(),
             );
         }
+        notes = notes.children(super::templates::summary_menu(ui, p, meeting, layer));
+        if let Some(outcomes) = &meeting.outcomes {
+            notes = notes.children(outcome_lists(p, outcomes));
+        }
         body = body.child(notes);
     }
     if !meeting.chapters.is_empty() {
         body = body.child(chapters(p, meeting, &copied));
+    }
+    if let Some(chat) = super::chat::block(ui, p, meeting) {
+        body = body.child(chat);
     }
     let transcript_label = match meeting.status {
         Status::Starting | Status::Recording if !pane.stop_pending => tr("Live transcript"),
@@ -407,6 +414,9 @@ pub(super) fn overflow(ui: &Ui, p: Paint, meeting: &Meeting, layer: &mut Vec<El>
         items += 1;
     }
     menu = super::again::menu_items(ui, meeting, menu, &mut items);
+    if !active {
+        menu = super::export::menu_items(ui, meeting, menu, &mut items);
+    }
     if !active
         && !meeting.notes_running
         && !matches!(
@@ -619,6 +629,41 @@ pub(super) fn turn_line(p: Paint, index: usize, turn: &Turn, imported: bool) -> 
             ),
     );
     els
+}
+
+/// Labs › Decisions and next steps: each non-empty list under its heading.
+fn outcome_lists(p: Paint, outcomes: &crate::meeting::outcomes::MeetingOutcomes) -> Vec<El> {
+    let steps = outcomes
+        .next_steps
+        .iter()
+        .map(crate::meeting::import::next_step_line)
+        .collect::<Vec<_>>();
+    [
+        ("decisions", tr("Decisions"), outcomes.decisions.clone()),
+        ("next-steps", tr("Next steps"), steps),
+    ]
+    .into_iter()
+    .filter(|(_, _, items)| !items.is_empty())
+    .map(|(key, heading, items)| {
+        col()
+            .key(key)
+            .gap(4.0)
+            .label(heading)
+            .child(
+                text(heading)
+                    .key("heading")
+                    .font(p.k.ty.body_medium)
+                    .color(p.text()),
+            )
+            .children(items.into_iter().enumerate().map(|(index, item)| {
+                text(format!("• {item}"))
+                    .key(format!("item{index}"))
+                    .font(p.k.ty.body)
+                    .color(p.text())
+                    .wrap()
+            }))
+    })
+    .collect()
 }
 
 #[cfg(test)]

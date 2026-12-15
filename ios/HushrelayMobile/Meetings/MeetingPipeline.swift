@@ -92,19 +92,31 @@ nonisolated enum MeetingPipeline {
     /// With speakers told apart, lines are read with who said them and next-step owners are checked
     /// against the line they cite. `liveChapters` (Labs › Live meeting notes), two or more, replace the
     /// stretch-by-stretch chapters, whose boundaries fall wherever a stretch fills.
+    ///
+    /// A meeting that has a summary is being written again (Labs › Summary templates), which never
+    /// costs what it has: nil unless a new summary was written, and its chapters, which may be the
+    /// live ones, stay as they are.
+    ///
+    /// `templateName` is what a written summary's file names as its template (`templateName`); a
+    /// summary written without one, or none written, names none.
     static func summarize(
         _ stored: StoredMeeting,
         generator: (any MeetingNotesGenerating)?,
         unavailableReason: String?,
         liveChapters: [HushrelayMeetingChapter] = [],
+        templateName: String? = nil,
         now: Date = Date(),
         progress: (@Sendable (Double) -> Void)? = nil
     ) async -> StoredMeeting? {
+        let rewriting = stored.meeting.summary != nil
+        let chapters = stored.meeting.chapters
         var stored = stored
         stored.meeting.summary = nil
         stored.meeting.chapters = []
         stored.meeting.summarizer = HushrelayMeetingSummarizer(engine: .none)
         stored.summaryNote = nil
+        stored.summaryTemplate = nil
+        stored.meeting.templateName = nil
         let voices = MeetingVoices.shown(stored)
         let lines = lines(of: stored, speakers: !voices.isEmpty)
         if liveChapters.count >= 2 { stored.meeting.chapters = liveChapters }
@@ -113,9 +125,16 @@ nonisolated enum MeetingPipeline {
             switch await MeetingSummarizer(generator: generator, legend: legend, progress: progress).summarize(lines, now: now) {
             case .summarized(let result):
                 stored.meeting.summary = result.summary
-                if liveChapters.count < 2 { stored.meeting.chapters = result.chapters }
+                if rewriting {
+                    stored.meeting.chapters = chapters
+                } else if liveChapters.count < 2 {
+                    stored.meeting.chapters = result.chapters
+                }
                 stored.meeting.summarizer = HushrelayMeetingSummarizer(engine: .appleFoundationModels)
+                stored.summaryTemplate = generator.template
+                stored.meeting.templateName = templateName
             case .nothing:
+                if rewriting { return nil }
                 if !lines.isEmpty {
                     stored.summaryNote = String(localized: "There was too little speech to summarize, or Apple Intelligence gave no summary.")
                 }
@@ -123,10 +142,41 @@ nonisolated enum MeetingPipeline {
                 return nil
             }
         } else {
+            if rewriting { return nil }
             stored.summaryNote = unavailableReason
         }
         stored.status = .complete
         return stored
+    }
+
+    /// `written`, the summary of `source`, kept in the meeting as it is now (`latest`): tags, bookmark
+    /// labels and voice names changed while it was written stay as they are now. nil when the meeting
+    /// is gone, or its transcript or summary changed meanwhile (undone, replaced, written again).
+    static func keep(_ written: StoredMeeting, from source: StoredMeeting, in latest: StoredMeeting?) -> StoredMeeting? {
+        guard let latest, sameTranscript(latest, source) else { return nil }
+        var kept = latest
+        kept.meeting.summary = written.meeting.summary
+        kept.meeting.chapters = written.meeting.chapters
+        kept.meeting.summarizer = written.meeting.summarizer
+        kept.meeting.templateName = written.meeting.templateName
+        kept.summaryNote = written.summaryNote
+        kept.summaryTemplate = written.summaryTemplate
+        kept.status = written.status
+        return kept
+    }
+
+    /// The same lines at the same times, and the same summary and chapters: what a summary is written
+    /// from. Who said a line is left out, since naming a voice relabels lines.
+    static func sameTranscript(_ a: StoredMeeting, _ b: StoredMeeting) -> Bool {
+        func said(_ stored: StoredMeeting) -> [HushrelayMeetingSegment] {
+            stored.meeting.segments.map { segment in
+                var segment = segment
+                segment.speaker = nil
+                return segment
+            }
+        }
+        return a.status == b.status && a.language == b.language && a.meeting.summary == b.meeting.summary
+            && a.meeting.chapters == b.meeting.chapters && said(a) == said(b)
     }
 }
 

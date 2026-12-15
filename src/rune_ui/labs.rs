@@ -725,8 +725,37 @@ fn rows(ui: &Ui) -> Vec<Row> {
         // Every OS's recorder reports through the same local API.
         rows.push(row(Feature::MeetingLifecycleEvents, None));
         rows.push(row(Feature::MeetingTags, None));
+        // Apple Intelligence answers and summarizes on a Mac: each card says
+        // why it can't.
+        if caps.os == super::platform::Os::Macos {
+            let templates = row(Feature::MeetingTemplates, Some(&SPARKLES));
+            rows.push(match Feature::MeetingTemplates.managed() {
+                Some(_) => templates,
+                None => Row {
+                    locked: !ui.platform.notes.is_available() && !templates.on,
+                    note: super::platform_settings::clean_up_note(ui.platform.notes),
+                    ..templates
+                },
+            });
+            let chat = row(Feature::MeetingChat, Some(&SPARKLES));
+            rows.push(match Feature::MeetingChat.managed() {
+                Some(_) => chat,
+                None => Row {
+                    locked: !ui.platform.notes.is_available() && !chat.on,
+                    note: super::platform_settings::clean_up_note(ui.platform.notes),
+                    ..chat
+                },
+            });
+        }
+        // macOS's native decoder reads video, and Apple Intelligence writes
+        // the decisions and next steps.
+        if cfg!(target_os = "macos") {
+            rows.push(row(Feature::MeetingMoreImports, None));
+            rows.push(row(Feature::MeetingOutcomes, None));
+        }
         rows.push(row(Feature::MeetingRetranscribe, None));
         rows.push(row(Feature::SpeakerDiarization, None));
+        rows.push(row(Feature::MeetingExportFormats, None));
     }
     rows.push(row(Feature::VocabularyFiles, Some(&BOOK)));
     rows.push(row(Feature::VocabularySpellings, None));

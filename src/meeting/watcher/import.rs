@@ -1,6 +1,9 @@
 //! Turning a chosen audio file into a finished meeting on its own worker
 //! thread (macOS; Meetings › Import audio…). The controller starts one, polls it,
-//! and reports its failure in the Meetings pane.
+//! and reports its failure in the Meetings pane. With Labs › More ways to
+//! import meetings, files asked for while one imports wait their turn, and
+//! none starts while a meeting records.
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::SyncSender;
 use std::thread::JoinHandle;
@@ -16,12 +19,43 @@ pub(super) struct ImportWorker {
     pub(super) file: String,
 }
 
-/// Starts importing `path`, refusing while a recording or another import
-/// runs. Failures reach the Meetings pane as an import error.
+/// How many files wait behind the import running now, for the Meetings
+/// pane's "N more waiting".
+static WAITING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+pub(crate) fn waiting() -> usize {
+    WAITING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+impl ImportQueue {
+    fn count(&self) {
+        WAITING.store(self.waiting.len(), std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// The import running now and the files waiting for it, oldest first.
+#[derive(Default)]
+pub(super) struct ImportQueue {
+    pub(super) running: Option<ImportWorker>,
+    pub(super) waiting: VecDeque<PathBuf>,
+}
+
+impl ImportQueue {
+    /// Whether an import runs or waits, so the controller keeps polling.
+    pub(super) fn is_busy(&self) -> bool {
+        self.running.is_some() || !self.waiting.is_empty()
+    }
+}
+
+/// Starts importing `paths` in order, refusing them all while a recording
+/// runs. A file asked for while another imports waits its turn when `queue`
+/// (Labs › More ways to import meetings), and is refused otherwise. Failures
+/// reach the Meetings pane as an import error.
 pub(super) fn start_import(
     recording: &mut Option<ActiveRecording>,
-    importing: &mut Option<ImportWorker>,
-    path: PathBuf,
+    imports: &mut ImportQueue,
+    paths: Vec<PathBuf>,
+    queue: bool,
     events: &SyncSender<ControllerEvent>,
 ) {
     if recording.is_some() {
@@ -30,12 +64,26 @@ pub(super) fn start_import(
         });
         return;
     }
-    if importing.is_some() {
-        let _ = events.send(ControllerEvent::ImportFailed {
-            error: "An audio import is already running".into(),
-        });
-        return;
+    for path in paths {
+        if imports.running.is_none() {
+            spawn(&mut imports.running, path, events);
+        } else if queue {
+            imports.waiting.push_back(path);
+            imports.count();
+        } else {
+            let _ = events.send(ControllerEvent::ImportFailed {
+                error: "An audio import is already running".into(),
+            });
+            return;
+        }
     }
+}
+
+fn spawn(
+    importing: &mut Option<ImportWorker>,
+    path: PathBuf,
+    events: &SyncSender<ControllerEvent>,
+) {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = path;
@@ -63,11 +111,24 @@ pub(super) fn start_import(
     }
 }
 
-/// Finishes an import worker, starting notes as a finished recording would.
+/// Finishes an import worker, starting notes as a finished recording would,
+/// then starts the next waiting file unless a meeting is recording.
 pub(super) fn poll_import(
-    importing: &mut Option<ImportWorker>,
+    imports: &mut ImportQueue,
+    recording: bool,
     events: &SyncSender<ControllerEvent>,
 ) {
+    finish_import(&mut imports.running, events);
+    if imports.running.is_none()
+        && !recording
+        && let Some(path) = imports.waiting.pop_front()
+    {
+        imports.count();
+        spawn(&mut imports.running, path, events);
+    }
+}
+
+fn finish_import(importing: &mut Option<ImportWorker>, events: &SyncSender<ControllerEvent>) {
     if !importing
         .as_ref()
         .is_some_and(|worker| worker.worker.is_finished())

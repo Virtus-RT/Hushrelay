@@ -19,7 +19,7 @@ pub(crate) fn remove_orphaned_imports() -> usize {
     remove_orphaned_in(&root)
 }
 
-fn remove_orphaned_in(root: &Path) -> usize {
+pub(super) fn remove_orphaned_in(root: &Path) -> usize {
     let Ok(entries) = fs::read_dir(root) else {
         return 0;
     };
@@ -72,6 +72,51 @@ fn remove_orphaned_in(root: &Path) -> usize {
         }
     }
     removed
+}
+
+/// Deletes the decoded audio of every imported meeting already in a final
+/// state (transcribed, failed, or abandoned) whose tracks are still there: a
+/// crash between the manifest and the delete, or an import that settled
+/// before Hushrelay deleted a failed import's audio. A meeting still to be
+/// recovered, a recorded meeting, and a folder another process holds are
+/// left alone. Runs once per launch; never fails launch.
+pub(crate) fn forget_settled_import_audio() -> usize {
+    let Ok(root) = super::root() else {
+        return 0;
+    };
+    forget_settled_in(&root)
+}
+
+pub(super) fn forget_settled_in(root: &Path) -> usize {
+    let Ok(entries) = fs::read_dir(root) else {
+        return 0;
+    };
+    let mut forgotten = 0;
+    for entry in entries.flatten() {
+        let directory = entry.path();
+        let Ok(mut manifest) = super::read_manifest(&directory) else {
+            continue;
+        };
+        let has_audio = [&manifest.system.file, &manifest.microphone.file]
+            .iter()
+            .any(|file| directory.join(file).is_file());
+        if !manifest.imported
+            || (manifest.audio_removed_at_ms.is_some() && !has_audio)
+            || super::recovery::wants_recovery(&directory, &manifest)
+        {
+            continue;
+        }
+        let Ok(Some(_active)) = super::ActiveMeeting::try_acquire(&directory) else {
+            continue;
+        };
+        match super::finish::forget_imported_audio(&directory, &mut manifest) {
+            Ok(()) => forgotten += 1,
+            Err(error) => {
+                tracing::warn!(%error, meeting = manifest.id, "could not delete an imported file's audio");
+            }
+        }
+    }
+    forgotten
 }
 
 #[cfg(test)]
@@ -131,6 +176,71 @@ mod tests {
         assert!(recording.exists(), "tracks without a marker stay");
         assert!(finished.exists(), "a folder with a manifest stays");
         assert!(busy.exists(), "a held lock keeps its folder");
+
+        drop(held);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    fn imported(root: &Path, name: &str, status: &str, error: Option<&str>) -> PathBuf {
+        let directory = folder(root, name);
+        fs::write(directory.join("system.wav"), b"decoded").unwrap();
+        fs::write(directory.join("microphone.wav"), b"empty").unwrap();
+        let manifest = serde_json::json!({
+            "schema_version": 1,
+            "id": name,
+            "title": "Interview",
+            "status": status,
+            "error": error,
+            "created_at_ms": 1_760_000_000_000_u64,
+            "system": {"file": "system.wav", "samples": 16_000, "dropped_packets": 0},
+            "microphone": {"file": "microphone.wav", "samples": 0, "dropped_packets": 0},
+            "imported": name != "recorded",
+        });
+        fs::write(directory.join(MANIFEST), manifest.to_string()).unwrap();
+        directory
+    }
+
+    #[test]
+    fn launch_deletes_the_audio_of_imports_that_failed_or_were_abandoned_only() {
+        let root = temp_root("settled-imports");
+        let failed = imported(&root, "failed", "interrupted", Some("the model failed"));
+        let abandoned = imported(
+            &root,
+            "abandoned",
+            "interrupted",
+            Some("recovery did not finish"),
+        );
+        let finished = imported(&root, "finished", "complete", None);
+        let pending = imported(&root, "pending", "transcribing", None);
+        let recorded = imported(&root, "recorded", "interrupted", Some("the model failed"));
+        let busy = imported(&root, "busy", "failed", None);
+        let held = super::super::ActiveMeeting::acquire(&busy).unwrap();
+
+        assert_eq!(forget_settled_in(&root), 3);
+        for settled in [&failed, &abandoned, &finished] {
+            assert!(
+                !settled.join("system.wav").exists(),
+                "{}",
+                settled.display()
+            );
+            assert!(!settled.join("microphone.wav").exists());
+            let manifest = super::super::read_manifest(settled).unwrap();
+            assert!(manifest.audio_removed_at_ms.is_some());
+            assert!(settled.join(MANIFEST).exists(), "the meeting itself stays");
+        }
+        assert!(
+            pending.join("system.wav").exists(),
+            "an import still to transcribe keeps its audio"
+        );
+        assert!(
+            recorded.join("system.wav").exists(),
+            "a recorded meeting keeps its audio"
+        );
+        assert!(
+            busy.join("system.wav").exists(),
+            "a held folder is left alone"
+        );
+        assert_eq!(forget_settled_in(&root), 0, "nothing is left to delete");
 
         drop(held);
         fs::remove_dir_all(root).unwrap();

@@ -17,6 +17,9 @@ internal data class MeetingSummary(val text: String, val decisions: List<String>
                                    val excerpted: Boolean? = null)
 internal data class MeetingChapter(val title: String, val summary: String, val startMs: Long)
 
+/** Version 2: a timed mark. [kind] is `bookmark` ([text] its optional label) or `decision` ([text] a decision). */
+internal data class MeetingMoment(val atMs: Long, val kind: String, val text: String? = null)
+
 /** [engine] is one of [MeetingFormat.ENGINES] or `unknown`; [model] only when a writer named one. */
 internal data class MeetingSummarizer(val engine: String, val model: String? = null)
 
@@ -41,6 +44,9 @@ internal data class MeetingFile(
     val summary: MeetingSummary? = null,
     val chapters: List<MeetingChapter> = emptyList(),
     val chaptersRefined: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val moments: List<MeetingMoment> = emptyList(),
+    val templateName: String? = null,
 )
 
 internal sealed interface MeetingRead {
@@ -53,7 +59,7 @@ internal sealed interface MeetingRead {
 /** The format's names and limits, in one place for the reader, the writer and the recorder. */
 internal object MeetingFormat {
     const val FORMAT = "hushrelay.meeting"
-    const val VERSION = 1L
+    const val VERSION = 2L
     const val EXTENSION = "hushrelaymeeting"
     const val MIME_TYPE = "application/vnd.anomaly.hushrelay-meeting+json"
     const val APP = "Hushrelay for Android"
@@ -79,6 +85,11 @@ internal object MeetingFormat {
     const val MAX_MS = 172_800_000L
     const val MAX_UTC_MS = 4_102_444_800_000L
     const val MAX_OFFSET = 64_800
+    const val MAX_TAGS = 20
+    const val MAX_TAG = 64
+    const val MAX_MOMENTS = 200
+    const val MAX_MOMENT_TEXT = 120
+    const val MAX_TEMPLATE_NAME = 64
 
     val SOURCES = setOf("microphone", "system", "room")
     val KINDS = setOf("mac", "windows", "linux", "iphone", "ipad", "android")

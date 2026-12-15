@@ -1,0 +1,3 @@
+Dana: Let's review the roadmap for the desktop app.
+You: Performance profiling comes first.
+Them: Then the onboarding flow.

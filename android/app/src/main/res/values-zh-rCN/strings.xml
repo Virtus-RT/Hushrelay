@@ -431,4 +431,8 @@
     <string name="quick_hint">请说话，然后点按“完成听写”</string>
     <string name="quick_copied">已复制。请粘贴到你刚才输入的位置。</string>
     <string name="quick_close">关闭</string>
+    <string name="lab_meeting_imports">在“会议”中打开和导入</string>
+    <string name="lab_meeting_imports_detail">在“会议”中加入“打开会议文件”和“导入音频或视频”，并让 Hushrelay 出现在会议文件的“打开方式”中。文件在原处读取，从不复制；不保留任何音频。</string>
+    <string name="lab_meeting_export_search">“会议”中的导出格式与搜索</string>
+    <string name="lab_meeting_export_search_detail">将会议分享为 Markdown、文本、带时间戳的文本、SRT 或 WebVTT，并按内容搜索你的会议。</string>
 </resources>

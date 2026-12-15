@@ -442,4 +442,8 @@
     <string name="quick_hint">Konuşun, sonra Dikteyi bitir\'e dokunun</string>
     <string name="quick_copied">Kopyalandı. Yazdığınız yere yapıştırın.</string>
     <string name="quick_close">Kapat</string>
+    <string name="lab_meeting_imports">Toplantılar\'da açma ve içe aktarma</string>
+    <string name="lab_meeting_imports_detail">Toplantılar\'a Toplantı dosyası aç ile Ses veya video içe aktar\'ı ekler ve toplantı dosyaları için Hushrelay\'i Birlikte aç listesinde gösterir. Dosyalar bulundukları yerde okunur, asla kopyalanmaz; ses saklanmaz.</string>
+    <string name="lab_meeting_export_search">Toplantılar\'da dışa aktarma biçimleri ve arama</string>
+    <string name="lab_meeting_export_search_detail">Bir toplantıyı Markdown, metin, zaman damgalı metin, SRT veya WebVTT olarak paylaşın ve toplantılarınızda sözcükleriyle arayın.</string>
 </resources>

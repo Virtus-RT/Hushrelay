@@ -420,6 +420,7 @@ fn summaries_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             .into(),
         );
     }
+    rows.extend(super::meetings::templates::settings_rows(ui, p, layer));
     let model = if summary_model_shown(ui) {
         super::models::rows(ui, p, super::models::Target::MeetingSummary, layer)
             .into_iter()
