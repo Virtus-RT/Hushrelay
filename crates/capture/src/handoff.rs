@@ -847,9 +847,14 @@ mod tests {
     #[test]
     fn copied_summary_names_the_folder_the_server_sees() {
         let directory = Path::new("/captures/a.hushrelayannotation");
-        let summary = "[hushrelay-annotate 0:09 · App · /captures/a.hushrelayannotation]\n- #1 “hi”\n";
+        let summary =
+            "[hushrelay-annotate 0:09 · App · /captures/a.hushrelayannotation]\n- #1 “hi”\n";
         assert_eq!(
-            with_server_folder(summary, directory, Some("/mnt/c/captures/a.hushrelayannotation")),
+            with_server_folder(
+                summary,
+                directory,
+                Some("/mnt/c/captures/a.hushrelayannotation")
+            ),
             "[hushrelay-annotate 0:09 · App · /captures/a.hushrelayannotation]\n\
              Open the folder at /mnt/c/captures/a.hushrelayannotation.\n- #1 “hi”\n"
         );
