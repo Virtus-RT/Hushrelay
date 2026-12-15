@@ -18,7 +18,9 @@ version=${1:?Usage: release-dev-notes.sh <version> <commit> <out>}
 commit=${2:?Usage: release-dev-notes.sh <version> <commit> <out>}
 out=${3:?Usage: release-dev-notes.sh <version> <commit> <out>}
 repository=https://github.com/Virtus-RT/Hushrelay
-notes_url=${HUSHRELAY_DEV_NOTES_URL:-https://hushrelay.dev/files/dev-notes.json}
+# The dev-notes branch itself (site/src/base.ts DEV_NOTES_URL), not the site
+# that proxies it, so a build never waits on the site being up.
+notes_url=${HUSHRELAY_DEV_NOTES_URL:-https://raw.githubusercontent.com/Virtus-RT/Hushrelay/dev-notes/dev-notes.json}
 manifest_url=${HUSHRELAY_DEV_MANIFEST_URL:-https://dl.hushrelay.dev/release/hushrelay/desktop/dev.json}
 max_builds=40
 max_items=40
