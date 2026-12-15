@@ -12,7 +12,7 @@ Metadata:
       cloudflare-deploy-token) from Secrets Manager through OIDC as role/github/hushrelay-release, never from a GitHub
       secret, so the repository can go private and use any runner. Windows is unsigned by policy and has no secret here.
     must:
-      - The role trusts one repository by environment subject, repository id and the dev ref, with StringEquals only.
+      - The role trusts one repository by environment subject (immutable format), repository and owner ids and the dev ref, with StringEquals only.
       - The role reads only the six hushrelay/release/* secrets, and decrypts only through Secrets Manager for them.
       - Each secret denies GetSecretValue to every principal except the release role. No stack resource holds a value.
       - The values are put once by the owner, from a file, never printed (see docs/releasing.md).
@@ -27,10 +27,18 @@ Parameters:
     Description: ARN of the existing GitHub OIDC provider in this account.
     AllowedPattern: "^arn:aws:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
     Default: arn:aws:iam::640423781781:oidc-provider/token.actions.githubusercontent.com
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: Virtus-RT/Hushrelay
-    AllowedPattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    Description: >-
+      The repository part of the OIDC sub claim. The repository uses GitHub's immutable subject format
+      (owner@owner-id/repo@repo-id); see gh api repos/Virtus-RT/Hushrelay/actions/oidc/customization/sub.
+    Default: repo:Virtus-RT@356069149/Hushrelay@1488941241
+    AllowedPattern: "^repo:[A-Za-z0-9_.-]+@[0-9]+/[A-Za-z0-9_.-]+@[0-9]+$"
+  GitHubRepositoryOwnerId:
+    Type: String
+    Description: The immutable numeric id of the repository owner.
+    Default: "356069149"
+    AllowedPattern: "^[0-9]+$"
   GitHubRepositoryId:
     Type: String
     Description: The immutable numeric id of the repository (it survives a change to private).
@@ -272,8 +280,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${ReleaseEnvironment}
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:environment:${ReleaseEnvironment}
                 token.actions.githubusercontent.com:repository_id: !Ref GitHubRepositoryId
+                token.actions.githubusercontent.com:repository_owner_id: !Ref GitHubRepositoryOwnerId
                 token.actions.githubusercontent.com:ref: refs/heads/dev
       Policies:
         - PolicyName: hushrelay-release
