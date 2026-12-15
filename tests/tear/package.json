@@ -1,0 +1,13 @@
+{
+  "name": "hushrelay-tear",
+  "private": true,
+  "type": "module",
+  "description": "Model-based tests of the meetings state machines, driven against the real Rust code through tear drivers in the app's test binary (never shipped).",
+  "scripts": {
+    "build": "./build.sh",
+    "test": "./build.sh && tear test meeting-files.tear.ts --runs 200 && tear test export-names.tear.ts --runs 200"
+  },
+  "devDependencies": {
+    "@anomaly/tear": "0.3.1"
+  }
+}

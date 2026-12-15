@@ -397,6 +397,17 @@ pub fn apply(
                     .map_err(|error| invalid(name, &error.to_string()))?;
             }
         }
+        "meetings.summary_prompts" => {
+            use crate::meeting::templates::{MAX_PROMPTS, NAME_CHARS, PROMPT_CHARS, saved_prompts};
+            if saved_prompts(&candidate.meetings.summary_prompts)
+                != candidate.meetings.summary_prompts
+            {
+                let rule = format!(
+                    "at most {MAX_PROMPTS} prompts, each with a one-line name of at most {NAME_CHARS} characters that no preset or other prompt has, and a one-line prompt of at most {PROMPT_CHARS}"
+                );
+                return Err(invalid(name, &rule));
+            }
+        }
         "model_switch_other" => {
             if let Some(choice) = &candidate.model_switch_other {
                 choice
@@ -1923,6 +1934,47 @@ mod tests {
                 .code,
             "invalid-value"
         );
+    }
+
+    /// `meetings.summary_prompts` takes what Meetings › Settings would save:
+    /// up to twenty one-line prompts, each with its own name.
+    #[test]
+    fn summary_prompts_take_only_what_the_pane_would_save() {
+        use crate::meeting::templates::MAX_PROMPTS;
+        let rules = rules();
+        let set = |prompts: Value| {
+            apply(
+                &AppSettings::default(),
+                "meetings.summary_prompts",
+                &prompts.to_string(),
+                &rules,
+            )
+        };
+        let list = |count: usize| {
+            Value::Array(
+                (0..count)
+                    .map(|index| serde_json::json!({"name": format!("Prompt {index}"), "prompt": "List risks."}))
+                    .collect(),
+            )
+        };
+        let change = set(list(MAX_PROMPTS)).unwrap();
+        assert_eq!(change.settings.meetings.summary_prompts.len(), MAX_PROMPTS);
+        assert!(set(serde_json::json!([])).is_ok());
+        for refused in [
+            list(MAX_PROMPTS + 1),
+            serde_json::json!([{"name": "Risks", "prompt": "List\nrisks."}]),
+            serde_json::json!([{"name": "Risks", "prompt": "List\u{0}risks."}]),
+            serde_json::json!([{"name": "Risks", "prompt": "p".repeat(501)}]),
+            serde_json::json!([{"name": "n".repeat(41), "prompt": "List risks."}]),
+            serde_json::json!([{"name": "stand-up", "prompt": "Mine instead."}]),
+            serde_json::json!([{"name": "", "prompt": "List risks."}]),
+            serde_json::json!([{"name": "Risks", "prompt": "One."}, {"name": "risks", "prompt": "Two."}]),
+        ] {
+            let error = set(refused.clone())
+                .err()
+                .unwrap_or_else(|| panic!("{refused}"));
+            assert_eq!(error.code, "invalid-value", "{refused}");
+        }
     }
 
     /// `extra_dictation_hotkeys` takes up to four rows, each binding meets a

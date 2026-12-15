@@ -251,6 +251,8 @@ so their lines carry no name"
             summarizer: file.summarizer.clone(),
             decisions: summary.map_or_else(Vec::new, |summary| summary.decisions.clone()),
             next_steps: summary.map_or_else(Vec::new, |summary| summary.next_steps.clone()),
+            moments: file.moments.clone(),
+            template_name: file.template_name.clone(),
             lines,
         },
     }
@@ -309,16 +311,18 @@ fn manifest(
                 start_ms: chapter.start_ms,
             })
             .collect(),
-        tags: Vec::new(),
+        tags: crate::meeting::tags::normalize(&file.tags),
         chapters_refined: file.chapters_refined,
         retention_applies: true,
         export_sha256: None,
+        export_marked: false,
         notes_export_path: None,
         notes_export_sha256: None,
         notes_export_removed: false,
         // There never was audio: the meeting reads as one whose audio is gone.
         audio_removed_at_ms: Some(now_ms),
         transcript_language: None,
+        summary_template: None,
         // One microphone that heard everyone reads as `Speaker`, as an
         // imported audio file's one track does; a desktop's two tracks keep
         // `You` and `Them`.
@@ -357,6 +361,11 @@ fn notes(
             }),
             Engine::GeminiNano | Engine::None | Engine::Unknown => None,
         },
+        // The summary is the file's, so it keeps the template the file names;
+        // a summary written here again replaces both.
+        template: file.template_name.clone(),
+        // The file's decisions and next steps are kept in imported.json.
+        outcomes: None,
     }
 }
 

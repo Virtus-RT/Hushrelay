@@ -1,0 +1,13 @@
+1
+00:00:00,000 --> 00:00:04,000
+Maya: Um, welcome <everyone> & thanks.
+
+2
+00:00:04,500 --> 00:00:09,000
+First line
+second -> line -> end	done
+
+3
+01:02:00,000 --> 01:02:05,500
+Maya: Uh, okay.
+

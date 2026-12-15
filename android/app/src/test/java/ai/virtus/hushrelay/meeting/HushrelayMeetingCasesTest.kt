@@ -61,6 +61,9 @@ class HushrelayMeetingCasesTest {
                 }
             })
             put("summarizer", buildMap { put("engine", m.summarizer.engine); m.summarizer.model?.let { put("model", it) } })
+            put("tags", m.tags)
+            put("moments", m.moments.map { buildMap { put("atMs", it.atMs); put("kind", it.kind); it.text?.let { text -> put("text", text) } } })
+            put("templateName", m.templateName)
         }
     }
 
@@ -133,6 +136,31 @@ class HushrelayMeetingCasesTest {
             // The desktop's meeting keeps the device that recorded it; the writer changes nothing else.
             assertEquals(name, read.meeting, checkWritten(name, written))
         }
+    }
+
+    @Test fun aVersion2FileKeepsItsTagsMomentsAndTemplateNameThroughAWrite() {
+        val read = MeetingReader.read(resource("files/v2-tags-moments.hushrelaymeeting")) as MeetingRead.Read
+        val written = MeetingWriter.write(read.meeting, "1.0.0")
+        assertEquals(emptyList<MeetingSkip>(), written.notExported)
+        assertTrue(String(written.bytes, Charsets.UTF_8).contains("\"version\": 2,"))
+        assertEquals(read.meeting, checkWritten("v2-tags-moments", written))
+    }
+
+    /** template-name.json: the name is written in a version 2 file, and none once the summary is written with no template. */
+    @Test fun everyTemplateNameWriteCase() {
+        val all = (fixture("template-name.json").members["write"] as Json.Arr).items.map { it as Json.Obj }
+        for (case in all) {
+            val name = str(case.members["name"])
+            val read = MeetingReader.read(resource(str(case.members["file"]))) as MeetingRead.Read
+            val wanted = case.members["templateName"].let { if (it is Json.Str) it.value else null }
+            val written = MeetingWriter.write(read.meeting.copy(templateName = wanted), "1.0.0")
+            val back = MeetingReader.read(written.bytes) as MeetingRead.Read
+            checkWritten(name, written)
+            val expect = (case.members["expect"] as Json.Obj).members
+            assertEquals(name, plain(expect["version"]), back.version)
+            assertEquals(name, plain(expect["templateName"]), back.meeting.templateName)
+        }
+        assertTrue(all.size >= 4)
     }
 
     private fun android(vararg segments: MeetingSegment, summary: MeetingSummary? = null, engine: String = "geminiNano") = MeetingFile(

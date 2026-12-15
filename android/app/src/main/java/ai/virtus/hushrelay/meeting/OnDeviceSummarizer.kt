@@ -118,3 +118,19 @@ internal class OnDeviceSummarizer(private val model: SummaryModel, private val n
         return keep
     }
 }
+
+/** The language a meeting file's lines read as, for a summary offered on this phone: Korean by its letters, English by its most
+ * common words, otherwise `und` (unknown), which no summary is offered for. Pure. */
+internal object SummaryLanguage {
+    private val english = setOf("the", "and", "to", "of", "a", "is", "that", "we", "you", "it", "for", "in", "i", "this", "on", "so")
+
+    fun guess(segments: List<MeetingSegment>): String {
+        val text = segments.joinToString(" ") { it.text }
+        val letters = text.count(Char::isLetter)
+        if (letters == 0) return "und"
+        if (text.count { it in '\uAC00'..'\uD7A3' || it in '\u1100'..'\u11FF' || it in '\u3130'..'\u318F' } * 2 > letters) return "ko"
+        val words = text.lowercase().split(Regex("[^\\p{L}']+")).filter(String::isNotEmpty)
+        if (words.isEmpty()) return "und"
+        return if (words.count { it in english } * 10 >= words.size) "en" else "und"
+    }
+}

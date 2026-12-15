@@ -940,6 +940,7 @@ impl AppSettings {
             .get_or_init(Default::default)
             .write()
             .unwrap_or_else(|error| error.into_inner()) = self.meetings.calendar.clone();
+        self.meetings.apply_summary_template();
         *HOTKEYS
             .get_or_init(Default::default)
             .write()

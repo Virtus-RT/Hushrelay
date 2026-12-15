@@ -1,0 +1,3 @@
+Let's review the roadmap for the desktop app.
+Performance profiling comes first.
+Then the onboarding flow.

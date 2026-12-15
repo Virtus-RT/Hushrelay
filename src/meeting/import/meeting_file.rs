@@ -17,6 +17,8 @@ use serde_json::{Map, Value};
 mod check;
 #[path = "meeting_file/parts.rs"]
 mod parts;
+#[path = "meeting_file/v2.rs"]
+mod v2;
 
 use check::{Problem, integer, line, whole};
 
@@ -30,6 +32,10 @@ pub const MAX_SEGMENT_TEXT: usize = 4_000;
 const MAX_SPEAKERS: usize = 64;
 pub const MAX_CHAPTERS: usize = 200;
 pub const MAX_LIST: usize = 50;
+pub const MAX_TAGS: usize = 20;
+const MAX_MOMENTS: usize = 200;
+/// The newest `version` this reader knows.
+pub const VERSION: u64 = 2;
 
 /// Why a file was refused. Nothing of a refused file is kept or shown.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -149,6 +155,9 @@ pub struct MeetingFile {
     pub summarizer: Summarizer,
     pub chapters: Vec<Chapter>,
     pub chapters_refined: bool,
+    pub tags: Vec<String>,
+    pub moments: Vec<Moment>,
+    pub template_name: Option<String>,
     pub skipped: Vec<Skipped>,
 }
 
@@ -333,6 +342,34 @@ pub struct Chapter {
     pub start_ms: u64,
 }
 
+/// A timed mark: a bookmark the person pressed, with its optional label, or
+/// the moment a decision was made.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Moment {
+    pub at_ms: u64,
+    pub kind: MomentKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MomentKind {
+    Bookmark,
+    Decision,
+}
+
+impl MomentKind {
+    fn parse(kind: &str) -> Option<Self> {
+        match kind {
+            "bookmark" => Some(Self::Bookmark),
+            "decision" => Some(Self::Decision),
+            _ => None,
+        }
+    }
+}
+
 const TOP_LEVEL: &[&str] = &[
     "format",
     "version",
@@ -350,6 +387,9 @@ const TOP_LEVEL: &[&str] = &[
     "summarizer",
     "chapters",
     "chaptersRefined",
+    "tags",
+    "moments",
+    "templateName",
 ];
 
 /// Reads a file's bytes: a refusal, or everything that could be read.
@@ -469,10 +509,22 @@ pub fn read(bytes: &[u8]) -> Result<MeetingFile, Refusal> {
         }
         None => false,
     };
+    let tags = top
+        .get("tags")
+        .map_or_else(Vec::new, |value| reader.tags(value));
+    let decisions = summary
+        .as_ref()
+        .map_or(&[][..], |summary| &summary.decisions[..]);
+    let moments = top.get("moments").map_or_else(Vec::new, |value| {
+        reader.moments(value, duration_ms, decisions)
+    });
+    let template_name = top
+        .get("templateName")
+        .and_then(|value| reader.template_name(value));
     reader.unknown(&top, TOP_LEVEL, "");
     Ok(MeetingFile {
         version,
-        newer_version: version > 1,
+        newer_version: version > VERSION,
         made_by,
         id: id.to_owned(),
         start: Start {
@@ -491,6 +543,9 @@ pub fn read(bytes: &[u8]) -> Result<MeetingFile, Refusal> {
         summarizer,
         chapters,
         chapters_refined,
+        tags,
+        moments,
+        template_name,
         skipped: reader.skipped,
     })
 }

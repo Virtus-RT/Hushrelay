@@ -44,6 +44,9 @@ targets:
         embed: true
       - target: HushrelayWidgets
         embed: true
+      # Labs › Import audio and video: the share sheet hands files to the app (HushrelayShare).
+      - target: HushrelayShare
+        embed: true
     configFiles:
       Debug: HushrelayMobile/Feedback.xcconfig
       Release: HushrelayMobile/Feedback.xcconfig
@@ -76,6 +79,18 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - dev.hushrelay.meeting
+          # Labs › Import audio and video: Open in Hushrelay for sound and video. iOS hands over a copy
+          # in the Inbox, reviewed before it is transcribed and deleted after (MeetingMediaImporter).
+          - CFBundleTypeName: Audio
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.audio
+          - CFBundleTypeName: Video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.movie
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.hushrelay.words
@@ -107,6 +122,8 @@ targets:
         # A meeting's summary keeps running after the person leaves Hushrelay (MeetingSummaryRun).
         BGTaskSchedulerPermittedIdentifiers:
           - $(PRODUCT_BUNDLE_IDENTIFIER).meeting-summary.*
+          # Labs › Import audio and video keeps transcribing files after the person leaves (MeetingSummaryRun).
+          - $(PRODUCT_BUNDLE_IDENTIFIER).meeting-import.*
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -210,6 +227,8 @@ targets:
     settings:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
+        # The App Group, for the meeting widget's snapshot (HushrelayMeetingWidgetStore).
+        CODE_SIGN_ENTITLEMENTS: HushrelayWidgets/HushrelayWidgets.entitlements
         CODE_SIGN_STYLE: Automatic
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: NO
@@ -217,6 +236,44 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.widgets
         PRODUCT_NAME: HushrelayWidgets
+        SKIP_INSTALL: YES
+  # Labs › Import audio and video: Share to Hushrelay from Voice Memos, Files and other apps. It only moves
+  # up to 20 files into the App Group; the app transcribes them (MeetingMediaHandoff, MeetingMediaImporter).
+  HushrelayShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HushrelayShare
+      - HushrelayShared/MeetingMedia
+      - HushrelayShared/HushrelayTheme.swift
+      # The app's String Catalog, so the extension's words follow the iPhone's language.
+      - HushrelayMobile/Localizable.xcstrings
+    info:
+      path: HushrelayShare/Info.plist
+      properties:
+        CFBundleDisplayName: Hushrelay
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionAttributes:
+            # Audio or video only; the extension takes the first 20 (MeetingMediaHandoff.maxFiles).
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $extensionItem, SUBQUERY($extensionItem.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audio" OR
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie").@count >= 1).@count >= 1
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: HushrelayShare/HushrelayShare.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 9.0.0
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hushrelay.ios.share
+        PRODUCT_NAME: HushrelayShare
         SKIP_INSTALL: YES
   HushrelayMobileTests:
     type: bundle.unit-test

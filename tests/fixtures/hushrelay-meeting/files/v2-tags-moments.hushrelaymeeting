@@ -1,0 +1,108 @@
+{
+  "format": "hushrelay.meeting",
+  "version": 2,
+  "madeBy": {
+    "app": "Hushrelay for iPhone",
+    "version": "1.1.0"
+  },
+  "id": "7d1c2b3a-0e4f-4a5b-8c6d-9e0f1a2b3c4d",
+  "title": "Design review",
+  "start": {
+    "utcMs": 1790003600000,
+    "offsetSeconds": -18000,
+    "timeZone": "America/New_York"
+  },
+  "durationMs": 3725500,
+  "device": {
+    "kind": "iphone",
+    "model": "iPhone17,1",
+    "os": "iOS 26.2"
+  },
+  "cleanup": {
+    "method": "rules"
+  },
+  "tags": [
+    "Acme",
+    "Q4 \"launch\" \\ beta"
+  ],
+  "templateName": "Stand-up",
+  "speakers": [
+    {
+      "id": "s1",
+      "name": "Maya"
+    }
+  ],
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 4000,
+      "source": "room",
+      "speaker": "s1",
+      "text": "Um, welcome <everyone> & thanks.",
+      "cleaned": "Welcome <everyone> & thanks."
+    },
+    {
+      "startMs": 4500,
+      "endMs": 9000,
+      "source": "room",
+      "text": "First line\n\n  second --> line ---> end\tdone",
+      "cleaned": "First line\n\n  second --> line ---> end\tdone"
+    },
+    {
+      "startMs": 3720000,
+      "endMs": 3725500,
+      "source": "room",
+      "speaker": "s1",
+      "text": "Uh, okay.",
+      "cleaned": ""
+    }
+  ],
+  "summarizer": {
+    "engine": "appleFoundationModels"
+  },
+  "summary": {
+    "text": "The team walked through the design and agreed to ship the beta.",
+    "decisions": [
+      "Ship the beta."
+    ],
+    "nextSteps": [
+      {
+        "text": "Send the notes",
+        "owner": "Maya"
+      },
+      {
+        "text": "Book the room"
+      }
+    ],
+    "generatedAtMs": 1790007400000,
+    "excerpted": false
+  },
+  "moments": [
+    {
+      "atMs": 4600,
+      "kind": "bookmark",
+      "text": "Pricing question"
+    },
+    {
+      "atMs": 3721000,
+      "kind": "bookmark"
+    },
+    {
+      "atMs": 3722000,
+      "kind": "decision",
+      "text": "Ship the beta."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Welcome",
+      "summary": "",
+      "startMs": 0
+    },
+    {
+      "title": "Wrap-up",
+      "summary": "Next steps.",
+      "startMs": 3720000
+    }
+  ]
+}

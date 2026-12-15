@@ -471,4 +471,8 @@
     <string name="quick_hint">Speak, then tap Finish dictation</string>
     <string name="quick_copied">Copied. Paste it where you were typing.</string>
     <string name="quick_close">Close</string>
+    <string name="lab_meeting_imports">Open and import in Meetings</string>
+    <string name="lab_meeting_imports_detail">Adds Open meeting file and Import audio or video to Meetings, and lists Hushrelay under Open with for meeting files. Files are read where they are and never copied; no audio is kept.</string>
+    <string name="lab_meeting_export_search">Export formats and search in Meetings</string>
+    <string name="lab_meeting_export_search_detail">Share a meeting as Markdown, text, text with timestamps, SRT or WebVTT, and search your meetings by their words.</string>
 </resources>

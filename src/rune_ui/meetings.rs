@@ -28,12 +28,16 @@ use crate::desktop::i18n::{tr, tr_fill, tr_named};
 
 mod again;
 pub(in crate::rune_ui) mod audio_source;
+pub(in crate::rune_ui) mod chat;
 mod detail;
+mod export;
 mod fixture;
+mod imports;
 pub(in crate::rune_ui) mod radar_terms;
 mod selection;
 mod setup;
 mod tags;
+pub(in crate::rune_ui) mod templates;
 
 use detail::*;
 
@@ -150,10 +154,17 @@ pub(super) struct Meeting {
     /// default suffixes after switching to a 12-hour OS clock.
     pub(super) twenty_four_hour_clock: String,
     pub(super) duration_ms: u64,
+    /// When Record was pressed: an export's file name.
+    pub(super) start_ms: u64,
     pub(super) app: Option<String>,
     /// The user's tags (Labs › Meeting tags).
     pub(super) tags: Vec<String>,
     pub(super) summary: Option<String>,
+    /// The template this recording is summarized with, when it has its own
+    /// (Labs › Summary templates).
+    pub(super) summary_template: Option<String>,
+    /// Labs › Decisions and next steps, when the notes found any.
+    pub(super) outcomes: Option<crate::meeting::outcomes::MeetingOutcomes>,
     pub(super) notes_running: bool,
     /// Labs › Transcribe meetings again: the run under way, or how the
     /// last one failed.
@@ -283,6 +294,13 @@ pub(super) struct MeetingsPane {
     pub(super) import_error: Option<String>,
     /// The audio file dialog while it is open.
     import_chooser: Option<Pending>,
+    /// Export as's submenu is open (Labs › Export meetings as text and
+    /// subtitles).
+    export_open: bool,
+    /// Export as's save dialog while it is open.
+    export_chooser: Option<export::Chooser>,
+    /// Labs › More ways to import meetings: its dialogs and review card.
+    files: imports::Files,
     pub(super) search: TextEdit,
     pub(super) selected: Option<String>,
     pub(super) renaming: Option<String>,
@@ -308,6 +326,10 @@ pub(super) struct MeetingsPane {
     pub(super) start_pending: bool,
     pub(super) stop_pending: bool,
     pub(in crate::rune_ui) radar_terms: radar_terms::RadarTermsDraft,
+    /// Questions about the selected recording (Labs › Chat with a meeting).
+    pub(in crate::rune_ui) chat: chat::Chat,
+    /// The saved prompt being typed (Labs › Summary templates).
+    pub(in crate::rune_ui) templates: templates::Drafts,
     /// Where Linux and Windows perform meeting requests.
     #[cfg(not(target_os = "macos"))]
     pub(super) local: super::meetings_host::LocalMeetings,
@@ -645,13 +667,7 @@ fn recording_action(ui: &Ui, p: Paint) -> El {
             .key("meeting-actions")
             .gap(8.0)
             .center_y()
-            .child(button(
-                p,
-                "import-meeting",
-                tr("Import audio…"),
-                ButtonKind::Secondary,
-                |ui: &mut Ui, _| choose_import(ui),
-            ))
+            .children(imports::buttons(ui, p))
             .child(action);
     }
     action
@@ -699,7 +715,7 @@ fn choose_import(ui: &mut Ui) {
                 label: tr("Audio files").into(),
                 extensions: &["wav", "m4a", "mp3", "aiff", "aif", "caf"],
             }]),
-            directory: dirs::audio_dir(),
+            directory: crate::app_paths::audio_dir(),
         },
         wake,
     ));
@@ -707,14 +723,17 @@ fn choose_import(ui: &mut Ui) {
 
 /// The audio file dialog's answer: a chosen file is imported where meetings
 /// are carried out. True when the answer changed what the pane shows.
+pub(super) use export::poll as poll_export;
+
 pub(super) fn poll_import(ui: &mut Ui) -> bool {
+    let changed = imports::poll(ui);
     let Some(choice) = ui.meetings.import_chooser.as_ref().and_then(Pending::poll) else {
-        return false;
+        return changed;
     };
     ui.meetings.import_chooser = None;
     match choice {
         Ok(Some(path)) => {
-            ask(ui, MeetingRequest::Import(path));
+            ask(ui, MeetingRequest::Import(vec![path]));
         }
         Ok(None) => {}
         Err(error) => ui.meetings.action_error = Some(error),
@@ -894,6 +913,8 @@ fn recordings(ui: &Ui, p: Paint, layer: &mut Vec<El>, action: El) -> (Vec<El>, E
             |ui: &mut Ui| ui.meetings.import_error = None,
         ));
     }
+    notices.extend(imports::confirmations(ui, p));
+    notices.extend(imports::review_card(ui, p));
     if let Some(error) = &pane.edit_error {
         notices.push(dismissible_error_panel(
             p,
@@ -978,12 +999,15 @@ fn recordings(ui: &Ui, p: Paint, layer: &mut Vec<El>, action: El) -> (Vec<El>, E
         } else {
             vec![action]
         },
-        col()
-            .key("meetings-pane")
-            .grow(1.0)
-            .shrink()
-            .children((!notices.is_empty()).then(|| ld::notices(notices)))
-            .child(body),
+        imports::drop_target(
+            ui,
+            col()
+                .key("meetings-pane")
+                .grow(1.0)
+                .shrink()
+                .children((!notices.is_empty()).then(|| ld::notices(notices)))
+                .child(body),
+        ),
     )
 }
 

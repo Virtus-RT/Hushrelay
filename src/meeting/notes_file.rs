@@ -93,7 +93,7 @@ pub(super) fn tracked(manifest: &MeetingManifest) -> Option<PathBuf> {
 /// `create` is the caller's Separate notes file switch: only a first
 /// notes file is gated, while an already tracked one follows later notes.
 pub(super) fn write_after_notes(manifest: &mut MeetingManifest, create: bool) {
-    let Some(transcript) = manifest.export_path.clone().filter(|path| path.exists()) else {
+    let Some(transcript) = super::exported_markdown(manifest) else {
         return;
     };
     if let Err(error) = update(manifest, &transcript, create) {
@@ -109,7 +109,7 @@ pub(super) fn write_after_notes(manifest: &mut MeetingManifest, create: bool) {
 /// heading and transcript link follow a rename or chapter retitle. Never
 /// creates one: only [`write_after_notes`] does, and only with Separate notes file on.
 pub(super) fn refresh(manifest: &mut MeetingManifest) {
-    let Some(transcript) = manifest.export_path.clone().filter(|path| path.exists()) else {
+    let Some(transcript) = super::exported_markdown(manifest) else {
         return;
     };
     if manifest.notes_export_path.is_none() {
@@ -247,6 +247,13 @@ pub(super) fn render(manifest: &MeetingManifest, transcript: &Path) -> String {
         summary
     });
     markdown.push('\n');
+    if let Some(outcomes) = manifest
+        .notes
+        .as_ref()
+        .and_then(|notes| notes.outcomes.as_ref())
+    {
+        markdown.push_str(&super::outcomes::markdown(outcomes));
+    }
     if !manifest.chapters.is_empty() {
         markdown.push_str("\n## Chapters\n");
         for chapter in &manifest.chapters {

@@ -85,14 +85,29 @@ pub(crate) fn finish_transcription(
 ) -> Result<MeetingManifest> {
     let result = transcribe(directory, &mut manifest, selection, None);
     super::keep_rename(directory, &mut manifest);
+    settle_final_pass(
+        directory,
+        manifest,
+        result,
+        crate::desktop::process_exit::quitting(),
+    )
+}
+
+/// Where a final pass that ended with `result` leaves its meeting: Complete,
+/// Interrupted for the next launch when `quitting` cut it short, or
+/// Interrupted with its error.
+pub(super) fn settle_final_pass(
+    directory: &Path,
+    mut manifest: MeetingManifest,
+    result: Result<()>,
+    quitting: bool,
+) -> Result<MeetingManifest> {
     match result {
         Ok(()) => {
-            manifest.status = MeetingStatus::Complete;
-            manifest.error = None;
-            write_manifest(directory, &manifest)?;
+            complete(directory, &mut manifest)?;
             Ok(manifest)
         }
-        Err(error) if crate::desktop::process_exit::quitting() => {
+        Err(error) if quitting => {
             // Quitting cut the final pass short: like quitting while
             // recording, the transcript finishes at the next launch.
             manifest.status = MeetingStatus::Interrupted;
@@ -111,7 +126,139 @@ pub(crate) fn finish_transcription(
             manifest.error = Some(format!("{error:#}"));
             write_manifest(directory, &manifest)?;
             let _ = fs::remove_file(directory.join(FINAL_PENDING_FILE));
+            // A failed final pass is never retried, so an import's audio goes too.
+            if let Err(forget) = forget_imported_audio(directory, &mut manifest) {
+                tracing::warn!(error = %forget, meeting = manifest.id, "could not delete an imported file's audio");
+            }
             Err(error)
         }
+    }
+}
+
+/// Marks a meeting whose final pass succeeded Complete; an imported file's
+/// audio goes now ([`forget_imported_audio`]).
+fn complete(directory: &Path, manifest: &mut MeetingManifest) -> Result<()> {
+    manifest.status = MeetingStatus::Complete;
+    manifest.error = None;
+    if manifest.imported {
+        return forget_imported_audio(directory, manifest);
+    }
+    write_manifest(directory, manifest)
+}
+
+/// Deletes an imported file's decoded audio once its meeting is in a final
+/// state: transcribed, failed, or abandoned by recovery. Imported audio is
+/// never kept (no retention, no Keep recordings), and the file it came from
+/// stays where it was: only the meeting folder's own tracks, by plain file
+/// name, are deleted. They are deleted rather than moved to the Trash, so no
+/// copy outlives the transcript. The manifest says so first, so a crash in
+/// between leaves at worst a stray track that the launch sweep deletes. A
+/// recorded meeting is left alone.
+pub(super) fn forget_imported_audio(
+    directory: &Path,
+    manifest: &mut MeetingManifest,
+) -> Result<()> {
+    if !manifest.imported {
+        return Ok(());
+    }
+    manifest
+        .audio_removed_at_ms
+        .get_or_insert_with(super::now_ms);
+    write_manifest(directory, manifest)?;
+    for file in [&manifest.system.file, &manifest.microphone.file] {
+        if Path::new(file).file_name() != Some(std::ffi::OsStr::new(file)) {
+            continue;
+        }
+        match fs::remove_file(directory.join(file)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                tracing::warn!(%error, meeting = manifest.id, "could not delete an imported file's audio");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn meeting(name: &str, imported: bool) -> (std::path::PathBuf, MeetingManifest) {
+        let directory = std::env::temp_dir().join(format!(
+            "hushrelay-finish-{name}-{}-{}",
+            std::process::id(),
+            super::super::now_ms()
+        ));
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("system.wav"), b"decoded").unwrap();
+        fs::write(directory.join("microphone.wav"), b"empty").unwrap();
+        let manifest: MeetingManifest = serde_json::from_value(serde_json::json!({
+            "schema_version": 1,
+            "id": "1760000000000-1",
+            "title": "Interview",
+            "status": "transcribing",
+            "created_at_ms": 1_760_000_000_000_u64,
+            "system": {"file": "system.wav", "samples": 16_000, "dropped_packets": 0},
+            "microphone": {"file": "microphone.wav", "samples": 0, "dropped_packets": 0},
+            "imported": imported,
+        }))
+        .unwrap();
+        (directory, manifest)
+    }
+
+    #[test]
+    fn an_imported_file_s_audio_is_deleted_once_it_is_transcribed() {
+        let (directory, mut manifest) = meeting("imported", true);
+        complete(&directory, &mut manifest).unwrap();
+        assert!(!directory.join("system.wav").exists());
+        assert!(!directory.join("microphone.wav").exists());
+        let saved = super::super::read_manifest(&directory).unwrap();
+        assert_eq!(saved.status, MeetingStatus::Complete);
+        assert!(saved.audio_removed_at_ms.is_some());
+        // Finishing again (a recovery) has nothing left to delete.
+        complete(&directory, &mut manifest).unwrap();
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn an_imported_file_s_audio_is_deleted_when_its_final_pass_fails_and_never_its_source() {
+        let (directory, mut manifest) = meeting("failed", true);
+        // The person's file, beside the meeting folder.
+        let name = format!("{}.m4a", directory.file_name().unwrap().to_string_lossy());
+        let source = directory.parent().unwrap().join(&name);
+        fs::write(&source, b"the person's file").unwrap();
+        manifest.status = MeetingStatus::Interrupted;
+        manifest.error = Some("the model failed".into());
+        manifest.system.file = format!("../{name}");
+        forget_imported_audio(&directory, &mut manifest).unwrap();
+        assert!(
+            source.exists(),
+            "a track named outside the folder is never deleted"
+        );
+        manifest.system.file = "system.wav".into();
+        forget_imported_audio(&directory, &mut manifest).unwrap();
+        assert!(!directory.join("system.wav").exists());
+        assert!(!directory.join("microphone.wav").exists());
+        assert!(source.exists(), "the source file stays where it was");
+        let saved = super::super::read_manifest(&directory).unwrap();
+        assert_eq!(saved.status, MeetingStatus::Interrupted);
+        assert!(saved.audio_removed_at_ms.is_some());
+        fs::remove_file(source).unwrap();
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_recorded_meeting_keeps_its_audio_for_its_retention() {
+        let (directory, mut manifest) = meeting("recorded", false);
+        complete(&directory, &mut manifest).unwrap();
+        manifest.status = MeetingStatus::Interrupted;
+        forget_imported_audio(&directory, &mut manifest).unwrap();
+        assert!(directory.join("system.wav").exists());
+        assert!(directory.join("microphone.wav").exists());
+        let saved = super::super::read_manifest(&directory).unwrap();
+        assert_eq!(saved.status, MeetingStatus::Complete);
+        assert!(saved.audio_removed_at_ms.is_none());
+        fs::remove_dir_all(directory).unwrap();
     }
 }

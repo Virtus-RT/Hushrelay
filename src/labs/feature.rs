@@ -270,6 +270,10 @@ define_features! {
     AirpodsStereo => labs(airpods_stereo), "airpods-stereo", Dictation, Everyone, MACOS, 20261204;
     MeetingLifecycleEvents => labs(meeting_lifecycle_events), "meeting-lifecycle-events", Meetings, Everyone, EVERY, 20261204;
     MeetingTags => labs(meeting_tags), "meeting-tags", Meetings, Everyone, EVERY, 20261210;
+    MeetingChat => labs(meeting_chat), "meeting-chat", Meetings, Everyone, MACOS, 20261214;
+    MeetingTemplates => labs(meeting_templates), "meeting-templates", Meetings, Everyone, MACOS, 20261214, extra: ["meetings.summary_template", "meetings.summary_prompts"];
+    MeetingMoreImports => labs(meeting_more_imports), "meeting-more-imports", Meetings, Everyone, MACOS, 20261214;
+    MeetingOutcomes => labs(meeting_outcomes), "meeting-outcomes", Meetings, Everyone, MACOS, 20261214;
     HorizonTyping => labs(horizon_typing), "horizon-typing", Output, Everyone, MACOS, 20261208;
     VocabularySpellings => labs(vocabulary_spellings), "vocabulary-spellings", Dictation, Everyone, EVERY, 20261209;
     SoundAlikeVocabulary => labs(sound_alike_vocabulary), "sound-alike-vocabulary", Dictation, Everyone, EVERY, 20261210;
@@ -278,6 +282,7 @@ define_features! {
     ShortcutPicksMode => labs(shortcut_picks_mode), "shortcut-picks-mode", Shortcuts, Everyone, MACOS, 20261210;
     HistoryActions => labs(history_actions), "history-actions", History, Everyone, EVERY, 20261210;
     SpeakerDiarization => labs(speaker_diarization), "speaker-diarization", Meetings, Everyone, EVERY, 20261210;
+    MeetingExportFormats => labs(meeting_export_formats), "meeting-export-formats", Meetings, Everyone, EVERY, 20261214;
     CompositorShortcuts => labs(compositor_shortcuts), "compositor-shortcuts", Shortcuts, Everyone, LINUX, 20261210;
     OnlyMyLanguages => labs(only_my_languages), "only-my-languages", Models, Everyone, EVERY, 20261210, extra: ["labs.auto_languages"];
 }

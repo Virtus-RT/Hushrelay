@@ -917,6 +917,7 @@ fn imported_meetings_render_speaker_consistently_across_export_query_chapters_an
         live_transcription_error: None,
         export_path: None,
         export_sha256: None,
+        export_marked: false,
         export_error: None,
         error: None,
         chapters: vec![Chapter {
@@ -929,6 +930,7 @@ fn imported_meetings_render_speaker_consistently_across_export_query_chapters_an
         retention_applies: false,
         audio_removed_at_ms: None,
         transcript_language: None,
+        summary_template: None,
         imported: true,
         speakers: Default::default(),
         diarizer_version: None,
@@ -1054,4 +1056,51 @@ fn imported_meetings_render_speaker_consistently_across_export_query_chapters_an
     assert!(listed.contains("participants: Speaker"), "{listed}");
 
     fs::remove_dir_all(&root).unwrap();
+}
+
+/// A copy of the weekly fixture whose notes were written with `template`.
+pub(crate) fn templated_library(template: &str) -> (PathBuf, Library) {
+    let root = std::env::temp_dir().join(format!(
+        "hushrelay-meeting-template-{}-{}",
+        std::process::id(),
+        crate::desktop::events::now_ms()
+    ));
+    let directory = root.join(WEEKLY);
+    fs::create_dir_all(&directory).unwrap();
+    for entry in fs::read_dir(fixtures().join(WEEKLY)).unwrap() {
+        let path = entry.unwrap().path();
+        fs::copy(&path, directory.join(path.file_name().unwrap())).unwrap();
+    }
+    let path = directory.join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    manifest["notes"]["template"] = serde_json::json!(template);
+    fs::write(&path, manifest.to_string()).unwrap();
+    let library = Library::new(&root);
+    (root, library)
+}
+
+#[test]
+fn notes_written_with_a_template_name_it() {
+    let (root, templated) = templated_library("Stand-up");
+    let notes = templated.notes(WEEKLY).unwrap();
+    assert!(
+        notes.contains("Title: Scheduled Sessions Plan\nTemplate: Stand-up\n"),
+        "{notes}"
+    );
+    let markdown = templated
+        .markdown(WEEKLY, OffsetRange::default(), NOW)
+        .unwrap();
+    assert!(
+        markdown.contains("- Summary template: Stand-up\n"),
+        "{markdown}"
+    );
+    assert!(!library().notes(WEEKLY).unwrap().contains("Template:"));
+    assert!(
+        !library()
+            .markdown(WEEKLY, OffsetRange::default(), NOW)
+            .unwrap()
+            .contains("Summary template")
+    );
+    fs::remove_dir_all(root).unwrap();
 }

@@ -1,0 +1,4 @@
+So um let's review the roadmap for the, the desktop app.
+Performance profiling comes first, uh then the onboarding flow.
+I'll write the spec by Friday.
+Okay we agreed to ship the keyboard first.

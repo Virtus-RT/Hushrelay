@@ -99,6 +99,12 @@ pub fn expire(chosen: Option<MeetingRetention>) -> Result<usize> {
             }
         }
     }
+    // A meeting a Replace set aside that no Undo names would otherwise wait
+    // in `.replaced` for good.
+    match super::import::undo::sweep_stranded(&root, os::move_to_trash) {
+        Ok(stranded) => moved += stranded,
+        Err(error) => tracing::info!(%error, "could not sweep replaced meetings"),
+    }
     Ok(moved)
 }
 

@@ -3,7 +3,8 @@
 //! The native bridge decodes the file to 16 kHz mono float WAV in bounded
 //! blocks, then the meeting is written exactly as a recording's would be:
 //! its audio is the system track, the microphone track is empty, and the
-//! existing final pass transcribes, exports, and publishes it.
+//! existing final pass transcribes, exports, and publishes it, then deletes
+//! the decoded audio (imported audio is never kept; the source file stays).
 
 use std::ffi::{CStr, CString, c_char, c_int};
 use std::fs;
@@ -18,9 +19,6 @@ use crate::meeting::{
     SAMPLE_RATE, TrackManifest, create_empty_track, finish::finish_transcription, now_ms, root,
     set_owner_only, sync_directory, sync_file, write_manifest,
 };
-
-/// The extensions the picker offers and the native decoder reads.
-const EXTENSIONS: &[&str] = &["wav", "m4a", "mp3", "aiff", "aif", "caf"];
 
 unsafe extern "C" {
     /// Converts `input` to a 16 kHz mono float WAV at `output`, answering 0
@@ -41,10 +39,16 @@ pub(crate) fn import(source: &Path) -> Result<MeetingManifest> {
     if !crate::app_settings::meetings_enabled() {
         return Err(eyre!("{}", crate::app_settings::meetings_off_reason()));
     }
-    if !is_supported(source) {
+    let more = crate::labs::meeting_more_imports();
+    if super::kind(source, more) != super::Kind::Media {
         return Err(eyre!(
-            "{} is not a supported audio file; choose a WAV, M4A, MP3, AIFF, or CAF file",
-            source.display()
+            "{} is not a supported audio file; choose a {} file",
+            source.display(),
+            if more {
+                "WAV, M4A, MP3, AIFF, CAF, FLAC, MP4, MOV, or M4V"
+            } else {
+                "WAV, M4A, MP3, AIFF, or CAF"
+            }
         ));
     }
     let (_, selection) = crate::app_settings::transcription_selection();
@@ -125,11 +129,13 @@ pub(crate) fn import(source: &Path) -> Result<MeetingManifest> {
             chapters_refined: false,
             retention_applies: true,
             export_sha256: None,
+            export_marked: false,
             notes_export_path: None,
             notes_export_sha256: None,
             notes_export_removed: false,
             audio_removed_at_ms: None,
             transcript_language: None,
+            summary_template: None,
             imported: true,
             speakers: Default::default(),
             diarizer_version: None,
@@ -170,17 +176,6 @@ pub(crate) fn import(source: &Path) -> Result<MeetingManifest> {
     }
     crate::meeting::speakers::kick_diarization_model_if_enabled();
     finish_transcription(&directory, manifest, &selection)
-}
-
-/// Whether the picker could have offered this file.
-fn is_supported(path: &Path) -> bool {
-    path.extension()
-        .and_then(std::ffi::OsStr::to_str)
-        .is_some_and(|extension| {
-            EXTENSIONS
-                .iter()
-                .any(|known| extension.eq_ignore_ascii_case(known))
-        })
 }
 
 /// The file name without its extension, as the meeting's title.
@@ -307,19 +302,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_listed_audio_files_are_imported() {
-        for extension in EXTENSIONS {
-            assert!(is_supported(Path::new(&format!("call.{extension}"))));
-            assert!(is_supported(Path::new(&format!(
-                "call.{}",
-                extension.to_uppercase()
-            ))));
-        }
-        assert!(!is_supported(Path::new("call.mp4")));
-        assert!(!is_supported(Path::new("call")));
-    }
-
-    #[test]
     fn the_title_is_the_file_name_without_its_extension() {
         assert_eq!(title_for(Path::new("/tmp/Q4 sync.m4a")), "Q4 sync");
         assert_eq!(title_for(Path::new("/")), "Imported audio");
@@ -424,6 +406,27 @@ mod tests {
         let output = directory.join("output.wav");
         write_stereo_wav(&input, 16, hound::SampleFormat::Int);
         assert_decoded(&input, &output);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    /// Labs › More ways to import meetings: an MPEG-4 movie's sound is read
+    /// through AVAssetReader, mixed down to the same 16 kHz mono float WAV.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn decodes_a_movie_s_sound_to_mono_16_khz() {
+        let directory = test_directory("movie");
+        let wav = directory.join("source.wav");
+        let movie = directory.join("call.mp4");
+        let output = directory.join("output.wav");
+        write_stereo_wav(&wav, 16, hound::SampleFormat::Int);
+        let made = crate::desktop::background_process::command("/usr/bin/afconvert")
+            .args(["-f", "mp4f", "-d", "aac"])
+            .arg(&wav)
+            .arg(&movie)
+            .status()
+            .expect("afconvert runs");
+        assert!(made.success(), "afconvert made the movie");
+        assert_decoded(&movie, &output);
         fs::remove_dir_all(directory).unwrap();
     }
 

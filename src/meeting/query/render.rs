@@ -44,6 +44,9 @@ impl Library {
         if !notes.title.trim().is_empty() {
             let _ = writeln!(output, "Title: {}", notes.title.trim());
         }
+        if let Some(template) = &notes.template {
+            let _ = writeln!(output, "Template: {template}");
+        }
         let summary = notes.summary.trim();
         let _ = writeln!(
             output,
@@ -70,6 +73,26 @@ get_transcript or search_transcripts for details."
             );
             return Ok(output);
         }
+        // Labs › Decisions and next steps, found on this Mac.
+        if let Some(found) = notes.outcomes.as_ref().filter(|found| !found.is_empty()) {
+            for (heading, items) in outcome_lists(&found.decisions, &found.next_steps) {
+                let _ = writeln!(output, "{heading}:");
+                for item in items {
+                    let _ = writeln!(output, "- {item}");
+                }
+            }
+            let _ = writeln!(
+                output,
+                "\nModel-written and may be wrong{}. Read the transcript with get_transcript or \
+search_transcripts for details.",
+                if found.partial {
+                    ", from the first part of a long meeting"
+                } else {
+                    ""
+                }
+            );
+            return Ok(output);
+        }
         let _ = writeln!(
             output,
             "\nThis is only a short model-written overview and may be wrong. Read the transcript \
@@ -92,6 +115,9 @@ with get_transcript or search_transcripts for details, decisions, and action ite
             let _ = writeln!(output, "- Range: {}", range.describe());
         }
         if let Some(notes) = &meeting.manifest.notes {
+            if let Some(template) = &notes.template {
+                let _ = writeln!(output, "- Summary template: {template}");
+            }
             let _ = write!(output, "\n{}\n", notes_markdown(notes));
         }
         if let Some(file) = &meeting.imported_file
@@ -237,15 +263,23 @@ fn markdown_header(meeting: &Meeting, now_ms: u64) -> String {
 /// The decisions and next steps a meeting file carried, as non-empty lists
 /// of one-line items.
 fn outcomes(file: &ImportedFile) -> Vec<(&'static str, Vec<String>)> {
+    outcome_lists(&file.decisions, &file.next_steps)
+}
+
+/// Decisions and next steps as non-empty lists of one-line items.
+fn outcome_lists(
+    decisions: &[String],
+    next_steps: &[crate::meeting::import::meeting_file::NextStep],
+) -> Vec<(&'static str, Vec<String>)> {
     let one_line = |text: String| text.split_whitespace().collect::<Vec<_>>().join(" ");
     [
         (
             "Decisions",
-            file.decisions.iter().cloned().map(one_line).collect(),
+            decisions.iter().cloned().map(one_line).collect(),
         ),
         (
             "Next steps",
-            file.next_steps
+            next_steps
                 .iter()
                 .map(|step| one_line(crate::meeting::import::next_step_line(step)))
                 .collect::<Vec<_>>(),

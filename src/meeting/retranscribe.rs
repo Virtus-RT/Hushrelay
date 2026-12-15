@@ -480,10 +480,7 @@ fn swap(
     // crash never leaves notes that describe lines no longer shown.
     write_manifest(directory, manifest)?;
     super::publish_transcript_files(directory, manifest, entries)?;
-    let had_export = manifest
-        .export_path
-        .as_ref()
-        .is_some_and(|path| path.exists());
+    let had_export = super::exported_markdown(manifest).is_some();
     match super::notes::rewrite_export_transcript(manifest, entries) {
         Ok(()) if had_export => manifest.export_error = None,
         Ok(()) => {}

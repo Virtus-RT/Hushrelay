@@ -681,7 +681,8 @@ while holding the security scope, checks the 8 MB limit and copies the coordinat
 private temporary folder inside the accessor, reads it there, and presents the sheet back on
 `@MainActor`. Local Inbox copies delete both copies when the sheet closes (after Add, Cancel or
 a refusal), while in-place picker URLs delete only Hushrelay's temporary copy (a launch also clears
-copies a sheet never got to delete; Inbox copies only once an hour old). It logs
+copies a sheet never got to delete; Inbox copies only an hour after they arrived, counted from
+when iOS added the copy, since it keeps the original's dates). It logs
 counts and reasons only. A refused file shows one sentence and Done, and so does one that can't
 be opened at all ("Hushrelay couldn’t open that file."). Otherwise the sheet
 (`HushrelayWordsReviewSheet`) shows the file's claimed maker, a Vocabulary and a Word replacements

@@ -53,6 +53,8 @@ nonisolated struct MeetingTokenBudget: Equatable, Sendable {
 /// fold the stretches' summaries into one (reduce). `AppleMeetingNotes` is the only
 /// implementation: Apple's on-device model. There is no other, and none that leaves the iPhone.
 protocol MeetingNotesGenerating: Sendable {
+    /// How the notes are written: a preset or a saved prompt.
+    var template: MeetingTemplate { get }
     /// The budget for lines read plainly, or with speakers from `legend`.
     func budget(legend: MeetingSpeakerLegend?) async -> MeetingTokenBudget
     /// The tokens `text` takes in this model.
@@ -68,6 +70,7 @@ protocol MeetingNotesGenerating: Sendable {
 }
 
 extension MeetingNotesGenerating {
+    var template: MeetingTemplate { .general }
     func budget(legend: MeetingSpeakerLegend?) async -> MeetingTokenBudget { .fallback }
     func tokens(in text: String) async -> Int { MeetingTokenEstimate.tokens(in: text) }
 }

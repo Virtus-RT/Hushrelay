@@ -1,0 +1,123 @@
+{
+  "description": "The tag rules (src/meeting/tags.rs, Labs › Meeting tags; docs/specs/hushrelay-meeting.md, Version 2): each case's raw tags, normalized in order, keep exactly `kept`.",
+  "cases": [
+    {
+      "name": "Ends trimmed, whitespace runs collapsed, the first spelling of a tag kept regardless of case",
+      "raw": [
+        "  Acme ",
+        "acme",
+        "Website\n redesign",
+        "",
+        "Kickoff"
+      ],
+      "kept": [
+        "Acme",
+        "Website redesign",
+        "Kickoff"
+      ]
+    },
+    {
+      "name": "Control characters become spaces",
+      "raw": [
+        "Q4\tplanning",
+        "a\u0007b"
+      ],
+      "kept": [
+        "Q4 planning",
+        "a b"
+      ]
+    },
+    {
+      "name": "A tag is cut at 64 characters, counted as Unicode scalars, and trimmed after the cut",
+      "raw": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yzzzzzzzzzz",
+        "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      ],
+      "kept": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      ]
+    },
+    {
+      "name": "At most 20 tags",
+      "raw": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "t9",
+        "t10",
+        "t11",
+        "t12",
+        "t13",
+        "t14",
+        "t15",
+        "t16",
+        "t17",
+        "t18",
+        "t19",
+        "t20",
+        "t21",
+        "t22",
+        "t23",
+        "t24",
+        "t25",
+        "t26",
+        "t27",
+        "t28",
+        "t29",
+        "t30"
+      ],
+      "kept": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "t9",
+        "t10",
+        "t11",
+        "t12",
+        "t13",
+        "t14",
+        "t15",
+        "t16",
+        "t17",
+        "t18",
+        "t19",
+        "t20"
+      ]
+    },
+    {
+      "name": "A tag needs no letter, and only whitespace is no tag",
+      "raw": [
+        "🔥",
+        "   ",
+        "\n"
+      ],
+      "kept": [
+        "🔥"
+      ]
+    },
+    {
+      "name": "Case is compared without regard to case in other scripts too",
+      "raw": [
+        "Ärger",
+        "ärger",
+        "ÄRGER",
+        "Straße"
+      ],
+      "kept": [
+        "Ärger",
+        "Straße"
+      ]
+    }
+  ]
+}

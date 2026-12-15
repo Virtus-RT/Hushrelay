@@ -171,10 +171,7 @@ pub(super) fn delete_in(
     remove_from_rolling(&directory, keys).map_err(EditError::Failed)?;
     super::publish_transcript_files(&directory, &manifest, &entries).map_err(EditError::Failed)?;
 
-    let had_export = manifest
-        .export_path
-        .as_ref()
-        .is_some_and(|path| path.exists());
+    let had_export = super::exported_markdown(&manifest).is_some();
     match super::notes::rewrite_export_transcript(&mut manifest, &entries) {
         Ok(()) => {
             if had_export {

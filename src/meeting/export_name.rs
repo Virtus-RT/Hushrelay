@@ -3,8 +3,8 @@
 //! rename share the same sanitizer and `" (2)"` collision scheme, so a
 //! rename lands on the name export would have chosen.
 
-#[cfg(any(unix, test))]
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use color_eyre::eyre::{Result, eyre};
@@ -16,6 +16,50 @@ use super::transcript::LocalTime;
 const TITLE_CHARS: usize = 80;
 /// What may end a kept word without being part of it.
 const TRAILING: [char; 6] = [' ', '-', '.', ',', ';', ':'];
+
+const MARK_OPEN: &str = "<!-- hushrelay:meeting ";
+const MARK_CLOSE: &str = " -->";
+/// How far into a file its line is looked for. Export writes it under the
+/// heading and the details, above the notes and the transcript.
+const MARK_WITHIN: u64 = 16 * 1024;
+
+/// The line an exported Markdown file carries to say which meeting it is.
+/// The manifest's `export_path` alone can't: the person can delete the file,
+/// and another meeting's export or a file of their own can take its name.
+pub(super) fn mark(id: &str) -> String {
+    format!("{MARK_OPEN}{id}{MARK_CLOSE}")
+}
+
+/// The exported Markdown while the file at the recorded path is still this
+/// meeting's: it carries the meeting's line, or the export was written
+/// before the line and the file carries no other meeting's. `None` for a
+/// file that is gone, that another meeting's export replaced, or that the
+/// person saved under a deleted export's name; such a file is never
+/// renamed, rewritten or moved to the Trash as this meeting's.
+pub(super) fn owned(manifest: &MeetingManifest) -> Option<PathBuf> {
+    let path = manifest.export_path.clone()?;
+    let mut head = Vec::new();
+    fs::File::open(&path)
+        .ok()?
+        .take(MARK_WITHIN)
+        .read_to_end(&mut head)
+        .ok()?;
+    let head = String::from_utf8_lossy(&head);
+    let mut named = head
+        .lines()
+        .filter_map(|line| {
+            line.trim()
+                .strip_prefix(MARK_OPEN)?
+                .strip_suffix(MARK_CLOSE)
+        })
+        .peekable();
+    let owned = if named.peek().is_some() {
+        named.any(|id| id == manifest.id)
+    } else {
+        !manifest.export_marked
+    };
+    owned.then_some(path)
+}
 
 /// The title part of an exported file's name: path separators and the
 /// characters Windows refuses become `-`, runs of space collapse, and it is
@@ -149,7 +193,7 @@ pub(super) fn rename_to_title(
     if !enabled {
         return None;
     }
-    let current = manifest.export_path.clone().filter(|path| path.exists())?;
+    let current = owned(manifest)?;
     let folder = current.parent()?;
     let notes_current = match manifest.notes_export_path.clone() {
         Some(path) if path.exists() => Some(path),
@@ -598,5 +642,113 @@ mod tests {
         assert_eq!(file_title("a/b: c?"), "a-b- c");
         assert_eq!(file_title(""), "Meeting");
         assert_eq!(file_title(" - "), "Meeting");
+    }
+
+    /// A finished meeting in `base/meetings/<id>` whose Markdown was just
+    /// exported into `base`.
+    fn exported(base: &Path, id: &str) -> (PathBuf, MeetingManifest) {
+        let directory = base.join("meetings").join(id);
+        fs::create_dir_all(&directory).unwrap();
+        let mut manifest = manifest(PathBuf::new());
+        manifest.id = id.into();
+        manifest.title = "Standup".into();
+        manifest.export_path = None;
+        let entries = [crate::meeting::TranscriptEntry::new(
+            crate::meeting::MeetingSource::Microphone,
+            0,
+            1_000,
+            format!("Said in {id}."),
+        )];
+        crate::meeting::export_final_markdown_to(base, &mut manifest, &entries);
+        crate::meeting::write_manifest(&directory, &manifest).unwrap();
+        (directory, manifest)
+    }
+
+    fn trashed_by_delete(directory: &Path) -> Vec<PathBuf> {
+        let mut trashed = Vec::new();
+        crate::meeting::delete::delete_meeting(directory, |path| {
+            trashed.push(path.to_path_buf());
+            Ok(())
+        })
+        .unwrap();
+        trashed
+    }
+
+    #[test]
+    fn a_name_another_meeting_s_export_took_is_not_the_first_meeting_s_file() {
+        let base = folder("stale-export");
+        let (first_directory, mut first) = exported(&base, "first");
+        let path = first.export_path.clone().unwrap();
+        // The person deletes the file, and the next meeting's export takes its name.
+        fs::remove_file(&path).unwrap();
+        let (_, second) = exported(&base, "second");
+        assert_eq!(second.export_path.as_ref(), Some(&path));
+        let theirs = fs::read_to_string(&path).unwrap();
+        assert!(theirs.contains("Said in second."));
+
+        assert_eq!(crate::meeting::exported_markdown(&first), None);
+        assert_eq!(rename_to_title(&mut first, "Review", true), None);
+        crate::meeting::notes::rewrite_export_transcript(&mut first, &[]).unwrap();
+        assert_eq!(
+            trashed_by_delete(&first_directory),
+            std::slice::from_ref(&first_directory)
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+        assert_eq!(owned(&second), Some(path.clone()));
+        // An export from before the line is taken at its path, but never
+        // when the file there says it is another meeting's.
+        first.export_marked = false;
+        assert_eq!(owned(&first), None);
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn an_export_the_person_edited_or_put_back_is_still_the_meeting_s() {
+        let base = folder("edited-export");
+        let (directory, mut manifest) = exported(&base, "first");
+        let path = manifest.export_path.clone().unwrap();
+        let written = fs::read_to_string(&path).unwrap();
+        assert!(written.contains(&mark("first")), "{written}");
+
+        // Edited, then deleted and put back (a sync, or out of the Trash).
+        let edited = format!("{written}\nMy own follow-up.\n");
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, &edited).unwrap();
+        assert_eq!(owned(&manifest), Some(path.clone()));
+        let renamed = rename_to_title(&mut manifest, "Review", true).expect("renamed");
+        assert_eq!(fs::read_to_string(&renamed).unwrap(), edited);
+        crate::meeting::write_manifest(&directory, &manifest).unwrap();
+        assert_eq!(trashed_by_delete(&directory), [renamed, directory.clone()]);
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn an_export_from_before_the_line_is_the_meeting_s_at_its_path() {
+        let base = folder("unmarked-export");
+        let path = base.join("2025-10-09 1418 Standup.md");
+        fs::write(&path, "# Standup\n\nEdited by hand.\n").unwrap();
+        let mut manifest = manifest(path.clone());
+        assert_eq!(owned(&manifest), Some(path.clone()));
+        // Once Hushrelay has written the line, a file without it is not the meeting's.
+        manifest.export_marked = true;
+        assert_eq!(owned(&manifest), None);
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn a_file_the_person_saved_under_a_deleted_export_s_name_is_left_alone() {
+        let base = folder("stale-export-theirs");
+        let (directory, mut manifest) = exported(&base, "first");
+        let path = manifest.export_path.clone().unwrap();
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, "My own notes.\n").unwrap();
+
+        assert_eq!(rename_to_title(&mut manifest, "Review", true), None);
+        assert_eq!(
+            trashed_by_delete(&directory),
+            std::slice::from_ref(&directory)
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), "My own notes.\n");
+        fs::remove_dir_all(base).unwrap();
     }
 }

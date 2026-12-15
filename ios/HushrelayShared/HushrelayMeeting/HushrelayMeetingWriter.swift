@@ -136,7 +136,46 @@ nonisolated enum HushrelayMeetingWriter {
             out.chapters.append(kept)
         }
         out.chaptersRefined = meeting.chaptersRefined && !out.chapters.isEmpty
+        out.tags = HushrelayMeetingTags.normalize(meeting.tags)
+        out.moments = sanitizedMoments(meeting.moments, meeting: out, skipped: &skipped)
+        if let template = meeting.templateName {
+            let name = HushrelayWordsText.cleanLine(template)
+            if HushrelayMeetingReader.lineProblem(name, limit: Limit.templateName) == nil {
+                out.templateName = name
+            } else {
+                skip("templateName", .badField)
+            }
+        }
         return (out, skipped)
+    }
+
+    /// Moments in time order (a bookmark's label shortened rather than lost), each by the reader's rules.
+    private static func sanitizedMoments(
+        _ moments: [HushrelayMeetingMoment], meeting: HushrelayMeeting, skipped: inout [HushrelayMeetingSkip]
+    ) -> [HushrelayMeetingMoment] {
+        typealias Limit = HushrelayMeetingReader.Limit
+        let decided = Set((meeting.summary?.decisions ?? []).map(HushrelayMeetingReader.bodyKey))
+        var kept: [HushrelayMeetingMoment] = []
+        for (index, moment) in moments.enumerated().sorted(by: { $0.element.atMs < $1.element.atMs }) {
+            let path = "moments[\(index)]"
+            guard kept.count < Limit.moments else { skipped.append(HushrelayMeetingSkip(path: path, reason: .overLimit)); continue }
+            guard (0...meeting.durationMs).contains(moment.atMs) else {
+                skipped.append(HushrelayMeetingSkip(path: path, reason: .badTiming))
+                continue
+            }
+            var text = moment.text.map(HushrelayWordsText.cleanLine)
+            if moment.kind == .bookmark, let label = text {
+                let short = String(String.UnicodeScalarView(label.unicodeScalars.prefix(Limit.momentText)))
+                text = HushrelayMeetingReader.lineProblem(short, limit: Limit.momentText) == nil
+                    ? HushrelayWordsText.cleanLine(short) : nil
+            }
+            if moment.kind == .decision, !decided.contains(HushrelayMeetingReader.bodyKey(text ?? "")) {
+                skipped.append(HushrelayMeetingSkip(path: path, reason: .badEntry))
+                continue
+            }
+            kept.append(HushrelayMeetingMoment(atMs: moment.atMs, kind: moment.kind, text: text))
+        }
+        return kept
     }
 
     private static func sanitizedSegments(
@@ -248,7 +287,7 @@ nonisolated enum HushrelayMeetingWriter {
 
         var fields = [
             "\"format\": \(quote(HushrelayMeetingReader.format))",
-            "\"version\": \(HushrelayMeetingReader.version)",
+            "\"version\": \(meeting.tags.isEmpty && meeting.moments.isEmpty && meeting.templateName == nil ? 1 : 2)",
             "\"madeBy\": \(madeBy)",
             "\"id\": \(quote(meeting.id))",
             "\"title\": \(quote(meeting.title ?? fallbackTitle))",
@@ -272,6 +311,15 @@ nonisolated enum HushrelayMeetingWriter {
         }
         fields.append("\"chapters\": \(list(chapters))")
         if meeting.chaptersRefined { fields.append("\"chaptersRefined\": true") }
+        if !meeting.tags.isEmpty { fields.append("\"tags\": [" + meeting.tags.map(quote).joined(separator: ", ") + "]") }
+        if !meeting.moments.isEmpty {
+            let moments = meeting.moments.map { moment in
+                "    {\"atMs\": \(moment.atMs), \"kind\": \(quote(moment.kind.rawValue))"
+                    + (moment.text.map { ", \"text\": \(quote($0))" } ?? "") + "}"
+            }
+            fields.append("\"moments\": \(list(moments))")
+        }
+        if let template = meeting.templateName { fields.append("\"templateName\": \(quote(template))") }
         return "{\n  " + fields.joined(separator: ",\n  ") + "\n}\n"
     }
 

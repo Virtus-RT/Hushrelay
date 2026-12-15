@@ -92,8 +92,14 @@ internal object MeetingWriter {
             chapters += MeetingChapter(chapterTitle, if (keepSummary) chapterSummary else "", chapter.startMs)
         }
 
+        // Version 2's parts, each by the reader's rules; a file with none of them stays version 1.
+        val tags = tags(meeting.tags, skipped)
+        val moments = moments(meeting.moments, duration, effective?.decisions.orEmpty(), skipped)
+        val templateName = line("templateName", meeting.templateName, MeetingFormat.MAX_TEMPLATE_NAME, letters = true)
+        val fileVersion = if (tags.isEmpty() && moments.isEmpty() && templateName == null) 1 else 2
+
         val json = StringBuilder(4096 + total.toInt() * 2)
-        json.append("{\n  \"format\": ").append(jsonQuote(MeetingFormat.FORMAT)).append(",\n  \"version\": 1,\n")
+        json.append("{\n  \"format\": ").append(jsonQuote(MeetingFormat.FORMAT)).append(",\n  \"version\": ").append(fileVersion).append(",\n")
         json.append("  \"madeBy\": {\"app\": ").append(jsonQuote(MeetingFormat.APP))
         json.append(", \"version\": ").append(jsonQuote(version))
         json.append("},\n  \"id\": ").append(jsonQuote(meeting.id)).append(",\n")
@@ -128,6 +134,17 @@ internal object MeetingWriter {
         }
         json.append(if (chapters.isEmpty()) "]" else "\n  ]")
         if (meeting.chaptersRefined && chapters.isNotEmpty()) json.append(",\n  \"chaptersRefined\": true")
+        if (tags.isNotEmpty()) json.append(",\n  \"tags\": [").append(tags.joinToString(", ") { jsonQuote(it) }).append(']')
+        if (moments.isNotEmpty()) {
+            json.append(",\n  \"moments\": [")
+            moments.forEachIndexed { i, m ->
+                json.append(if (i == 0) "\n" else ",\n").append("    {\"atMs\": ").append(m.atMs).append(", \"kind\": ").append(jsonQuote(m.kind))
+                if (m.text != null) json.append(", \"text\": ").append(jsonQuote(m.text))
+                json.append('}')
+            }
+            json.append("\n  ]")
+        }
+        if (templateName != null) json.append(",\n  \"templateName\": ").append(jsonQuote(templateName))
         json.append("\n}\n")
         return MeetingWritten(json.toString().toByteArray(Charsets.UTF_8), fileName(meeting.start.utcMs), skipped)
     }
@@ -136,6 +153,47 @@ internal object MeetingWriter {
     fun fileName(utcMs: Long): String =
         "hushrelay-meeting-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT)
             .format(Instant.ofEpochMilli(utcMs).atOffset(ZoneOffset.UTC)) + "." + MeetingFormat.EXTENSION
+
+    /** Version 2's tags as the reader keeps them: something to read, each key once, at most [MeetingFormat.MAX_TAGS]. */
+    private fun tags(source: List<String>, skipped: MutableList<MeetingSkip>): List<String> {
+        val kept = ArrayList<String>()
+        for ((index, raw) in source.withIndex()) {
+            val tag = WordsText.line(raw)
+            val problem = when {
+                kept.size >= MeetingFormat.MAX_TAGS -> "overLimit"
+                WordsText.lineHidden(tag) -> "hiddenCharacters"
+                tag.isEmpty() -> "noLetters"
+                WordsText.length(tag) > MeetingFormat.MAX_TAG -> "tooLong"
+                kept.any { WordsText.key(it) == WordsText.key(tag) } -> "duplicate"
+                else -> null
+            }
+            if (problem != null) { skipped += MeetingSkip("tags[$index]", problem); continue }
+            kept += tag
+        }
+        return kept
+    }
+
+    /** Version 2's moments as the reader keeps them: in time order within the meeting, a decision only while the summary has it. */
+    private fun moments(source: List<MeetingMoment>, durationMs: Long, decisions: List<String>, skipped: MutableList<MeetingSkip>): List<MeetingMoment> {
+        val decided = decisions.mapTo(HashSet(), WordsText::key)
+        val kept = ArrayList<MeetingMoment>()
+        for ((index, moment) in source.withIndex()) {
+            val text = moment.text?.let(WordsText::line)
+            val problem = when {
+                kept.size >= MeetingFormat.MAX_MOMENTS -> "overLimit"
+                moment.kind != "bookmark" && moment.kind != "decision" -> "badEntry"
+                moment.kind == "decision" && text == null -> "badEntry"
+                text != null && MeetingReader.lineProblem(text, MeetingFormat.MAX_MOMENT_TEXT) != null ->
+                    MeetingReader.lineProblem(text, MeetingFormat.MAX_MOMENT_TEXT)
+                moment.atMs !in 0..durationMs || (kept.isNotEmpty() && moment.atMs < kept.last().atMs) -> "badTiming"
+                moment.kind == "decision" && WordsText.key(text.orEmpty()) !in decided -> "badEntry"
+                else -> null
+            }
+            if (problem != null) { skipped += MeetingSkip("moments[$index]", problem); continue }
+            kept += MeetingMoment(moment.atMs, moment.kind, text)
+        }
+        return kept
+    }
 
     private fun summary(meeting: MeetingFile, skipped: MutableList<MeetingSkip>): MeetingSummary? {
         val source = meeting.summary ?: return null

@@ -328,12 +328,20 @@ final class HushrelayInboxTests: XCTestCase {
         let staleInbox = fakeInbox.appendingPathComponent("stale.hushrelaywords")
         try validWordsData().write(to: freshInbox)
         try validWordsData().write(to: staleInbox)
+        // iOS's copy keeps the original's dates: a file made long ago that arrived just now stays.
         let twoHoursAgo = Date(timeIntervalSinceNow: -7200)
-        try FileManager.default.setAttributes([.modificationDate: twoHoursAgo], ofItemAtPath: staleInbox.path)
+        try FileManager.default.setAttributes(
+            [.modificationDate: twoHoursAgo, .creationDate: twoHoursAgo], ofItemAtPath: staleInbox.path
+        )
 
         HushrelayInbox.sweep(now: Date(), privateFolder: privateFolder, inboxFolders: [fakeInbox])
         XCTAssertFalse(FileManager.default.fileExists(atPath: privateFolder.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: freshInbox.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staleInbox.path), "old dates, but it arrived just now")
+
+        // An hour after they arrived, whatever a sheet never deleted goes.
+        HushrelayInbox.sweep(now: Date(timeIntervalSinceNow: 7200), privateFolder: privateFolder, inboxFolders: [fakeInbox])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: freshInbox.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: staleInbox.path))
     }
 }

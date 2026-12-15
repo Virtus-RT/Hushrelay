@@ -42,10 +42,18 @@ internal class MeetingTranscriber(private val context: Context, private val stor
         val raw = file.readBytes()
         val samples = ShortArray(raw.size / 2)
         ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
+        val outcome = process(id, startMs, samples, samples.size)
+        if (outcome !is ChunkOutcome.Failed || !keepOnFailure) file.delete()
+        return outcome
+    }
+
+    /** Transcribes [count] samples of 16 kHz audio held only in memory (an imported file's chunk) that start [startMs] into the
+     * meeting, and appends the line when words were heard. */
+    fun process(id: String, startMs: Long, samples: ShortArray, count: Int): ChunkOutcome {
         val options = options()
         var language = store.state(id)?.language ?: options.spoken.code
         val outcome = try {
-            transcribeChunk(samples, samples.size, startMs,
+            transcribeChunk(samples, count, startMs,
                 decode = { pcm, n ->
                     val heard = recognizer.decode(pcm, n, options, nextJob())
                     heard.spoken?.let { language = it.code }
@@ -59,7 +67,6 @@ internal class MeetingTranscriber(private val context: Context, private val stor
             store.append(id, outcome.segment)
             store.update(id) { it.copy(language = language, lines = it.lines + 1, durationMs = maxOf(it.durationMs, outcome.segment.endMs)) }
         }
-        if (outcome !is ChunkOutcome.Failed || !keepOnFailure) file.delete()
         return outcome
     }
 
@@ -73,11 +80,14 @@ internal class MeetingTranscriber(private val context: Context, private val stor
     }
 
     /** A recording Android stopped (the Task Manager ends the whole app): its left-over chunks are tried once more, the meeting
-     * file is made from the lines on disk, and no audio is left behind. [live] is the recording in progress now, which is left alone. */
+     * file is made from the lines on disk, and no audio is left behind. [live] is the recording in progress now, which is left alone, as is an import
+     * under way. */
     fun recover(live: () -> String?) {
-        store.list().filter { !it.finished && it.id != live() }.forEach { retryLeftovers(it.id) }
-        store.recover(live)
-        chunks.listFiles().orEmpty().filter { it.name != live() }.forEach { it.deleteRecursively() }
+        // An imported file being transcribed now is as live as a recording.
+        val busy = { id: String -> id == live() || MeetingImports.owns(id) }
+        store.list().filter { !it.finished && !busy(it.id) }.forEach { retryLeftovers(it.id) }
+        store.recover(busy)
+        chunks.listFiles().orEmpty().filter { !busy(it.name) }.forEach { it.deleteRecursively() }
     }
 
     private companion object {

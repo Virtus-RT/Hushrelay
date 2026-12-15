@@ -349,6 +349,19 @@ What the simulator proves and what only a physical iPhone can.
   (p50 1.6–1.8 ms, p95 2.5–6 ms against 0.6–1.0 ms drawn as text). The panel opens in
   24–29 ms the first time and 15–17 ms after (8–9 ms drawn as text, which reused the
   shared font's images).
+- **Meeting pause, live transcript and widget:** `MeetingPauseTests` cover the pause state machine (pause, resume,
+  a call's start and end, a call ending without resume, Resume failing during a call), the clock that counts only
+  recorded time, the widget's snapshot and timeline entries, and the live transcript's status. On a simulator with
+  a microphone, `MeetingRecorderPauseTests` pauses and resumes the real microphone tap without trapping. Checked
+  by hand on an iOS 27.2 simulator: Pause stops the timer and Resume continues it, the saved length leaves the
+  pause out, the live transcript shows a heard line, and the small Home Screen widget's Record and Stop start and
+  stop a meeting with Hushrelay in the background. The widget's accessibility tree followed each change, but the
+  simulator's drawn widget lagged behind until Hushrelay came to the front.
+  **Requires a physical iPhone:** starting a meeting from the Lock Screen widget and the Home Screen widget with
+  Hushrelay not running; Pause and Resume from the Live Activity with the iPhone locked and Hushrelay suspended;
+  a phone or FaceTime call during a recording and during a pause by hand (the meeting resumes after the first and
+  stays paused after the second); Siri during a recording; that the orange microphone indicator goes off while
+  paused; the Control Center pause control; and that the Lock Screen and StandBy hide the last meeting's title.
 - **No iOS CI:** Custom vocabulary is covered by unit tests only. No CI job
   compiles or tests the iOS targets, so these checks run only in a local
   `xcodebuild test`.

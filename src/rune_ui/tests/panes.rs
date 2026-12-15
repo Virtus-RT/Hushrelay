@@ -2110,6 +2110,17 @@ fn meetings_tags_stay_hidden_while_the_lab_is_off() {
     assert_eq!(rt.state.meetings.visible(false).len(), 4);
 }
 
+/// Export as sits in a finished meeting's ⋯ menu only while its lab is on,
+/// so the default menu (and its golden) is as before.
+#[test]
+fn meetings_export_as_waits_for_its_lab() {
+    let mut rt = runtime("meetings-actions", true, PANE_SIZE);
+    assert!(rt.find("meeting-export-as").is_none());
+    rt.state.settings.labs.meeting_export_formats = true;
+    refresh(&mut rt);
+    assert!(rt.find("meeting-export-as").is_some());
+}
+
 #[test]
 fn deleting_a_meeting_takes_the_menu_then_a_confirmation() {
     let mut rt = runtime("meetings", true, PANE_SIZE);

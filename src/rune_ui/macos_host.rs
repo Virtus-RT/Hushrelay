@@ -626,9 +626,12 @@ impl MacHost {
             MeetingRequest::Stop => self
                 .runtime()?
                 .meeting(crate::meeting::MeetingRequest::Stop),
-            MeetingRequest::Import(path) => self
+            MeetingRequest::Import(paths) => self
                 .runtime()?
-                .meeting(crate::meeting::MeetingRequest::Import(path)),
+                .meeting(crate::meeting::MeetingRequest::Import(paths)),
+            MeetingRequest::Export { id, format, path } => {
+                crate::meeting::export_formats::perform(&id, format, &path)
+            }
             MeetingRequest::DeleteTranscript { id, entries } => self
                 .runtime()?
                 .meeting(crate::meeting::MeetingRequest::DeleteTranscript { id, entries }),
@@ -638,6 +641,12 @@ impl MacHost {
             MeetingRequest::SetPlaybackMuted(muted) => self
                 .runtime()?
                 .meeting(crate::meeting::MeetingRequest::SetPlaybackMuted(muted)),
+            MeetingRequest::SummarizeAs { id, template } => {
+                crate::meeting::templates::choose(&id, &template)
+                    .map_err(|error| format!("{error:#}"))?;
+                self.runtime()?
+                    .meeting(crate::meeting::MeetingRequest::Summarize(id))
+            }
             MeetingRequest::Summarize(id) => self
                 .runtime()?
                 .meeting(crate::meeting::MeetingRequest::Summarize(id)),

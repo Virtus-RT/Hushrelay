@@ -1167,6 +1167,50 @@
       "title": "Meeting tags"
     },
     {
+      "added": "2026-12-14",
+      "group": "meetings",
+      "groupTitle": "Meetings",
+      "id": "meeting-chat",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Ask Apple Intelligence about a finished recording. Answers cite its lines, and nothing is saved",
+      "title": "Chat with a meeting"
+    },
+    {
+      "added": "2026-12-14",
+      "group": "meetings",
+      "groupTitle": "Meetings",
+      "id": "meeting-templates",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Summarize meetings as a stand-up, interview, lecture, sales call and more, or with a prompt you saved",
+      "title": "Summary templates"
+    },
+    {
+      "added": "2026-12-14",
+      "group": "meetings",
+      "groupTitle": "Meetings",
+      "id": "meeting-more-imports",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Import video and several files at once, drop files on Meetings, and open meeting files from another Hushrelay",
+      "title": "More ways to import meetings"
+    },
+    {
+      "added": "2026-12-14",
+      "group": "meetings",
+      "groupTitle": "Meetings",
+      "id": "meeting-outcomes",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Meeting notes also list the decisions made and the next steps agreed, written on this Mac",
+      "title": "Decisions and next steps"
+    },
+    {
       "added": "2026-12-08",
       "group": "output",
       "groupTitle": "Output",
@@ -1265,6 +1309,19 @@
       ],
       "summary": "Tell remote speakers apart by voice in meeting transcripts as Speaker 1, Speaker 2, and so on, matched on this device",
       "title": "Speaker diarization"
+    },
+    {
+      "added": "2026-12-14",
+      "group": "meetings",
+      "groupTitle": "Meetings",
+      "id": "meeting-export-formats",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Export a finished meeting as Markdown, plain text, text with timestamps or speakers, SRT, or WebVTT",
+      "title": "Export meetings as text and subtitles"
     },
     {
       "added": "2026-12-10",

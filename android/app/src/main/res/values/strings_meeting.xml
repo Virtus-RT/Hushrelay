@@ -67,4 +67,49 @@
     <string name="meeting_delete_confirm">Delete from this phone</string>
     <string name="meeting_cancel">Cancel</string>
     <string name="meeting_back">Back</string>
+
+    <!-- Labs › Open and import in Meetings, and Labs › Export formats and search in Meetings. -->
+    <string name="meeting_open_label">Open in Hushrelay Meetings</string>
+    <string name="meetings_open_file">Open meeting file</string>
+    <string name="meetings_import_audio">Import audio or video</string>
+    <string name="meetings_imported_title">Imported meeting</string>
+    <string name="meetings_importing">Transcribing %1$s on this phone (%2$d of %3$d)…</string>
+    <string name="meetings_import_failed">Hushrelay couldn’t read the sound in: %1$s</string>
+    <string name="meetings_import_note">Imported files are read where they are, one at a time, and never copied. Dictation goes first. No audio is kept, and nothing is sent anywhere. Only import recordings everyone in them agreed to.</string>
+    <string name="meeting_review_add">Add</string>
+    <string name="meeting_review_note">The file holds a transcript and summary, unencrypted. Nothing changes until you add it.</string>
+    <string name="meeting_review_replace_note">Already here: you added this meeting from a file before. Replace swaps the whole meeting for this file’s, and changes made here to it, such as its summary, are lost.</string>
+    <string name="meeting_review_kept_recorded">Already here: this phone recorded this meeting, so it is kept.</string>
+    <string name="meeting_review_refused">Hushrelay can’t open this meeting file (%1$s). Nothing was added.</string>
+    <string name="meeting_review_failed">Hushrelay couldn’t add the meeting. Nothing was added.</string>
+    <string name="meeting_review_made_by">Recorded on %1$s</string>
+    <plurals name="meeting_review_skipped">
+        <item quantity="one">%d part of the file was skipped.</item>
+        <item quantity="other">%d parts of the file were skipped.</item>
+    </plurals>
+    <plurals name="meeting_added">
+        <item quantity="one">Added “%1$s” · %2$d line</item>
+        <item quantity="other">Added “%1$s” · %2$d lines</item>
+    </plurals>
+    <string name="meetings_search">Search meetings</string>
+    <string name="meetings_search_none">No meetings match.</string>
+    <string name="meeting_share_as">Share as</string>
+    <string name="meeting_format_markdown">Markdown</string>
+    <string name="meeting_format_text">Text</string>
+    <string name="meeting_format_timed_text">Text with timestamps</string>
+    <string name="meeting_format_speakers_text">Text with speakers</string>
+    <string name="meeting_format_srt">SRT subtitles</string>
+    <string name="meeting_format_vtt">WebVTT subtitles</string>
+    <string name="meeting_keep_mine">Keep mine</string>
+    <string name="meeting_replace">Replace</string>
+    <string name="meeting_kept_yours">Already here · kept yours</string>
+    <string name="meeting_undo">Undo</string>
+    <string name="meeting_hide">Hide</string>
+    <string name="meeting_summary_by">summary by %1$s</string>
+    <string name="meeting_undo_gone">The meeting changed since it was added, so it can’t be undone.</string>
+    <string name="meeting_undo_failed">Hushrelay couldn’t undo adding the meeting.</string>
+    <string name="meetings_import_resumed">Picking up %1$s where Android stopped it (%2$d of %3$d)…</string>
+    <string name="meeting_import_interrupted">Hushrelay stopped before it read this file to the end. The transcript has what was read; import the file again for the rest.</string>
+    <string name="meeting_summary_offered">This meeting came without a summary. Hushrelay can write one on this phone with Gemini Nano.</string>
+    <string name="meeting_summary_transcript_only">This meeting came without a summary, and this phone can’t write one for it, so it keeps its transcript only.</string>
 </resources>

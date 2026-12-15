@@ -8,6 +8,9 @@ struct MeetingDetailView: View {
     @State private var showCleaned = true
     @State private var exporting = false
     @State private var confirmingDelete = false
+    /// The bookmark being labelled (Labs › Tags and bookmark labels), and the label typed.
+    @State private var labelling: Int?
+    @State private var labelDraft = ""
 
     private var stored: StoredMeeting? {
         controller.current?.id == id ? controller.current : controller.meetings.first { $0.id == id }
@@ -25,14 +28,27 @@ struct MeetingDetailView: View {
                     MeetingLiveNotesCard(notes: live)
                 }
                 summary(stored)
-                if !stored.moments.isEmpty { moments(stored) }
+                if MeetingLabs().tags, stored.status != .recording, stored.status != .processing {
+                    MeetingTagsSection(controller: controller, stored: stored)
+                }
+                if stored.moments.contains(where: { $0.kind == .bookmark }) { moments(stored) }
                 if !stored.meeting.chapters.isEmpty { chapters(stored.meeting.chapters) }
                 transcript(stored)
                 actions(stored)
             }
         }
         .sheet(isPresented: $exporting) {
-            if let stored { MeetingExportSheet(stored: stored) }
+            if let stored { MeetingExportSheet(stored: stored, cleaned: showCleaned) }
+        }
+        .alert("Label this bookmark", isPresented: Binding(get: { labelling != nil }, set: { if !$0 { labelling = nil } })) {
+            TextField("Label", text: $labelDraft)
+            Button("Save") {
+                if let labelling { controller.setLabel(labelDraft, moment: labelling, in: id) }
+                labelling = nil
+            }
+            Button("Cancel", role: .cancel) { labelling = nil }
+        } message: {
+            Text("A few words to find this moment again. Leave it empty to remove the label.")
         }
         .confirmationDialog("Delete this meeting?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -90,6 +106,7 @@ struct MeetingDetailView: View {
                     Text("Written on this iPhone by Apple's on-device model. Decisions and next steps are its guesses from what was said: check them before relying on them.")
                         .font(.footnote)
                         .foregroundStyle(HushrelayTheme.textMuted)
+                    MeetingAIActions(controller: controller, stored: stored)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
@@ -123,6 +140,7 @@ struct MeetingDetailView: View {
                         Button("Summarize on this iPhone") { Task { await controller.summarizeAgain(id) } }
                             .disabled(controller.summarizingID != nil)
                     }
+                    MeetingAIActions(controller: controller, stored: stored)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
@@ -151,25 +169,51 @@ struct MeetingDetailView: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsSectionHeader(title: "Bookmarks")
             SettingsCard {
-                ForEach(Array(stored.moments.enumerated()), id: \.offset) { index, moment in
-                    if index > 0 { SettingsDivider() }
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: "bookmark.fill")
-                            .font(.footnote)
-                            .foregroundStyle(HushrelayTheme.textMuted)
-                        Text(verbatim: MeetingFormat.duration(ms: moment.atMs))
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(HushrelayTheme.textMuted)
-                        Text(verbatim: momentLine(moment, in: stored.meeting.segments))
-                            .font(.body)
-                            .foregroundStyle(HushrelayTheme.textBase)
-                            .lineLimit(3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                let bookmarks = stored.moments.enumerated().filter { $0.element.kind == .bookmark }
+                ForEach(Array(bookmarks.enumerated()), id: \.offset) { row, entry in
+                    if row > 0 { SettingsDivider() }
+                    bookmark(entry.element, index: entry.offset, in: stored)
                 }
             }
+        }
+    }
+
+    /// One bookmark: when, its label, and the line it points at. With Labs › Tags and bookmark labels a tap
+    /// labels it.
+    @ViewBuilder
+    private func bookmark(_ moment: MeetingMoment, index: Int, in stored: StoredMeeting) -> some View {
+        let row = HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "bookmark.fill")
+                .font(.footnote)
+                .foregroundStyle(HushrelayTheme.textMuted)
+                .accessibilityHidden(true)
+            Text(verbatim: MeetingFormat.duration(ms: moment.atMs))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(HushrelayTheme.textMuted)
+            VStack(alignment: .leading, spacing: 2) {
+                if let label = moment.text {
+                    Text(verbatim: isolated(label))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(HushrelayTheme.textBase)
+                }
+                Text(verbatim: momentLine(moment, in: stored.meeting.segments))
+                    .font(.body)
+                    .foregroundStyle(HushrelayTheme.textBase)
+                    .lineLimit(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        if MeetingLabs().tags, stored.status != .recording {
+            Button {
+                labelDraft = moment.text ?? ""
+                labelling = index
+            } label: { row.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Label this bookmark"))
+        } else {
+            row
         }
     }
 
@@ -245,7 +289,10 @@ struct MeetingDetailView: View {
     private func actions(_ stored: StoredMeeting) -> some View {
         SettingsCard {
             Button { exporting = true } label: {
-                SettingsLinkLabel(title: String(localized: "Export meeting file"), icon: "square.and.arrow.up", trailingIcon: "arrow.up.right")
+                SettingsLinkLabel(
+                    title: MeetingLabs().exportFormats ? String(localized: "Export…") : String(localized: "Export meeting file"),
+                    icon: "square.and.arrow.up", trailingIcon: "arrow.up.right"
+                )
             }
             .buttonStyle(.plain)
             .disabled(stored.meeting.segments.isEmpty || stored.status == .recording || stored.status == .processing || stored.status == .queued)
@@ -261,58 +308,5 @@ struct MeetingDetailView: View {
     /// Each string in its own direction-isolated run, so a right-to-left line can't reorder the labels around it.
     private func isolated(_ text: String) -> String {
         "\u{2068}" + text + "\u{2069}"
-    }
-}
-
-/// Export: what the file holds, said plainly, and the share sheet (AirDrop, Save to Files).
-private struct MeetingExportSheet: View {
-    let stored: StoredMeeting
-    @Environment(\.dismiss) private var dismiss
-    @State private var prepared: MeetingExport.Prepared?
-    @State private var failed = false
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Export this meeting as a file")
-                    .font(.title3.weight(.semibold))
-                Text("The file holds the transcript, as heard and cleaned, the summary with its decisions and next steps, and the chapters. It holds no audio. It is not encrypted: whoever has the file can read it. Hushrelay sends it nowhere; you choose where it goes.")
-                    .font(.body)
-                    .foregroundStyle(HushrelayTheme.textMuted)
-                if let prepared {
-                    if !prepared.notExported.isEmpty {
-                        Text("\(prepared.notExported.count) parts that another Hushrelay couldn't read were left out of the file.")
-                            .font(.footnote)
-                            .foregroundStyle(HushrelayTheme.textMuted)
-                    }
-                    ShareLink(item: prepared.url) {
-                        Label("Share or save the file", systemImage: "square.and.arrow.up")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(HushrelayTheme.textContrast)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(HushrelayTheme.bgContrast, in: Capsule())
-                    }
-                } else if failed {
-                    Text("Hushrelay couldn't make the file. Try again.")
-                        .foregroundStyle(HushrelayTheme.textMuted)
-                } else {
-                    ProgressView()
-                }
-                Spacer()
-            }
-            .padding(HushrelayTheme.pageMargin)
-            .background(HushrelayTheme.bgDeep.ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .presentationDetents([.medium, .large])
-        .task {
-            do { prepared = try MeetingExport.prepare(stored) } catch { failed = true }
-        }
-        .onDisappear {
-            if let prepared { MeetingExport.discard(prepared) }
-        }
     }
 }

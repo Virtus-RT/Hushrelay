@@ -29,7 +29,8 @@ use call_end::{CallEndStop, CallWatch, icon_application, stops_when_call_ends};
 use call_switch::{
     disarm_call_stop_unless_watching, watching_call_switch, withdraw_call_switch_stop,
 };
-use import::{ImportWorker, poll_import, start_import};
+pub(crate) use import::waiting as imports_waiting;
+use import::{ImportQueue, poll_import, start_import};
 
 mod browser_probe;
 mod calendar_sync;
@@ -63,8 +64,9 @@ pub(crate) enum ControllerCommand {
     /// Discard from the recording capsule's ✕: stop capture, skip the final
     /// transcript, and move the recording to the Trash.
     Discard,
-    /// Import a local audio file as a meeting (macOS; Labs › Import audio).
-    Import(PathBuf),
+    /// Import local audio files as meetings, in order (macOS). One request
+    /// carries every chosen or dropped file.
+    Import(Vec<PathBuf>),
     /// Delete selected lines from a saved meeting's transcript
     /// (Labs › Delete transcript lines).
     DeleteTranscript {
@@ -323,7 +325,7 @@ pub(crate) fn controller_loop(
     let mut detector = MeetingDetector::default();
     let mut seen_calls = crate::meeting::seen_calls::SeenCalls::default();
     let mut recording: Option<ActiveRecording> = None;
-    let mut importing: Option<ImportWorker> = None;
+    let mut importing = ImportQueue::default();
     let mut reminders = Reminders::default();
     let mut observed_microphone_apps = Vec::new();
     let mut browser = BrowserWatch::live();
@@ -339,7 +341,7 @@ pub(crate) fn controller_loop(
         // gate with each packet, so audio is already back by then.
         crate::meeting::capture::reconcile_microphone_mute(crate::labs::meeting_microphone_mute());
         crate::meeting::radar::reconcile_lab(crate::labs::meeting_radar());
-        poll_import(&mut importing, &events);
+        poll_import(&mut importing, recording.is_some(), &events);
         let requested_commands = meeting_requests
             .try_iter()
             .take(8)
@@ -351,7 +353,7 @@ pub(crate) fn controller_loop(
                 MeetingRequest::StopMeeting { id } => ControllerCommand::StopMeeting(id),
                 MeetingRequest::Toggle => ControllerCommand::Toggle,
                 MeetingRequest::Summarize(id) => ControllerCommand::Summarize(id),
-                MeetingRequest::Import(path) => ControllerCommand::Import(path),
+                MeetingRequest::Import(paths) => ControllerCommand::Import(paths),
                 MeetingRequest::DeleteTranscript { id, entries } => {
                     ControllerCommand::DeleteTranscript { id, entries }
                 }
@@ -433,7 +435,7 @@ pub(crate) fn controller_loop(
             detector.withdraw_offer();
         }
         flush_withdrawn_offers(&mut detector, &events);
-        let wait = if enabled || recording.is_some() || importing.is_some() {
+        let wait = if enabled || recording.is_some() || importing.is_busy() {
             Duration::from_millis(500)
         } else {
             expiry.next_due()
@@ -463,7 +465,7 @@ pub(crate) fn controller_loop(
             Err(_) => tracing::error!("meeting recorder panicked during shutdown"),
         }
     }
-    if let Some(importing) = importing {
+    if let Some(importing) = importing.running {
         // A failed import during shutdown is reported, not propagated: it
         // must not skip joining the pending finals below.
         match importing.worker.join() {
@@ -557,7 +559,7 @@ impl MeetingExpiry {
 
 fn handle_command(
     recording: &mut Option<ActiveRecording>,
-    importing: &mut Option<ImportWorker>,
+    importing: &mut ImportQueue,
     detector: &mut MeetingDetector,
     reminders: &mut Reminders,
     command: ControllerCommand,
@@ -571,7 +573,13 @@ fn handle_command(
         ControllerCommand::Import(_) if !enabled => {
             tracing::warn!("ignored an audio import while meetings are off");
         }
-        ControllerCommand::Import(path) => start_import(recording, importing, path, events),
+        ControllerCommand::Import(paths) => start_import(
+            recording,
+            importing,
+            paths,
+            crate::labs::meeting_more_imports(),
+            events,
+        ),
         ControllerCommand::DeleteTranscript { .. } if !enabled => {
             tracing::warn!("ignored a transcript edit while meetings are off");
         }
@@ -1422,6 +1430,7 @@ pub fn probe() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::meeting::watcher::import::ImportWorker;
 
     #[test]
     fn the_menu_alone_never_keeps_the_titling_and_reminder_list() {
@@ -1486,7 +1495,7 @@ mod tests {
         let mut recording = None;
         handle_command(
             &mut recording,
-            &mut None,
+            &mut ImportQueue::default(),
             &mut MeetingDetector::default(),
             &mut reminders,
             ControllerCommand::JoinFromMenu(meeting.clone()),
@@ -1553,7 +1562,7 @@ mod tests {
         }
         handle_command(
             &mut recording,
-            &mut None,
+            &mut ImportQueue::default(),
             &mut MeetingDetector::default(),
             &mut Reminders::default(),
             ControllerCommand::KeepRecording,
@@ -1629,7 +1638,7 @@ mod tests {
             let mut recording = Some(recording);
             handle_command(
                 &mut recording,
-                &mut None,
+                &mut ImportQueue::default(),
                 &mut MeetingDetector::default(),
                 &mut Reminders::default(),
                 command,
@@ -1671,7 +1680,7 @@ mod tests {
         let mut recording = Some(active);
         handle_command(
             &mut recording,
-            &mut None,
+            &mut ImportQueue::default(),
             &mut MeetingDetector::default(),
             &mut Reminders::default(),
             ControllerCommand::KeepRecording,
@@ -1701,7 +1710,7 @@ mod tests {
 
         let (events, read) = mpsc::sync_channel(4);
         let mut recording = None;
-        let mut importing = None;
+        let mut importing = ImportQueue::default();
         let mut detector = MeetingDetector::default();
         let mut reminders = Reminders::default();
 
@@ -1799,7 +1808,7 @@ mod tests {
         let mut recording = Some(active);
         handle_command(
             &mut recording,
-            &mut None,
+            &mut ImportQueue::default(),
             &mut MeetingDetector::default(),
             &mut Reminders::default(),
             ControllerCommand::KeepRecording,
@@ -1812,7 +1821,7 @@ mod tests {
         // Keeping again with nothing counting never forgets the kept code.
         handle_command(
             &mut recording,
-            &mut None,
+            &mut ImportQueue::default(),
             &mut MeetingDetector::default(),
             &mut Reminders::default(),
             ControllerCommand::KeepRecording,
@@ -2124,8 +2133,9 @@ mod tests {
         });
         start_import(
             &mut recording,
-            &mut None,
-            PathBuf::from("/tmp/call.m4a"),
+            &mut ImportQueue::default(),
+            vec![PathBuf::from("/tmp/call.m4a")],
+            false,
             &events,
         );
         match received.try_recv() {
@@ -2136,14 +2146,18 @@ mod tests {
         }
 
         let mut recording = None;
-        let mut importing = Some(ImportWorker {
-            worker: thread::spawn(|| Err(eyre!("not imported"))),
-            file: "call.m4a".into(),
-        });
+        let mut importing = ImportQueue {
+            running: Some(ImportWorker {
+                worker: thread::spawn(|| Err(eyre!("not imported"))),
+                file: "call.m4a".into(),
+            }),
+            ..ImportQueue::default()
+        };
         start_import(
             &mut recording,
             &mut importing,
-            PathBuf::from("/tmp/call.m4a"),
+            vec![PathBuf::from("/tmp/call.m4a")],
+            false,
             &events,
         );
         match received.try_recv() {
@@ -2152,6 +2166,68 @@ mod tests {
             }
             _ => panic!("a running import did not refuse another"),
         }
+    }
+
+    /// Labs › More ways to import meetings: a file asked for while another
+    /// imports waits, and starts once that one finishes and nothing records.
+    #[test]
+    fn with_more_imports_a_second_file_waits_its_turn() {
+        let (events, received) = mpsc::sync_channel(8);
+        let mut recording = None;
+        let mut importing = ImportQueue {
+            running: Some(ImportWorker {
+                worker: thread::spawn(|| Err(eyre!("not imported"))),
+                file: "first.m4a".into(),
+            }),
+            ..ImportQueue::default()
+        };
+        start_import(
+            &mut recording,
+            &mut importing,
+            vec![PathBuf::from("/nonexistent/second.mov")],
+            true,
+            &events,
+        );
+        assert!(received.try_recv().is_err(), "the second file was refused");
+        assert!(importing.is_busy());
+        while !importing.running.as_ref().unwrap().worker.is_finished() {
+            thread::sleep(Duration::from_millis(5));
+        }
+        // A recording holds the queue: the first finishes, the second waits.
+        poll_import(&mut importing, true, &events);
+        assert!(importing.running.is_none());
+        assert!(importing.is_busy(), "the second file still waits");
+        match received.try_recv() {
+            Ok(ControllerEvent::ImportFailed { error }) => assert!(error.contains("not imported")),
+            _ => panic!("the first import's failure was not reported"),
+        }
+        poll_import(&mut importing, false, &events);
+        if let Some(worker) = importing.running.take() {
+            assert_eq!(worker.file, "second.mov");
+            assert!(worker.worker.join().unwrap().is_err(), "no such file");
+        }
+        assert!(!importing.is_busy());
+    }
+
+    /// Labs › More ways to import meetings: every file of one request waits
+    /// in the order chosen, however many there are.
+    #[test]
+    fn with_more_imports_every_file_of_a_request_waits_in_order() {
+        let (events, received) = mpsc::sync_channel(8);
+        let mut importing = ImportQueue {
+            running: Some(ImportWorker {
+                worker: thread::spawn(|| Err(eyre!("not imported"))),
+                file: "first.m4a".into(),
+            }),
+            ..ImportQueue::default()
+        };
+        let paths = (0..20)
+            .map(|number| PathBuf::from(format!("/nonexistent/{number}.mov")))
+            .collect::<Vec<_>>();
+        start_import(&mut None, &mut importing, paths.clone(), true, &events);
+        assert!(received.try_recv().is_err(), "a file was refused");
+        assert!(importing.waiting.iter().eq(paths.iter()));
+        let _ = importing.running.take().unwrap().worker.join();
     }
 
     fn banshee_tab() -> ContextSnapshot {

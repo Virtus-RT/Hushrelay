@@ -20,7 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +41,9 @@ import ai.virtus.hushrelay.Entry
 import ai.virtus.hushrelay.Label
 import ai.virtus.hushrelay.R
 import ai.virtus.hushrelay.Rule
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 internal class MeetingActions(
     val record: () -> Unit, val stop: () -> Unit, val openSettings: () -> Unit, val select: (String?) -> Unit,
@@ -48,16 +53,25 @@ internal class MeetingActions(
 /** Meetings' list with Record, or one meeting when [open] names it. */
 @Composable
 internal fun MeetingsScreen(meetings: List<MeetingState>, recording: MeetingRecording.State, open: String?, micDenied: Boolean,
-                            summarizing: String?, store: MeetingStore, actions: MeetingActions) {
+                            summarizing: String?, store: MeetingStore, actions: MeetingActions, labs: MeetingLabState,
+                            files: MeetingFileActions) {
     Box(Modifier.fillMaxSize().background(colorResource(R.color.page)).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         val state = meetings.firstOrNull { it.id == open }
-        if (state != null) MeetingDetail(state, store, summarizing == state.id, actions)
-        else MeetingList(meetings, recording, micDenied, actions)
+        if (state != null) MeetingDetail(state, store, summarizing == state.id, actions, labs.exportSearch)
+        else MeetingList(meetings, recording, micDenied, store, actions, labs, files)
     }
 }
 
 @Composable
-private fun MeetingList(meetings: List<MeetingState>, recording: MeetingRecording.State, micDenied: Boolean, actions: MeetingActions) {
+private fun MeetingList(meetings: List<MeetingState>, recording: MeetingRecording.State, micDenied: Boolean, store: MeetingStore,
+                        actions: MeetingActions, labs: MeetingLabState, files: MeetingFileActions) {
+    var query by rememberSaveable { mutableStateOf("") }
+    // Labs › Export formats and search in Meetings: each meeting's searchable text, read off the main thread when the list changes.
+    val index by produceState(emptyMap<String, String>(), meetings, labs.exportSearch) {
+        value = if (!labs.exportSearch) emptyMap() else withContext(Dispatchers.IO) {
+            meetings.associate { it.id to MeetingSearch.fold(MeetingSearch.text(it.title, store.load(it.id))) }
+        }
+    }
     LazyColumn(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Row(Modifier.heightIn(min = 52.dp).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -65,6 +79,8 @@ private fun MeetingList(meetings: List<MeetingState>, recording: MeetingRecordin
             }
         }
         item { RecordBar(recording, actions) }
+        if (labs.imports) item { MeetingFilesCard(labs, files) }
+        if (labs.exportSearch) item { MeetingSearchField(query) { query = it } }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 recording.note?.let { Label(stringResource(note(it)), lines = Int.MAX_VALUE) }
@@ -78,8 +94,10 @@ private fun MeetingList(meetings: List<MeetingState>, recording: MeetingRecordin
             }
         }
         // The one being recorded is the Record bar's; the rest are finished, or being finished from what was on disk.
+        val searching = labs.exportSearch && query.isNotBlank()
         val shown = meetings.filter { it.id != recording.id }
-        if (shown.isEmpty()) item { Label(stringResource(R.string.meetings_empty), muted = true) }
+            .filter { !searching || MeetingSearch.matchesFolded(query, index[it.id] ?: MeetingSearch.fold(it.title)) }
+        if (shown.isEmpty()) item { Label(stringResource(if (searching) R.string.meetings_search_none else R.string.meetings_empty), muted = true) }
         else item {
             Card {
                 shown.forEachIndexed { i, meeting ->

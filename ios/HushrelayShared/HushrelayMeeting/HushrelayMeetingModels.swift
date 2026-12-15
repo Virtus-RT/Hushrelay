@@ -93,6 +93,34 @@ nonisolated struct HushrelayMeetingChapter: Equatable, Sendable, Codable {
     var startMs: Int
 }
 
+/// A timed mark (version 2): a bookmark the person pressed, with its optional label, or the moment a
+/// decision was made.
+nonisolated struct HushrelayMeetingMoment: Equatable, Sendable, Codable {
+    nonisolated enum Kind: String, Sendable, Codable {
+        case bookmark, decision
+    }
+
+    /// Milliseconds from the moment Record was pressed.
+    var atMs: Int
+    var kind = Kind.bookmark
+    /// A bookmark's label, or a decision's text.
+    var text: String?
+
+    init(atMs: Int, kind: Kind = .bookmark, text: String? = nil) {
+        self.atMs = atMs
+        self.kind = kind
+        self.text = text
+    }
+
+    /// Bookmarks saved before labels existed hold only `atMs`.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        atMs = try container.decode(Int.self, forKey: .atMs)
+        kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .bookmark
+        text = try container.decodeIfPresent(String.self, forKey: .text)
+    }
+}
+
 /// One meeting as the file carries it: what a reader returns and a writer takes.
 nonisolated struct HushrelayMeeting: Equatable, Sendable, Codable {
     var id: String
@@ -108,6 +136,36 @@ nonisolated struct HushrelayMeeting: Equatable, Sendable, Codable {
     var summary: HushrelayMeetingSummary?
     var chapters: [HushrelayMeetingChapter] = []
     var chaptersRefined = false
+    /// Version 2: the person's own labels, kept by `HushrelayMeetingTags`' rules.
+    var tags: [String] = []
+    /// Version 2: bookmarks, in time order.
+    var moments: [HushrelayMeetingMoment] = []
+    /// Version 2: the name of the summary template the summary followed.
+    var templateName: String?
+}
+
+nonisolated extension HushrelayMeeting {
+    /// Meetings saved before version 2 hold none of its fields.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        start = try container.decode(HushrelayMeetingStart.self, forKey: .start)
+        durationMs = try container.decode(Int.self, forKey: .durationMs)
+        device = try container.decodeIfPresent(HushrelayMeetingDevice.self, forKey: .device) ?? HushrelayMeetingDevice()
+        callApp = try container.decodeIfPresent(String.self, forKey: .callApp)
+        cleanup = try container.decodeIfPresent(HushrelayMeetingCleanup.self, forKey: .cleanup) ?? .unknown
+        speakers = try container.decodeIfPresent([HushrelayMeetingSpeaker].self, forKey: .speakers) ?? []
+        segments = try container.decodeIfPresent([HushrelayMeetingSegment].self, forKey: .segments) ?? []
+        summarizer = try container.decodeIfPresent(HushrelayMeetingSummarizer.self, forKey: .summarizer)
+            ?? HushrelayMeetingSummarizer(engine: .none)
+        summary = try container.decodeIfPresent(HushrelayMeetingSummary.self, forKey: .summary)
+        chapters = try container.decodeIfPresent([HushrelayMeetingChapter].self, forKey: .chapters) ?? []
+        chaptersRefined = try container.decodeIfPresent(Bool.self, forKey: .chaptersRefined) ?? false
+        tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+        moments = try container.decodeIfPresent([HushrelayMeetingMoment].self, forKey: .moments) ?? []
+        templateName = try container.decodeIfPresent(String.self, forKey: .templateName)
+    }
 }
 
 /// A file that was read: the meeting, cleaned, and what was skipped.

@@ -6,3 +6,7 @@
 
 /* The kind of file Hushrelay opens: a Hushrelay words file (.hushrelaywords). */
 "Hushrelay words file" = "Hushrelay 词语文件";
+
+/* Labs › Import audio and video: the kinds of file Open in Hushrelay takes (sound, and video for its sound). */
+"Audio" = "音频";
+"Video" = "视频";

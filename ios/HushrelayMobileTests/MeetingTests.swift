@@ -601,13 +601,30 @@ final class MeetingStoreTests: XCTestCase {
         let url = folder.appendingPathComponent("older-build.json")
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         for key in ["moments", "people", "imported", "language"] { json.removeValue(forKey: key) }
+        var meeting = try XCTUnwrap(json["meeting"] as? [String: Any])
+        for key in ["moments", "tags", "templateName"] { meeting.removeValue(forKey: key) }
+        json["meeting"] = meeting
         try JSONSerialization.data(withJSONObject: json).write(to: url)
         let read = try XCTUnwrap(store.all().first)
+        original.moments = []
         XCTAssertEqual(read.meeting, original.meeting)
         XCTAssertEqual(read.moments, [])
         XCTAssertEqual(read.people, [])
         XCTAssertFalse(read.imported)
         XCTAssertNil(read.language)
+    }
+
+    /// Bookmarks saved beside the meeting, before version 2 of the file gave them a place in it, move in.
+    func testBookmarksSavedBesideTheMeetingMoveIntoIt() throws {
+        let store = MeetingStore(folder: folder)
+        try store.save(stored("before-v2", start: 1_000))
+        let url = folder.appendingPathComponent("before-v2.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        json["moments"] = [["atMs": 5], ["atMs": 9]]
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+        let read = try XCTUnwrap(store.all().first)
+        XCTAssertEqual(read.meeting.moments, [MeetingMoment(atMs: 5), MeetingMoment(atMs: 9)])
+        XCTAssertEqual(read.meeting.moments.first?.kind, .bookmark)
     }
 
     func testAnIdThatIsNotAnIdNeverNamesAFile() {
@@ -689,7 +706,7 @@ final class MeetingTurnWriterTests: XCTestCase {
     }
 
     private func writer() -> MeetingTurnWriter {
-        MeetingTurnWriter(folder: folder, startedAt: Date()) { [self] turn in lock.withLock { turns.append(turn) } }
+        MeetingTurnWriter(folder: folder, clock: MeetingSharedClock(startedAt: Date())) { [self] turn in lock.withLock { turns.append(turn) } }
     }
 
     /// `seconds` of a 440 Hz tone at `amplitude`, as the 48 kHz buffers a microphone gives, 4,096
@@ -783,7 +800,7 @@ final class MeetingTurnWriterTests: XCTestCase {
         try XCTSkipUnless(AVAudioApplication.shared.recordPermission == .granted, "the microphone isn't allowed")
         let recorder = MeetingRecorder()
         do {
-            try recorder.start(folder: folder, startedAt: Date()) { _ in }
+            try recorder.start(folder: folder, clock: MeetingSharedClock(startedAt: Date())) { _ in }
         } catch {
             throw XCTSkip("no microphone: \(error)")
         }

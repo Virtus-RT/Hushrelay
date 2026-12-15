@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Hushrelay meeting file, version 1",
-  "description": "What a writer must produce (docs/specs/hushrelay-meeting.md). Readers are more lenient: a file that fails this schema can still be partly read, by the rules in the definition. Not expressible here, and still required of writers: every text has a letter or digit where the definition says so; text is NFC; segment keys (source, startMs, endMs) are unique; speaker ids are unique; chapters start strictly later than the one before; decisions and next steps are unique ignoring case; a segment's speaker is an id in speakers; the total of every text and cleaned is at most 2,000,000 characters.",
+  "title": "Hushrelay meeting file, versions 1 and 2",
+  "description": "What a writer must produce (docs/specs/hushrelay-meeting.md). Readers are more lenient: a file that fails this schema can still be partly read, by the rules in the definition. Not expressible here, and still required of writers: every text has a letter or digit where the definition says so; text is NFC; segment keys (source, startMs, endMs) are unique; speaker ids are unique; tags are unique ignoring case; moments are in time order and at most durationMs, and a decision moment's text is one of summary.decisions; a file with tags, moments or templateName is version 2; chapters start strictly later than the one before; decisions and next steps are unique ignoring case; a segment's speaker is an id in speakers; the total of every text and cleaned is at most 2,000,000 characters.",
   "type": "object",
   "required": [
     "format",
@@ -20,7 +20,7 @@
   "additionalProperties": false,
   "properties": {
     "format": {"const": "hushrelay.meeting"},
-    "version": {"const": 1},
+    "version": {"enum": [1, 2]},
     "madeBy": {
       "type": "object",
       "required": ["app", "version"],
@@ -140,7 +140,23 @@
         }
       }
     },
-    "chaptersRefined": {"type": "boolean"}
+    "chaptersRefined": {"type": "boolean"},
+    "tags": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/line", "maxLength": 64}},
+    "moments": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["atMs", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "atMs": {"$ref": "#/$defs/ms"},
+          "kind": {"enum": ["bookmark", "decision"]},
+          "text": {"$ref": "#/$defs/line", "maxLength": 120}
+        }
+      }
+    },
+    "templateName": {"$ref": "#/$defs/line", "maxLength": 64}
   },
   "$defs": {
     "ms": {"type": "integer", "minimum": 0, "maximum": 172800000},

@@ -28,6 +28,17 @@ private struct BridgeChapterLines: Codable {
     let lines: [Int]
 }
 
+/// Labs › Decisions and next steps: one part of a transcript's outcomes.
+private struct BridgeOutcomes: Codable {
+    struct Step: Codable {
+        let text: String
+        let owner: String?
+    }
+
+    let decisions: [String]
+    let next_steps: [Step]
+}
+
 /// One cleaned dictation: plain text out, wrapped so Rust decodes it the way
 /// it decodes every other bridge answer.
 private struct BridgeText: Codable {
@@ -67,6 +78,25 @@ private struct GeneratedChapter {
     let summary: String
     @Guide(description: "true when the new lines are still about the current chapter, false when the conversation moved to a different topic")
     let sameTopic: Bool
+}
+
+/// The same guides as Hushrelay for iPhone's notes, so both write alike.
+@available(macOS 26.0, *)
+@Generable
+private struct GeneratedOutcomes {
+    @Guide(description: "Decisions the speakers clearly made, each one short. Empty when there were none.")
+    let decisions: [String]
+    @Guide(description: "Things someone agreed to do next. Empty when there were none.")
+    let nextSteps: [GeneratedStep]
+}
+
+@available(macOS 26.0, *)
+@Generable
+private struct GeneratedStep {
+    @Guide(description: "What is to be done, in a short sentence")
+    let text: String
+    @Guide(description: "The name of the person it falls to, only if the speakers said one. Otherwise an empty string.")
+    let owner: String
 }
 
 @available(macOS 26.0, *)
@@ -355,6 +385,38 @@ public func hushrelayAppleIntelligenceChapter(
     #endif
 }
 
+@_cdecl("hushrelay_apple_intelligence_outcomes")
+public func hushrelayAppleIntelligenceOutcomes(
+    _ instructions: UnsafePointer<CChar>?,
+    _ prompt: UnsafePointer<CChar>?,
+    _ timeoutMs: UInt64,
+    _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
+) -> UnsafeMutablePointer<CChar>? {
+    #if canImport(FoundationModels)
+    guard #available(macOS 26.0, *) else {
+        writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
+        return nil
+    }
+    return bridgeCall(instructions, prompt, timeoutMs, errorOutput) { instructions, prompt in
+        let outcomes = try await respond(
+            instructions: instructions,
+            prompt: prompt,
+            generating: GeneratedOutcomes.self,
+            maximumResponseTokens: 600
+        )
+        return BridgeOutcomes(
+            decisions: outcomes.decisions,
+            next_steps: outcomes.nextSteps.map {
+                BridgeOutcomes.Step(text: $0.text, owner: $0.owner.isEmpty ? nil : $0.owner)
+            }
+        )
+    }
+    #else
+    writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
+    return nil
+    #endif
+}
+
 @_cdecl("hushrelay_apple_intelligence_chapter_lines")
 public func hushrelayAppleIntelligenceChapterLines(
     _ instructions: UnsafePointer<CChar>?,
@@ -439,6 +501,180 @@ public func hushrelayAppleIntelligencePrewarm(_ instructions: UnsafePointer<CCha
         try? await Task.sleep(nanoseconds: prewarmHoldNanoseconds)
         withExtendedLifetime(session) {}
     }
+    #endif
+}
+
+// MARK: Chat with a meeting
+
+/// A tool call back into Rust, which owns the meeting's lines, their search and
+/// the question's reading budget: kind 0 searches `words`, kind 1 reads lines
+/// `from` to `to`. Rust returns a string Swift hands back to `free`.
+public typealias HushrelayChatTool = @convention(c) (
+    UnsafeRawPointer?, Int32, UnsafePointer<CChar>?, Int64, Int64
+) -> UnsafeMutablePointer<CChar>?
+public typealias HushrelayChatFree = @convention(c) (UnsafeMutablePointer<CChar>?) -> Void
+public typealias HushrelayChatRelease = @convention(c) (UnsafeRawPointer?) -> Void
+
+/// Rust's reader for one question. Released when the last tool and the
+/// session are gone, which may be after a timeout has returned to Rust.
+private final class ChatReader: @unchecked Sendable {
+    let context: UnsafeRawPointer?
+    let tool: HushrelayChatTool
+    let free: HushrelayChatFree
+    let release: HushrelayChatRelease
+
+    init(context: UnsafeRawPointer?, tool: HushrelayChatTool, free: HushrelayChatFree, release: HushrelayChatRelease) {
+        self.context = context
+        self.tool = tool
+        self.free = free
+        self.release = release
+    }
+
+    deinit { release(context) }
+
+    func call(_ kind: Int32, words: String = "", from: Int = 0, to: Int = 0) -> String {
+        let answer = words.withCString { tool(context, kind, $0, Int64(from), Int64(to)) }
+        defer { free(answer) }
+        return answer.map { String(cString: $0) } ?? ""
+    }
+}
+
+private struct BridgeChatSentence: Codable {
+    let text: String
+    let lines: [Int]
+}
+
+private struct BridgeChatAnswer: Codable {
+    let sentences: [BridgeChatSentence]
+}
+
+#if canImport(FoundationModels)
+@available(macOS 26.0, *)
+@Generable
+private struct GeneratedChatAnswer {
+    @Guide(description: "The answer in a few short sentences. Empty when the transcript doesn't answer the question.")
+    let sentences: [GeneratedChatSentence]
+}
+
+@available(macOS 26.0, *)
+@Generable
+private struct GeneratedChatSentence {
+    @Guide(description: "One sentence of the answer")
+    let text: String
+    @Guide(description: "The L numbers of the transcript lines that say it")
+    let lines: [Int]
+}
+
+@available(macOS 26.0, *)
+private struct SearchMeetingTool: Tool {
+    let name = "searchMeeting"
+    let description = "Finds the meeting's lines that use some words. Returns each line as its L number, [mm:ss], speaker and text."
+    let reader: ChatReader
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "A few words to look for, in the language of the transcript")
+        let words: String
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        reader.call(0, words: arguments.words)
+    }
+}
+
+@available(macOS 26.0, *)
+private struct ReadLinesTool: Tool {
+    let name = "readLines"
+    let description = "Reads the meeting's lines from one L number to another, in order."
+    let reader: ChatReader
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "The L number of the first line to read")
+        let from: Int
+        @Guide(description: "The L number of the last line to read")
+        let to: Int
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        reader.call(1, from: arguments.from, to: arguments.to)
+    }
+}
+
+@available(macOS 26.0, *)
+private func respondChat(instructions: String, prompt: String, reader: ChatReader) async throws -> BridgeChatAnswer {
+    let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+    let session = LanguageModelSession(
+        model: model,
+        tools: [SearchMeetingTool(reader: reader), ReadLinesTool(reader: reader)],
+        instructions: instructions
+    )
+    do {
+        let answer = try await session.respond(
+            to: prompt,
+            generating: GeneratedChatAnswer.self,
+            options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 600)
+        ).content
+        return BridgeChatAnswer(sentences: answer.sentences.map { BridgeChatSentence(text: $0.text, lines: $0.lines) })
+    } catch LanguageModelSession.GenerationError.exceededContextWindowSize(let context) {
+        throw BridgeError("\(contextWindowMarker) \(context.debugDescription)")
+    } catch LanguageModelSession.GenerationError.refusal(_, let context) {
+        throw BridgeError("\(refusalMarker) \(context.debugDescription)")
+    } catch LanguageModelSession.GenerationError.guardrailViolation(let context) {
+        throw BridgeError("\(refusalMarker) \(context.debugDescription)")
+    }
+}
+#endif
+
+/// One question about one meeting, with the two tools calling back into Rust.
+/// `release` runs once Swift holds no tool or session that could call `tool`,
+/// even when the answer timed out first.
+@_cdecl("hushrelay_apple_intelligence_chat")
+public func hushrelayAppleIntelligenceChat(
+    _ instructions: UnsafePointer<CChar>?,
+    _ prompt: UnsafePointer<CChar>?,
+    _ context: UnsafeRawPointer?,
+    _ tool: HushrelayChatTool,
+    _ free: HushrelayChatFree,
+    _ release: HushrelayChatRelease,
+    _ timeoutMs: UInt64,
+    _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
+) -> UnsafeMutablePointer<CChar>? {
+    let reader = ChatReader(context: context, tool: tool, free: free, release: release)
+    #if canImport(FoundationModels)
+    guard #available(macOS 26.0, *) else {
+        writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
+        return nil
+    }
+    return bridgeCall(instructions, prompt, timeoutMs, errorOutput) { instructions, prompt in
+        try await respondChat(instructions: instructions, prompt: prompt, reader: reader)
+    }
+    #else
+    _ = reader
+    writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
+    return nil
+    #endif
+}
+
+/// 0 when the model may run, 1 while this Mac is hot (serious or critical),
+/// 2 in Low Power Mode.
+@_cdecl("hushrelay_apple_intelligence_pressure")
+public func hushrelayAppleIntelligencePressure() -> Int32 {
+    let info = ProcessInfo.processInfo
+    if info.thermalState == .serious || info.thermalState == .critical { return 1 }
+    if info.isLowPowerModeEnabled { return 2 }
+    return 0
+}
+
+/// Whether the on-device model writes in `language` (BCP 47); true when the
+/// language is unknown or the SDK can't say.
+@_cdecl("hushrelay_apple_intelligence_supports_language")
+public func hushrelayAppleIntelligenceSupportsLanguage(_ language: UnsafePointer<CChar>?) -> Bool {
+    #if canImport(FoundationModels)
+    guard #available(macOS 26.0, *), let language else { return true }
+    return SystemLanguageModel.default.supportsLocale(Locale(identifier: String(cString: language)))
+    #else
+    return true
     #endif
 }
 

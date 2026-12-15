@@ -6,7 +6,7 @@ import Foundation
 /// pass and the text rules are the words file's (`HushrelayWordsCheck`, `HushrelayWordsText`): the spec
 /// makes them the same on every platform.
 nonisolated enum HushrelayMeetingReader {
-    static let version = 1
+    static let version = 2
     static let format = "hushrelay.meeting"
     static let maxBytes = 16 * 1024 * 1024
 
@@ -32,6 +32,11 @@ nonisolated enum HushrelayMeetingReader {
         static let appVersion = 32
         static let model = 128
         static let timeZone = 64
+        static let tags = 20
+        static let tag = 64
+        static let moments = 200
+        static let momentText = 120
+        static let templateName = 64
     }
 
     /// Reads at most 16 MiB + 1 byte, refusing anything larger before reading it; nil when the file
@@ -80,7 +85,8 @@ nonisolated enum HushrelayMeetingReader {
         )
         let known: Set<String> = [
             "format", "version", "madeBy", "id", "title", "start", "durationMs", "device", "callApp", "cleanup",
-            "speakers", "segments", "summarizer", "summary", "chapters", "chaptersRefined",
+            "speakers", "segments", "summarizer", "summary", "chapters", "chaptersRefined", "tags", "moments",
+            "templateName",
         ]
         for key in object.stringKeys where !known.contains(key) {
             skipped.append(HushrelayMeetingSkip(path: key, reason: .unknownField))
@@ -139,6 +145,31 @@ nonisolated enum HushrelayMeetingReader {
                 file.meeting.chaptersRefined = flag
             } else {
                 skipped.append(HushrelayMeetingSkip(path: "chaptersRefined", reason: .badField))
+            }
+        }
+        if let value = object.value(for: "tags") {
+            if let entries = value as? NSArray {
+                file.meeting.tags = readTags(entries, skipped: &skipped)
+            } else {
+                skipped.append(HushrelayMeetingSkip(path: "tags", reason: .badPart))
+            }
+        }
+        if let value = object.value(for: "moments") {
+            if let entries = value as? NSArray {
+                file.meeting.moments = readMoments(
+                    entries, durationMs: file.meeting.durationMs,
+                    decisions: file.meeting.summary?.decisions ?? [], skipped: &skipped
+                )
+            } else {
+                skipped.append(HushrelayMeetingSkip(path: "moments", reason: .badPart))
+            }
+        }
+        if let value = object.value(for: "templateName") {
+            if let raw = value as? String, case let name = HushrelayWordsText.cleanLine(raw),
+               lineProblem(name, limit: Limit.templateName) == nil {
+                file.meeting.templateName = name
+            } else {
+                skipped.append(HushrelayMeetingSkip(path: "templateName", reason: .badField))
             }
         }
         file.skipped = skipped
@@ -568,6 +599,65 @@ nonisolated enum HushrelayMeetingReader {
             chapters.append(chapter)
         }
         return chapters
+    }
+
+    // MARK: Version 2
+
+    /// The first rule a tag (cleaned as a line) breaks: it needs no letter, only something.
+    static func tagProblem(_ tag: String) -> HushrelayMeetingSkipReason? {
+        if HushrelayWordsText.hasHidden(tag) { return .hiddenCharacters }
+        if tag.isEmpty { return .noLetters }
+        if HushrelayWordsText.length(tag) > Limit.tag { return .tooLong }
+        return nil
+    }
+
+    private static func readTags(_ entries: NSArray, skipped: inout [HushrelayMeetingSkip]) -> [String] {
+        var tags: [String] = []
+        var keys: Set<String> = []
+        for (index, value) in entries.enumerated() {
+            let path = "tags[\(index)]"
+            func skip(_ reason: HushrelayMeetingSkipReason) { skipped.append(HushrelayMeetingSkip(path: path, reason: reason)) }
+            guard tags.count < Limit.tags else { skip(.overLimit); continue }
+            guard let raw = value as? String else { skip(.badEntry); continue }
+            let tag = HushrelayWordsText.cleanLine(raw)
+            if let problem = tagProblem(tag) { skip(problem); continue }
+            guard keys.insert(bodyKey(tag)).inserted else { skip(.duplicate); continue }
+            tags.append(tag)
+        }
+        return tags
+    }
+
+    private static func readMoments(
+        _ entries: NSArray, durationMs: Int, decisions: [String], skipped: inout [HushrelayMeetingSkip]
+    ) -> [HushrelayMeetingMoment] {
+        var moments: [HushrelayMeetingMoment] = []
+        let decided = Set(decisions.map(bodyKey))
+        for (index, value) in entries.enumerated() {
+            let path = "moments[\(index)]"
+            func skip(_ reason: HushrelayMeetingSkipReason) { skipped.append(HushrelayMeetingSkip(path: path, reason: reason)) }
+            guard moments.count < Limit.moments else { skip(.overLimit); continue }
+            let entry = value as? NSDictionary
+            let rawText = entry?.value(for: "text")
+            guard let entry, let atMs = wholeNumber(entry.value(for: "atMs")), atMs >= 0,
+                  let kind = (entry.value(for: "kind") as? String).flatMap(HushrelayMeetingMoment.Kind.init(rawValue:)),
+                  rawText == nil || rawText is String, !(kind == .decision && rawText == nil) else {
+                skip(.badEntry)
+                continue
+            }
+            var text: String?
+            if let raw = rawText as? String {
+                let cleaned = HushrelayWordsText.cleanLine(raw)
+                if let problem = lineProblem(cleaned, limit: Limit.momentText) { skip(problem); continue }
+                text = cleaned
+            }
+            guard (0...durationMs).contains(atMs), atMs >= (moments.last?.atMs ?? 0) else { skip(.badTiming); continue }
+            if kind == .decision, !decided.contains(bodyKey(text ?? "")) { skip(.badEntry); continue }
+            for field in entry.stringKeys where !["atMs", "kind", "text"].contains(field) {
+                skipped.append(HushrelayMeetingSkip(path: path + "." + field, reason: .unknownField))
+            }
+            moments.append(HushrelayMeetingMoment(atMs: atMs, kind: kind, text: text))
+        }
+        return moments
     }
 
     // MARK: Values

@@ -79,11 +79,7 @@ pub(crate) fn set_tags_in(
             return Err(eyre!("Stop the recording before tagging it"));
         }
         manifest.tags = tags;
-        let Some(path) = manifest
-            .export_path
-            .clone()
-            .filter(|path| frontmatter && path.exists())
-        else {
+        let Some(path) = super::exported_markdown(manifest).filter(|_| frontmatter) else {
             return Ok(None);
         };
         let tags = manifest.tags.clone();
@@ -191,6 +187,20 @@ mod tests {
         );
         assert_eq!(normalize((0..30).map(|n| n.to_string())).len(), MAX_TAGS);
         assert_eq!(normalize_tag(&"x".repeat(100)).unwrap().chars().count(), 64);
+    }
+
+    /// The cases the iPhone's port reads too.
+    #[test]
+    fn the_shared_tag_cases_agree() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/hushrelay-meeting/tags.json");
+        let cases: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        for case in cases["cases"].as_array().unwrap() {
+            let raw: Vec<String> = serde_json::from_value(case["raw"].clone()).unwrap();
+            let kept: Vec<String> = serde_json::from_value(case["kept"].clone()).unwrap();
+            assert_eq!(normalize(&raw), kept, "{}", case["name"]);
+        }
     }
 
     #[test]

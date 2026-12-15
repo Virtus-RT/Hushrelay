@@ -3,8 +3,29 @@ import SwiftUI
 /// Settings › Meetings: Record, and the meetings on this iPhone.
 struct MeetingsPage: View {
     @Bindable var controller: MeetingController
+    /// Labs › Search meetings: what is typed in the search field.
+    @State private var query = ""
+    /// Labs › Tags and bookmark labels: the tag the list shows.
+    @State private var tag: String?
+    @State private var exportingMany = false
 
     var body: some View {
+        page
+            .modifier(MeetingSearchField(query: $query, isOn: MeetingLabs().search))
+            .sheet(isPresented: $exportingMany) { MeetingBulkExportSheet(meetings: controller.meetings) }
+    }
+
+    /// The tag the list filters by. A filter chosen before the lab was turned off filters nothing, and neither
+    /// does a tag no meeting has any more: its chip is gone, so nothing could clear it and the list would be empty.
+    private var activeTag: String? {
+        MeetingLabs().tags ? HushrelayMeetingTags.filter(tag, in: controller.meetings.map(\.meeting)) : nil
+    }
+
+    private var searching: Bool {
+        MeetingLabs().search && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var page: some View {
         SettingsPageScaffold(title: "Meetings") {
             SettingsCard {
                 SettingsToggleRow(
@@ -25,6 +46,10 @@ struct MeetingsPage: View {
                     )
                 }
                 recordCard
+                if controller.showsLiveTranscript, controller.phase == .recording, let current = controller.current {
+                    MeetingLiveTranscriptCard(stored: current, waitingTurns: controller.waitingTurns, isPaused: controller.pause.isPaused)
+                }
+                MeetingMediaImportCard(importer: .shared)
                 if let live = controller.live, controller.phase == .recording {
                     MeetingLiveNotesCard(notes: live)
                 }
@@ -35,9 +60,23 @@ struct MeetingsPage: View {
                         .padding(.horizontal, 16)
                 }
                 disclosure
-                if !controller.meetings.isEmpty || controller.current != nil {
+                if searching {
+                    MeetingSearchResults(controller: controller, query: query)
+                } else if !controller.meetings.isEmpty || controller.current != nil {
                     SettingsSectionHeader(title: "Meetings")
+                    let tags = MeetingLabs().tags ? HushrelayMeetingTags.all(in: controller.meetings.map(\.meeting)) : []
+                    if !tags.isEmpty {
+                        MeetingTagFilter(tags: tags, selected: Binding(get: { activeTag }, set: { tag = $0 }))
+                    }
                     list
+                    if MeetingLabs().exportFormats, controller.meetings.contains(where: { $0.status == .complete }) {
+                        SettingsCard {
+                            Button { exportingMany = true } label: {
+                                SettingsLinkLabel(title: String(localized: "Export meetings…"), icon: "square.and.arrow.up.on.square", trailingIcon: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
                 if let added = controller.undoableImport {
                     SettingsCard {
@@ -69,13 +108,15 @@ struct MeetingsPage: View {
                         .font(.subheadline)
                         .foregroundStyle(HushrelayTheme.textMuted)
                 case .recording:
-                    if let started = controller.recordingStartedAt {
-                        Text(timerInterval: started...Date.distantFuture, countsDown: false)
+                    if let clock = controller.clock {
+                        Text(timerInterval: clock.countsFrom...Date.distantFuture, pauseTime: clock.pausedSince, countsDown: false)
                             .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(HushrelayTheme.textBase)
                     }
-                    Text(controller.isInterrupted
+                    Text(controller.pause.byHand
+                        ? "Paused. The microphone is off and nothing is heard until you resume."
+                        : controller.isInterrupted
                         ? "Paused: a call or another app has the microphone. Recording continues when it lets go."
                         : "Recording. Speech becomes text on this iPhone as you go.")
                         .font(.subheadline)
@@ -96,6 +137,9 @@ struct MeetingsPage: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
+                    if controller.canPause {
+                        pauseButton
+                    }
                     recordButton(title: "Stop", icon: "stop.fill") { Task { await controller.stop() } }
                 case .finishing:
                     ProgressView()
@@ -107,6 +151,20 @@ struct MeetingsPage: View {
             .frame(maxWidth: .infinity)
             .padding(16)
         }
+    }
+
+    /// Resume also tries a microphone a call let go of without saying so.
+    private var pauseButton: some View {
+        let paused = controller.pause.isPaused
+        return Button {
+            if paused { controller.resumeByHand() } else { controller.pauseByHand() }
+        } label: {
+            Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(paused ? Text("Resume meeting") : Text("Pause meeting"))
     }
 
     private func recordButton(title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
@@ -134,7 +192,8 @@ struct MeetingsPage: View {
 
     private var list: some View {
         SettingsCard {
-            let rows = (controller.current.map { [$0] } ?? []) + controller.meetings.filter { $0.id != controller.current?.id }
+            let all = (controller.current.map { [$0] } ?? []) + controller.meetings.filter { $0.id != controller.current?.id }
+            let rows = activeTag.map { tag in all.filter { HushrelayMeetingTags.has($0.meeting, tag: tag) } } ?? all
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, stored in
                 if index > 0 { SettingsDivider() }
                 NavigationLink {
@@ -188,6 +247,7 @@ nonisolated enum MeetingFormat {
         case .complete: parts.append(duration(ms: stored.meeting.durationMs))
         }
         if stored.imported { parts.append(String(localized: "Added from a file")) }
+        if stored.fromMedia { parts.append(String(localized: "Transcribed from a file")) }
         return parts.joined(separator: " · ")
     }
 
@@ -203,5 +263,80 @@ nonisolated enum MeetingFormat {
         let seconds = ms / 1000
         if seconds >= 3600 { return String(format: "%d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60) }
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+/// Labs › Search meetings: a search field in the navigation bar, only while the lab is on.
+private struct MeetingSearchField: ViewModifier {
+    @Binding var query: String
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.searchable(text: $query, prompt: Text("Titles, summaries, transcripts, speakers, tags"))
+        } else {
+            content
+        }
+    }
+}
+
+/// The meetings that hold the query, each with the words around its first match, the match in bold.
+private struct MeetingSearchResults: View {
+    @Bindable var controller: MeetingController
+    let query: String
+
+    var body: some View {
+        let results = MeetingSearch.results(controller.meetings, query: query)
+        if results.isEmpty {
+            Text("No meeting holds these words.")
+                .font(.subheadline)
+                .foregroundStyle(HushrelayTheme.textMuted)
+                .padding(.horizontal, 16)
+        } else {
+            SettingsSectionHeader(title: "Results")
+            SettingsCard {
+                ForEach(Array(results.enumerated()), id: \.element.0.id) { index, result in
+                    if index > 0 { SettingsDivider() }
+                    NavigationLink {
+                        MeetingDetailView(controller: controller, id: result.0.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: result.0.displayTitle)
+                                .font(.body)
+                                .foregroundStyle(HushrelayTheme.textBase)
+                                .lineLimit(1)
+                            Text(Self.highlighted(result.1))
+                                .font(.subheadline)
+                                .foregroundStyle(HushrelayTheme.textMuted)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// Where it matched, then the text with each match bold, in its own direction-isolated run.
+    static func highlighted(_ match: MeetingSearch.Match) -> AttributedString {
+        let place = switch match.field {
+        case .title: String(localized: "Title")
+        case .summary: String(localized: "Summary")
+        case .transcript: match.atMs.map { MeetingFormat.duration(ms: $0) } ?? String(localized: "Transcript")
+        case .speaker: String(localized: "Speaker")
+        case .tag: String(localized: "Tag")
+        }
+        var text = AttributedString(match.text)
+        for range in match.ranges {
+            guard let lower = AttributedString.Index(range.lowerBound, within: text),
+                  let upper = AttributedString.Index(range.upperBound, within: text) else { continue }
+            text[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
+            text[lower..<upper].foregroundColor = HushrelayTheme.textBase
+        }
+        return AttributedString(place + " · \u{2068}") + text + AttributedString("\u{2069}")
     }
 }

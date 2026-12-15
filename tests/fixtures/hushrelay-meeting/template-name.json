@@ -1,0 +1,38 @@
+{
+  "description": "templateName, the summary template a meeting's summary was written with (docs/specs/hushrelay-meeting.md, version 2). presets: each built-in template's key on the Mac (rust) and on the iPhone (ios), and the English name every writer gives it whatever the device's language. write: read file, set the meeting's template name to templateName (null: the summary was written again with no template), write it, read it back, and compare every key expect names. The desktop, which writes no meeting file, checks templateName in the meeting it exports.",
+  "presets": [
+    { "rust": "general", "ios": "general", "name": "General" },
+    { "rust": "one-on-one", "ios": "oneOnOne", "name": "One-on-one" },
+    { "rust": "stand-up", "ios": "standup", "name": "Stand-up" },
+    { "rust": "interview", "ios": "interview", "name": "Interview" },
+    { "rust": "lecture", "ios": "lecture", "name": "Lecture" },
+    { "rust": "sales-call", "ios": "salesCall", "name": "Sales call" },
+    { "rust": "brainstorm", "ios": "brainstorm", "name": "Brainstorm" }
+  ],
+  "write": [
+    {
+      "name": "A version 1 meeting summarized with a preset is written as version 2 with its name",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "templateName": "Stand-up",
+      "expect": { "version": 2, "templateName": "Stand-up" }
+    },
+    {
+      "name": "A version 1 meeting with no template stays version 1 and names none",
+      "file": "files/valid-phone.hushrelaymeeting",
+      "templateName": null,
+      "expect": { "version": 1, "templateName": null }
+    },
+    {
+      "name": "A saved prompt's own name replaces the name the file came with",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "templateName": "Weekly retro",
+      "expect": { "version": 2, "templateName": "Weekly retro" }
+    },
+    {
+      "name": "Written again with no template, a version 2 meeting keeps its tags and moments and names no template",
+      "file": "files/v2-tags-moments.hushrelaymeeting",
+      "templateName": null,
+      "expect": { "version": 2, "templateName": null }
+    }
+  ]
+}

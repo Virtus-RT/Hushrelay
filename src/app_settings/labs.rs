@@ -358,6 +358,20 @@ pub struct LabsSettings {
     /// meeting, filter the Recordings list by one, and keep them in the
     /// exported Markdown's YAML frontmatter (every OS; Labs › Meeting tags).
     pub meeting_tags: bool,
+    /// Ask Apple Intelligence about a finished meeting from its detail;
+    /// answers cite its lines and nothing is saved (macOS; Labs › Chat with
+    /// a meeting).
+    pub meeting_chat: bool,
+    /// Apple Intelligence writes a meeting's title and summary with a
+    /// preset or a saved prompt, by default `meetings.summary_template`
+    /// (macOS; Labs › Summary templates).
+    pub meeting_templates: bool,
+    /// Video, several files, dropped files, and `.hushrelaymeeting` files in
+    /// Meetings › Import (macOS; Labs › More ways to import meetings).
+    pub meeting_more_imports: bool,
+    /// Meeting notes also list decisions and next steps (macOS; Labs ›
+    /// Decisions and next steps).
+    pub meeting_outcomes: bool,
     /// A finished meeting's saved audio can be transcribed again in another
     /// language, keeping the old transcript (every OS; Labs › Transcribe
     /// meetings again).
@@ -366,6 +380,9 @@ pub struct LabsSettings {
     /// audio as Speaker 1, Speaker 2, and so on, using ephemeral in-RAM
     /// embeddings that never touch disk (every OS; Labs › Speaker diarization).
     pub speaker_diarization: bool,
+    /// A finished meeting exports as Markdown, text, SRT or WebVTT from its
+    /// actions menu (every OS; Labs › Export meetings as text and subtitles).
+    pub meeting_export_formats: bool,
     /// A meeting's computer audio records one app or one output device
     /// instead of every output (every OS; Labs › Choose meeting audio).
     pub meeting_audio_source: bool,
@@ -780,8 +797,13 @@ impl Default for LabsSettings {
             meet_app_speaker_names: false,
             meeting_lifecycle_events: false,
             meeting_tags: false,
+            meeting_chat: false,
+            meeting_templates: false,
+            meeting_more_imports: false,
+            meeting_outcomes: false,
             meeting_retranscribe: false,
             speaker_diarization: false,
+            meeting_export_formats: false,
             meeting_audio_source: false,
             meeting_audio_source_choice: crate::meeting::audio_source::SourceChoice::All,
             meeting_radar: false,

@@ -4,8 +4,8 @@ use super::*;
 /// or internal Markdown file when present and otherwise rendering the same
 /// document shape from raw entries.
 pub fn transcript_markdown_for_manifest(manifest: &MeetingManifest) -> Result<String> {
-    if let Some(path) = manifest.export_path.as_ref().filter(|path| path.exists()) {
-        return fs::read_to_string(path)
+    if let Some(path) = exported_markdown(manifest) {
+        return fs::read_to_string(&path)
             .wrap_err_with(|| format!("could not read {}", path.display()));
     }
     let internal_md = root()?.join(&manifest.id).join("transcript.md");

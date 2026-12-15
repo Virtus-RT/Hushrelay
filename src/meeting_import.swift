@@ -1,5 +1,7 @@
 import AVFAudio
+import AVFoundation
 import AudioToolbox
+import CoreMedia
 import Foundation
 
 private let importSampleRate: Double = 16_000
@@ -45,11 +47,14 @@ public func hushrelayMeetingImportDecode(
         return 1
     }
     do {
-        try convertAudio(
-            URL(fileURLWithPath: inputPath),
-            to: URL(fileURLWithPath: outputPath),
-            isCancelled: isCancelled
-        )
+        let input = URL(fileURLWithPath: inputPath)
+        // A video's sound is its audio tracks, which AVAudioFile can't open
+        // inside a movie container.
+        if movieExtensions.contains(input.pathExtension.lowercased()) {
+            try convertMovie(input, to: URL(fileURLWithPath: outputPath), isCancelled: isCancelled)
+        } else {
+            try convertAudio(input, to: URL(fileURLWithPath: outputPath), isCancelled: isCancelled)
+        }
         return 0
     } catch {
         writeImportError(
@@ -224,5 +229,132 @@ private func convertAudio(
     }
     if wroteFrames == 0 {
         throw ImportError("The audio file has no sound.")
+    }
+}
+
+/// Labs › More ways to import meetings: movies whose sound is read through
+/// AVAssetReader. The picture is never decoded.
+private let movieExtensions: Set<String> = ["mp4", "mov", "m4v"]
+
+private let wavSettings: [String: Any] = [
+    AVFormatIDKey: kAudioFormatLinearPCM,
+    AVAudioFileTypeKey: kAudioFileWAVEType,
+    AVSampleRateKey: importSampleRate,
+    AVNumberOfChannelsKey: 1,
+    AVLinearPCMBitDepthKey: 32,
+    AVLinearPCMIsFloatKey: true,
+    AVLinearPCMIsBigEndianKey: false,
+    AVLinearPCMIsNonInterleaved: false,
+]
+
+/// The asset's audio tracks, loaded on a task this thread waits for: the
+/// bridge is called from Hushrelay's own import thread, never the main one.
+private func audioTracks(of asset: AVURLAsset) throws -> [AVAssetTrack] {
+    final class Box: @unchecked Sendable {
+        var result: Result<[AVAssetTrack], Error> = .success([])
+    }
+    let box = Box()
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        do {
+            box.result = .success(try await asset.loadTracks(withMediaType: .audio))
+        } catch {
+            box.result = .failure(error)
+        }
+        done.signal()
+    }
+    done.wait()
+    return try box.result.get()
+}
+
+/// Mixes every audio track of a movie down to a 16 kHz mono 32-bit float
+/// WAV at `outputURL`, one sample buffer at a time, checking `isCancelled`
+/// between buffers like [convertAudio].
+private func convertMovie(
+    _ inputURL: URL,
+    to outputURL: URL,
+    isCancelled: @convention(c) () -> Int32
+) throws {
+    let asset = AVURLAsset(url: inputURL)
+    let tracks = try audioTracks(of: asset)
+    if tracks.isEmpty {
+        throw ImportError("The video has no sound to transcribe.")
+    }
+    let reader = try AVAssetReader(asset: asset)
+    let output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: [
+        AVFormatIDKey: kAudioFormatLinearPCM,
+        AVSampleRateKey: importSampleRate,
+        AVNumberOfChannelsKey: 1,
+        AVLinearPCMBitDepthKey: 32,
+        AVLinearPCMIsFloatKey: true,
+        AVLinearPCMIsBigEndianKey: false,
+        AVLinearPCMIsNonInterleaved: false,
+    ])
+    output.alwaysCopiesSampleData = false
+    guard reader.canAdd(output) else {
+        throw ImportError("Hushrelay could not read this video's sound.")
+    }
+    reader.add(output)
+    guard reader.startReading() else {
+        throw ImportError(reader.error?.localizedDescription ?? "Hushrelay could not read this video's sound.")
+    }
+    defer { reader.cancelReading() }
+    guard let format = AVAudioFormat(
+        commonFormat: .pcmFormatFloat32,
+        sampleRate: importSampleRate,
+        channels: 1,
+        interleaved: false
+    ) else {
+        throw ImportError("Hushrelay could not convert audio to 16 kHz.")
+    }
+    let file = try AVAudioFile(
+        forWriting: outputURL,
+        settings: wavSettings,
+        commonFormat: .pcmFormatFloat32,
+        interleaved: false
+    )
+    // The header is written when the file closes; do it before Rust reads it.
+    defer { file.close() }
+
+    var wroteFrames: AVAudioFramePosition = 0
+    var finished = false
+    while !finished {
+        if isCancelled() != 0 {
+            throw ImportError("Hushrelay is quitting; the audio was not imported.")
+        }
+        try autoreleasepool {
+            guard let sample = output.copyNextSampleBuffer() else {
+                finished = true
+                return
+            }
+            let frames = CMSampleBufferGetNumSamples(sample)
+            if frames <= 0 {
+                return
+            }
+            guard let buffer = AVAudioPCMBuffer(
+                pcmFormat: format,
+                frameCapacity: AVAudioFrameCount(frames)
+            ) else {
+                throw ImportError("Hushrelay ran out of memory converting this video's sound.")
+            }
+            buffer.frameLength = AVAudioFrameCount(frames)
+            let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(
+                sample,
+                at: 0,
+                frameCount: Int32(frames),
+                into: buffer.mutableAudioBufferList
+            )
+            guard status == noErr else {
+                throw ImportError("Hushrelay could not read this video's sound (\(status)).")
+            }
+            try file.write(from: buffer)
+            wroteFrames += AVAudioFramePosition(frames)
+        }
+    }
+    if reader.status == .failed {
+        throw ImportError(reader.error?.localizedDescription ?? "Hushrelay could not read this video's sound.")
+    }
+    if wroteFrames == 0 {
+        throw ImportError("The video has no sound to transcribe.")
     }
 }

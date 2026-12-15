@@ -20,22 +20,29 @@ final class MeetingRecorder {
         case noMicrophone
     }
 
+    enum Interruption: Equatable {
+        case began
+        case ended(shouldResume: Bool)
+    }
+
     private static let log = Logger(subsystem: "dev.hushrelay.ios", category: "meeting-recorder")
 
     private let engine = AVAudioEngine()
     private var writer: MeetingTurnWriter?
     private var observers: [NSObjectProtocol] = []
     private(set) var isRunning = false
-    /// Whether a phone call or another app has the microphone for now.
-    var onInterruption: ((Bool) -> Void)?
+    /// false while paused, by hand or by a call: no audio is heard.
+    private(set) var isListening = false
+    /// A phone call or another app took the microphone, or let go of it.
+    var onInterruption: ((Interruption) -> Void)?
     /// The microphone in use, as iOS names it ("iPhone Microphone").
     private(set) var inputName: String?
 
-    /// Starts the microphone; each finished turn goes to `onTurn` from any thread. `detector` cuts
-    /// turns shorter with speakers told apart (`MeetingTurnDetector.speakers`).
+    /// Starts the microphone; each finished turn goes to `onTurn` from any thread, timed by `clock`.
+    /// `detector` cuts turns shorter with speakers told apart (`MeetingTurnDetector.speakers`).
     func start(
         folder: URL,
-        startedAt: Date,
+        clock: MeetingSharedClock,
         detector: MeetingTurnDetector = MeetingTurnDetector(),
         onTurn: @escaping @Sendable (Turn) -> Void
     ) throws {
@@ -48,7 +55,7 @@ final class MeetingRecorder {
         try session.setActive(true)
         preferBuiltInMicrophone(session)
 
-        writer = MeetingTurnWriter(folder: folder, startedAt: startedAt, detector: detector, emit: onTurn)
+        writer = MeetingTurnWriter(folder: folder, clock: clock, detector: detector, emit: onTurn)
         do {
             try startEngine()
         } catch {
@@ -57,13 +64,37 @@ final class MeetingRecorder {
             throw error
         }
         isRunning = true
+        isListening = true
         installObservers()
+    }
+
+    /// Ends the turn being written and stops the microphone. A pause by hand also lets go of the
+    /// audio session, so iOS shows no microphone in use; a call's pause keeps it, to hear the call end.
+    func pause(releasingSession: Bool) {
+        guard isRunning else { return }
+        isListening = false
+        writer?.endTurn()
+        stopEngine()
+        if releasingSession {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    /// Starts the microphone again after a pause; throws while a call still has it.
+    func resume() throws {
+        guard isRunning else { return }
+        let session = AVAudioSession.sharedInstance()
+        try session.setActive(true)
+        preferBuiltInMicrophone(session)
+        try startEngine()
+        isListening = true
     }
 
     /// Stops the microphone and hands over the last turn.
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        isListening = false
         for token in observers { NotificationCenter.default.removeObserver(token) }
         observers = []
         stopEngine()
@@ -125,28 +156,19 @@ final class MeetingRecorder {
         case .began:
             // The audio between the last turn and now is kept: the turn ends here.
             writer?.endTurn()
-            onInterruption?(true)
+            onInterruption?(.began)
         case .ended:
-            guard options?.contains(.shouldResume) ?? true else { return }
-            resume()
+            onInterruption?(.ended(shouldResume: options?.contains(.shouldResume) ?? true))
         default:
             break
         }
     }
 
     private func configurationChanged() {
-        guard isRunning else { return }
+        guard isRunning, isListening else { return }
         writer?.endTurn()
-        resume()
-    }
-
-    private func resume() {
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setActive(true)
-            preferBuiltInMicrophone(session)
-            try startEngine()
-            onInterruption?(false)
+            try resume()
         } catch {
             Self.log.error("meeting_resume_failed code=\((error as NSError).code, privacy: .public)")
         }
@@ -163,7 +185,8 @@ nonisolated enum MeetingInput {
 /// Converts what the microphone gives to 16 kHz mono, keeps a short pre-roll of the silence
 /// before speech so a turn's first word isn't clipped, writes each turn to its own file, and ends
 /// it where `MeetingTurnDetector` says. `process` runs on the audio thread. Times come from the
-/// audio itself, re-anchored to the clock after an interruption.
+/// audio itself, re-anchored to the meeting's clock after a pause, which doesn't count paused time.
+/// With no clock (a file being imported) they are the audio's own, from its first frame.
 nonisolated final class MeetingTurnWriter: @unchecked Sendable {
     /// A turn with less sound than this never reaches the speech model.
     static let silentLevel: Float = 0.002
@@ -187,7 +210,7 @@ nonisolated final class MeetingTurnWriter: @unchecked Sendable {
 
     private let lock = NSLock()
     private let folder: URL
-    private let startedAt: Date
+    private let clock: MeetingSharedClock?
     private let emit: @Sendable (MeetingRecorder.Turn) -> Void
     private var file: AVAudioFile?
     private var fileURL: URL?
@@ -204,14 +227,15 @@ nonisolated final class MeetingTurnWriter: @unchecked Sendable {
 
     init(
         folder: URL,
-        startedAt: Date,
+        clock: MeetingSharedClock?,
         detector: MeetingTurnDetector = MeetingTurnDetector(),
         emit: @escaping @Sendable (MeetingRecorder.Turn) -> Void
     ) {
         self.folder = folder
-        self.startedAt = startedAt
+        self.clock = clock
         self.detector = detector
         self.emit = emit
+        if clock == nil { clockBaseMs = 0 }
     }
 
     func process(_ buffer: AVAudioPCMBuffer) {
@@ -223,7 +247,7 @@ nonisolated final class MeetingTurnWriter: @unchecked Sendable {
         for sample in UnsafeBufferPointer(start: samples, count: count) { sum += sample * sample }
         let level = (sum / Float(count)).squareRoot()
         if clockBaseMs == nil {
-            clockBaseMs = max(0, Int(Date().timeIntervalSince(startedAt) * 1000) - Self.ms(count))
+            clockBaseMs = max(0, (clock?.elapsedMs() ?? 0) - Self.ms(count))
             clockFrames = 0
         }
         let bufferStartMs = (clockBaseMs ?? 0) + Self.ms(clockFrames)

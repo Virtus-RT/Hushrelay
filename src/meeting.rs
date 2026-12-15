@@ -51,11 +51,13 @@ pub(crate) use os::{
 };
 pub(crate) use os::{open_folder, reveal};
 pub(crate) mod active;
+pub(crate) mod chat;
 mod delete;
 mod delta;
 mod echo;
 mod edit;
 mod entry;
+pub mod export_formats;
 mod export_name;
 mod finish;
 pub(crate) mod finished_events;
@@ -68,6 +70,7 @@ mod markdown;
 pub(crate) mod mcp;
 mod notes;
 mod notes_file;
+pub(crate) mod outcomes;
 pub mod query;
 pub mod radar;
 mod recording;
@@ -80,11 +83,13 @@ pub(crate) mod seen_calls;
 mod speakers;
 pub(crate) mod sweep;
 pub mod tags;
+pub mod templates;
 mod transcript;
 mod turn;
 mod warning;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod watcher;
+pub(crate) use watcher::imports_waiting;
 mod write;
 pub use capture::{TrackActivity, microphone_muted, track_activity, track_levels};
 #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -221,8 +226,9 @@ pub enum MeetingRequest {
     Toggle,
     /// Regenerate Apple Intelligence notes for a completed meeting.
     Summarize(String),
-    /// Import a local audio file as a meeting (macOS; Labs › Import audio).
-    Import(PathBuf),
+    /// Import local audio files as meetings, in order (macOS). One request
+    /// carries every chosen or dropped file.
+    Import(Vec<PathBuf>),
     /// Delete selected lines from a saved meeting's transcript
     /// (Labs › Delete transcript lines).
     DeleteTranscript {
@@ -296,6 +302,11 @@ pub struct MeetingManifest {
     /// rewrites know the copy is still the one it wrote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub export_sha256: Option<String>,
+    /// The exported Markdown was written with this meeting's line
+    /// (`export_name::mark`), so a file without it is not this meeting's.
+    /// Exports from before the line have none and are taken at their path.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub export_marked: bool,
     /// The notes file beside the transcript while Separate notes file
     /// wrote one, tracked so renames, Trash, and retention follow it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -317,6 +328,11 @@ pub struct MeetingManifest {
     /// `None` for the language dictation used when it was recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript_language: Option<String>,
+    /// The summary template this meeting was last asked to be summarized
+    /// with: a preset's id or a saved prompt's name (Labs › Summary
+    /// templates). `None` uses `meetings.summary_template`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_template: Option<String>,
     /// Imported from an audio file rather than recorded: one speaker track,
     /// labelled Speaker.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -547,11 +563,13 @@ pub fn record(
         chapters_refined: false,
         retention_applies: true,
         export_sha256: None,
+        export_marked: false,
         notes_export_path: None,
         notes_export_sha256: None,
         notes_export_removed: false,
         audio_removed_at_ms: None,
         transcript_language: None,
+        summary_template: None,
         imported: false,
         speakers: Speakers::default(),
         diarizer_version: None,
@@ -974,6 +992,7 @@ fn export_final_markdown_to(
             tracing::info!(path = %path.display(), "published meeting transcript");
             manifest.export_sha256 = file_sha256(&path);
             manifest.export_path = Some(path);
+            manifest.export_marked = true;
             manifest.export_error = None;
         }
         Err(error) => {
@@ -1181,10 +1200,11 @@ pub fn notes_markdown(notes: &MeetingNotes) -> String {
         .to_string()
 }
 
-/// The exported Markdown while it is still on disk: the file the pane's
-/// `Reveal Markdown` selects, and the one Trash takes with the recording.
+/// The exported Markdown while it is still on disk and still this meeting's
+/// ([`export_name::owned`]): the one Trash takes with the recording, and the
+/// only one a rename moves or a rewrite touches.
 fn exported_markdown(manifest: &MeetingManifest) -> Option<PathBuf> {
-    manifest.export_path.clone().filter(|path| path.exists())
+    export_name::owned(manifest)
 }
 
 /// What the Meetings pane's reveal action shows: the exported Markdown while
@@ -1200,7 +1220,10 @@ impl RevealTarget {
     /// file, else its `directory`. The pane labels the menu with it and the
     /// host reveals it, so the two can't disagree.
     pub fn for_meeting(manifest: &MeetingManifest, directory: &Path) -> Self {
-        match exported_markdown(manifest) {
+        // Only whether a file is there: the pane asks for every meeting each
+        // second, and revealing a file changes nothing, so the file is not
+        // opened to check it is still this meeting's.
+        match manifest.export_path.clone().filter(|path| path.exists()) {
             Some(path) => Self::Markdown(path),
             None => Self::Folder(directory.to_path_buf()),
         }
@@ -1412,6 +1435,9 @@ fn set_owner_only(_path: &Path, _directory: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tear_driver_tests;
 
 #[cfg(all(test, target_os = "macos"))]
 mod echo_replay_tests;

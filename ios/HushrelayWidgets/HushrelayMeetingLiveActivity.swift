@@ -3,8 +3,9 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// A meeting being recorded on this iPhone: the time it has run, how many moments were bookmarked,
-/// and Bookmark and Stop buttons, on the Lock Screen and in the Dynamic Island.
+/// A meeting being recorded on this iPhone: the time it has recorded, how many moments were bookmarked,
+/// and Bookmark, Pause or Resume (Labs › Pause meetings) and Stop buttons, on the Lock Screen and in the
+/// Dynamic Island.
 struct HushrelayMeetingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: HushrelayMeetingActivityAttributes.self) { context in
@@ -56,6 +57,7 @@ private struct MeetingBanner: View {
     }
 
     private var isLive: Bool { state.stage == .recording || state.stage == .paused }
+    private var showsTimer: Bool { state.stage == .recording || (state.stage == .paused && state.pausedAt != nil) }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -73,9 +75,9 @@ private struct MeetingBanner: View {
                 Text(title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(HushrelayTheme.textBase)
-                if state.stage == .recording {
+                if showsTimer {
                     HStack(spacing: 6) {
-                        Text(timerInterval: state.startedAt...Date.distantFuture, countsDown: false)
+                        Text(timerInterval: state.startedAt...Date.distantFuture, pauseTime: state.pausedAt, countsDown: false)
                             .monospacedDigit()
                         if state.moments > 0 {
                             Text("\(state.moments) bookmarked")
@@ -102,6 +104,9 @@ private struct MeetingBanner: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Bookmark this moment")
+                if state.canPause == true {
+                    pauseButton
+                }
                 Button(intent: StopHushrelayMeetingIntent()) {
                     Text("Stop")
                         .font(.system(size: 13, weight: .semibold))
@@ -116,5 +121,25 @@ private struct MeetingBanner: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var pauseButton: some View {
+        if state.stage == .paused {
+            Button(intent: ResumeHushrelayMeetingIntent()) { circle("play.fill") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Resume meeting")
+        } else {
+            Button(intent: PauseHushrelayMeetingIntent()) { circle("pause.fill") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Pause meeting")
+        }
+    }
+
+    private func circle(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(HushrelayTheme.textBase)
+            .frame(width: 34, height: 34)
+            .background(HushrelayTheme.layer02, in: Circle())
     }
 }

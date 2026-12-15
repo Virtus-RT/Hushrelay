@@ -95,6 +95,11 @@ enum HushrelayInbox {
     @discardableResult
     static func open(_ url: URL) -> Bool {
         guard url.isFileURL else { return false }
+        // Audio and video (Labs › Import audio and video) are transcribed, never read as a Hushrelay file.
+        if MeetingMediaKind.of(url) != nil {
+            DispatchQueue.main.async { MeetingMediaImporter.shared.opened(url) }
+            return true
+        }
         if isInInbox(url) {
             openInboxCopy(url)
             return true
@@ -114,20 +119,24 @@ enum HushrelayInbox {
     }
 
     /// Clears copies a sheet never got to delete (Hushrelay ended while it showed). Inbox copies
-    /// are cleared only once they are an hour old, so a file that is arriving now stays.
+    /// are cleared only once they have been there an hour, so a file that is arriving now stays.
+    /// iOS's copy keeps the original's modification and creation dates, so a recording made last
+    /// week would look old the moment it arrives: its age is counted from when it was added.
     static func sweep(
         now: Date = Date(),
         privateFolder: URL = Self.privateFolderUrl,
         inboxFolders: [URL] = Self.inboxFolderUrls
     ) {
         try? FileManager.default.removeItem(at: privateFolder)
+        let keys: Set<URLResourceKey> = [.addedToDirectoryDateKey, .contentModificationDateKey]
         for inbox in inboxFolders {
             guard let files = try? FileManager.default.contentsOfDirectory(
-                at: inbox, includingPropertiesForKeys: [.contentModificationDateKey]
+                at: inbox, includingPropertiesForKeys: Array(keys)
             ) else { continue }
             for file in files {
-                let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                if let modified, now.timeIntervalSince(modified) < 3600 { continue }
+                let values = try? file.resourceValues(forKeys: keys)
+                let arrived = values?.addedToDirectoryDate ?? values?.contentModificationDate
+                if let arrived, now.timeIntervalSince(arrived) < 3600 { continue }
                 try? FileManager.default.removeItem(at: file)
             }
         }
@@ -395,17 +404,6 @@ enum HushrelayInbox {
     }
 
     private static func present(_ opened: Opened?, onClose: @escaping () -> Void) {
-        let scene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }
-            ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        guard var top = scene?.keyWindow?.rootViewController ?? scene?.windows.first?.rootViewController else {
-            onClose()
-            return
-        }
-        while let presented = top.presentedViewController, !presented.isBeingDismissed {
-            top = presented
-        }
         let view: AnyView
         switch opened {
         case nil:
@@ -415,9 +413,26 @@ enum HushrelayInbox {
         case .meeting(let result):
             view = AnyView(MeetingReviewSheet(result: result, controller: .shared, onClose: onClose))
         }
+        if !presentOnTop(view) { onClose() }
+    }
+
+    /// Shows `view` as a sheet over whatever is on screen; false when there is no window yet.
+    @discardableResult
+    static func presentOnTop(_ view: some View) -> Bool {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+            ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        guard var top = scene?.keyWindow?.rootViewController ?? scene?.windows.first?.rootViewController else {
+            return false
+        }
+        while let presented = top.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
         let controller = UIHostingController(rootView: view)
         controller.overrideUserInterfaceStyle = .dark
         top.present(controller, animated: true)
+        return true
     }
 }
 

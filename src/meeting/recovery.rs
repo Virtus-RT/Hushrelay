@@ -72,6 +72,7 @@ impl PendingFinals {
         if !self.swept {
             self.swept = true;
             super::sweep::remove_orphaned_imports();
+            super::sweep::forget_settled_import_audio();
         }
         // A pass that stopped for a recording is offered again once Hushrelay is
         // idle, so a backlog never competes with live audio.
@@ -279,6 +280,7 @@ pub(super) fn recover(id: &str) -> Result<Option<MeetingManifest>> {
             manifest.error = Some("no meeting audio was captured".into());
             stamp_ended(&mut manifest, now_ms());
             write_manifest(&directory, &manifest)?;
+            super::finish::forget_imported_audio(&directory, &mut manifest)?;
             tracing::warn!(
                 meeting = id,
                 "a meeting left unfinished has no recoverable audio"
@@ -314,7 +316,7 @@ fn attempts(directory: &Path) -> u32 {
         .unwrap_or_else(|| u32::from(path.exists()))
 }
 
-fn write_attempt(directory: &Path) -> Result<()> {
+pub(super) fn write_attempt(directory: &Path) -> Result<()> {
     let count = attempts(directory)
         .saturating_add(1)
         .min(MAX_RECOVERY_ATTEMPTS);
@@ -365,7 +367,7 @@ pub(super) fn discard_refused_start(directory: &Path) {
 
 /// Settles a marker left by the last allowed recovery attempt. The meeting
 /// keeps its audio but is never handed to the model again.
-fn settle_attempt(directory: &Path, manifest: &mut MeetingManifest) -> Result<bool> {
+pub(super) fn settle_attempt(directory: &Path, manifest: &mut MeetingManifest) -> Result<bool> {
     if !attempt_path(directory).exists() {
         return Ok(false);
     }
@@ -375,6 +377,8 @@ fn settle_attempt(directory: &Path, manifest: &mut MeetingManifest) -> Result<bo
     write_manifest(directory, manifest)?;
     let _ = fs::remove_file(directory.join(FINAL_PENDING_FILE));
     clear_attempt(directory);
+    // Abandoned for good, so an import's audio goes.
+    super::finish::forget_imported_audio(directory, manifest)?;
     tracing::warn!(
         meeting = manifest.id,
         "a meeting's recovery did not finish twice; it will not be retried"
@@ -643,11 +647,13 @@ mod tests {
             chapters_refined: false,
             retention_applies: true,
             export_sha256: None,
+            export_marked: false,
             notes_export_path: None,
             notes_export_sha256: None,
             notes_export_removed: false,
             audio_removed_at_ms: None,
             transcript_language: None,
+            summary_template: None,
             imported: false,
             speakers: Default::default(),
             diarizer_version: None,
@@ -896,6 +902,27 @@ mod tests {
             !wants_recovery(&directory, &settled),
             "the audio that killed two recoveries is never tried again"
         );
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn an_import_whose_recovery_died_twice_loses_its_decoded_audio() {
+        let directory = temporary("attempt-import");
+        let mut imported = manifest("died-import", MeetingStatus::Transcribing);
+        imported.imported = true;
+        write_manifest(&directory, &imported).unwrap();
+        fs::write(directory.join(&imported.system.file), b"decoded").unwrap();
+        fs::write(directory.join(&imported.microphone.file), b"empty").unwrap();
+        write_attempt(&directory).unwrap();
+        write_attempt(&directory).unwrap();
+
+        let mut meeting = read_manifest(&directory).unwrap();
+        assert!(settle_attempt(&directory, &mut meeting).unwrap());
+        let settled = read_manifest(&directory).unwrap();
+        assert_eq!(settled.status, MeetingStatus::Interrupted);
+        assert!(settled.audio_removed_at_ms.is_some());
+        assert!(!directory.join(&settled.system.file).exists());
+        assert!(!directory.join(&settled.microphone.file).exists());
         fs::remove_dir_all(directory).unwrap();
     }
 

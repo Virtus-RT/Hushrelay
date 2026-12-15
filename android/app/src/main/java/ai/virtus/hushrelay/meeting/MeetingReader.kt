@@ -15,7 +15,7 @@ import kotlin.math.abs
  * every entry that breaks a rule is skipped with a reason and the rest is read. */
 internal object MeetingReader {
     private val known = setOf("format", "version", "madeBy", "id", "title", "start", "durationMs", "device", "callApp",
-        "cleanup", "speakers", "segments", "summarizer", "summary", "chapters", "chaptersRefined")
+        "cleanup", "speakers", "segments", "summarizer", "summary", "chapters", "chaptersRefined", "tags", "moments", "templateName")
 
     fun read(bytes: ByteArray): MeetingRead {
         if (bytes.size > MeetingFormat.MAX_BYTES) return MeetingRead.Refused("tooLarge")
@@ -78,8 +78,15 @@ internal object MeetingReader {
             (value as? Json.Bool)?.value ?: run { skipped += MeetingSkip("chaptersRefined", "badField"); null }
         } ?: false
 
+        val tags = top["tags"]?.let { tags(it, skipped) }.orEmpty()
+        val moments = top["moments"]?.let { moments(it, durationMs, summary?.decisions.orEmpty(), skipped) }.orEmpty()
+        val templateName = top["templateName"]?.let { value ->
+            (value as? Json.Str)?.value?.let(WordsText::line)?.takeIf { lineProblem(it, MeetingFormat.MAX_TEMPLATE_NAME) == null }
+                ?: run { skipped += MeetingSkip("templateName", "badField"); null }
+        }
+
         val meeting = MeetingFile(id, MeetingStart(utcMs, offset.toInt(), zone), durationMs, title, device, callApp, cleanup, speakers,
-            segments, summarizer, summary, chapters, refined)
+            segments, summarizer, summary, chapters, refined, tags, moments, templateName)
         return MeetingRead.Read(version, version > MeetingFormat.VERSION, app, appVersion, meeting, skipped)
     }
 
@@ -262,6 +269,57 @@ internal object MeetingReader {
                 lineOf(value, MeetingFormat.MAX_OWNER) ?: run { skipped += MeetingSkip("$path.owner", "badField"); null }
             }
             read += MeetingNextStep(text, owner)
+        }
+        return read
+    }
+
+    /** Version 2's tags: a tag needs no letter, only something, and each key once. */
+    private fun tags(part: Json, skipped: MutableList<MeetingSkip>): List<String> {
+        if (part !is Json.Arr) { skipped += MeetingSkip("tags", "badPart"); return emptyList() }
+        val read = ArrayList<String>()
+        val keys = HashSet<String>()
+        for ((index, entry) in part.items.withIndex()) {
+            val path = "tags[$index]"
+            if (read.size >= MeetingFormat.MAX_TAGS) { skipped += MeetingSkip(path, "overLimit"); continue }
+            val raw = (entry as? Json.Str)?.value
+            if (raw == null) { skipped += MeetingSkip(path, "badEntry"); continue }
+            val tag = WordsText.line(raw)
+            val problem = when {
+                WordsText.lineHidden(tag) -> "hiddenCharacters"
+                tag.isEmpty() -> "noLetters"
+                WordsText.length(tag) > MeetingFormat.MAX_TAG -> "tooLong"
+                WordsText.key(tag) in keys -> "duplicate"
+                else -> null
+            }
+            if (problem != null) { skipped += MeetingSkip(path, problem); continue }
+            keys += WordsText.key(tag)
+            read += tag
+        }
+        return read
+    }
+
+    /** Version 2's moments, checked like chapters; a decision's text must be one of the summary's decisions. */
+    private fun moments(part: Json, durationMs: Long, decisions: List<String>, skipped: MutableList<MeetingSkip>): List<MeetingMoment> {
+        if (part !is Json.Arr) { skipped += MeetingSkip("moments", "badPart"); return emptyList() }
+        val decided = decisions.mapTo(HashSet(), WordsText::key)
+        val read = ArrayList<MeetingMoment>()
+        for ((index, entry) in part.items.withIndex()) {
+            val path = "moments[$index]"
+            fun skip(reason: String) { skipped += MeetingSkip(path, reason) }
+            if (read.size >= MeetingFormat.MAX_MOMENTS) { skip("overLimit"); continue }
+            val members = (entry as? Json.Obj)?.members
+            val atMs = whole(members?.get("atMs"))?.takeIf { it >= 0 }
+            val kind = (members?.get("kind") as? Json.Str)?.value?.takeIf { it == "bookmark" || it == "decision" }
+            val rawText = members?.get("text")
+            if (members == null || atMs == null || kind == null || (rawText != null && rawText !is Json.Str) ||
+                (kind == "decision" && rawText == null)) { skip("badEntry"); continue }
+            val text = (rawText as? Json.Str)?.value?.let(WordsText::line)
+            val problem = text?.let { lineProblem(it, MeetingFormat.MAX_MOMENT_TEXT) }
+                ?: if (atMs > durationMs || (read.isNotEmpty() && atMs < read.last().atMs)) "badTiming"
+                else if (kind == "decision" && WordsText.key(text.orEmpty()) !in decided) "badEntry" else null
+            if (problem != null) { skip(problem); continue }
+            unknown(members, setOf("atMs", "kind", "text"), path, skipped)
+            read += MeetingMoment(atMs, kind, text)
         }
         return read
     }

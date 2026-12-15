@@ -101,7 +101,7 @@ class MeetingRecordingTest {
         assertEquals(listOf("Vi ses på måndag då.", "Det blir bra."), again.segments(s.id).map { it.cleaned })
         assertEquals("not finished: the file is not made yet", null, again.load(s.id))
 
-        val recovered = again.recover { null }
+        val recovered = again.recover { false }
         assertEquals(1, recovered.size)
         val done = recovered.single()
         assertTrue(done.finished)
@@ -125,7 +125,7 @@ class MeetingRecordingTest {
         val store = MeetingStore(folder.newFolder("meetings"))
         val s = state()
         store.create(s)
-        assertEquals(emptyList<MeetingState>(), store.recover { s.id })
+        assertEquals(emptyList<MeetingState>(), store.recover { it == s.id })
         assertFalse(store.state(s.id)!!.finished)
     }
 

@@ -1,16 +1,19 @@
 //! The FoundationModels adapter: Apple's on-device language model behind a
 //! small C bridge in `apple_intelligence.swift`.
 
-use std::ffi::{CStr, CString, c_char};
+use std::ffi::{CStr, CString, c_char, c_void};
 use std::ptr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
+use crate::meeting::chat::{Claim, Reader};
 use crate::meeting::generator::{
-    GeneratedChapter, GeneratedChapterLines, GeneratedNotes, GenerationError,
+    GeneratedChapter, GeneratedChapterLines, GeneratedNotes, GeneratedOutcomes, GenerationError,
 };
+
+type ChatTool = extern "C" fn(*const c_void, i32, *const c_char, i64, i64) -> *mut c_char;
 
 unsafe extern "C" {
     fn hushrelay_apple_intelligence_availability() -> i32;
@@ -23,6 +26,12 @@ unsafe extern "C" {
         error: *mut *mut c_char,
     ) -> *mut c_char;
     fn hushrelay_apple_intelligence_chapter(
+        instructions: *const c_char,
+        prompt: *const c_char,
+        timeout_ms: u64,
+        error: *mut *mut c_char,
+    ) -> *mut c_char;
+    fn hushrelay_apple_intelligence_outcomes(
         instructions: *const c_char,
         prompt: *const c_char,
         timeout_ms: u64,
@@ -41,7 +50,20 @@ unsafe extern "C" {
         timeout_ms: u64,
         error: *mut *mut c_char,
     ) -> *mut c_char;
+    #[allow(clippy::too_many_arguments)]
+    fn hushrelay_apple_intelligence_chat(
+        instructions: *const c_char,
+        prompt: *const c_char,
+        context: *const c_void,
+        tool: ChatTool,
+        free: extern "C" fn(*mut c_char),
+        release: extern "C" fn(*const c_void),
+        timeout_ms: u64,
+        error: *mut *mut c_char,
+    ) -> *mut c_char;
     fn hushrelay_apple_intelligence_prewarm(instructions: *const c_char);
+    fn hushrelay_apple_intelligence_pressure() -> i32;
+    fn hushrelay_apple_intelligence_supports_language(language: *const c_char) -> bool;
     fn hushrelay_apple_intelligence_free_string(string: *mut c_char);
 }
 
@@ -153,6 +175,20 @@ pub fn generate_chapter(
     })
 }
 
+/// One part of a meeting's decisions and next steps.
+pub fn generate_outcomes(
+    instructions: &str,
+    prompt: &str,
+    timeout: Duration,
+) -> Result<GeneratedOutcomes, GenerationError> {
+    call(instructions, prompt, |instructions, prompt, error| {
+        // SAFETY: Both strings outlive the call and the bridge writes only `error`.
+        unsafe {
+            hushrelay_apple_intelligence_outcomes(instructions, prompt, timeout_ms(timeout), error)
+        }
+    })
+}
+
 /// The L numbers of the lines about the chapter after a boundary.
 pub fn generate_chapter_lines(
     instructions: &str,
@@ -197,6 +233,107 @@ pub fn generate_text(
         }
     })
     .map(|generated: GeneratedText| generated.text)
+}
+
+/// Why the model should wait now: this Mac is hot, or in Low Power Mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Pressure {
+    Hot,
+    LowPower,
+}
+
+pub fn pressure() -> Option<Pressure> {
+    // SAFETY: A synchronous property read without arguments.
+    match unsafe { hushrelay_apple_intelligence_pressure() } {
+        1 => Some(Pressure::Hot),
+        2 => Some(Pressure::LowPower),
+        _ => None,
+    }
+}
+
+/// Whether the on-device model writes in `language` (BCP 47).
+pub fn supports_language(language: &str) -> bool {
+    let Ok(language) = CString::new(language) else {
+        return true;
+    };
+    // SAFETY: The string outlives the call, which only reads it.
+    unsafe { hushrelay_apple_intelligence_supports_language(language.as_ptr()) }
+}
+
+/// Labs › Chat with a meeting: one answer whose two tools read the meeting
+/// through `reader`. Blocks for at most `timeout`. The bridge holds its own
+/// reference to `reader` until Swift drops the session, so a tool call that
+/// outlives a timeout still reads valid memory.
+pub fn chat(
+    instructions: &str,
+    prompt: &str,
+    reader: Arc<Reader>,
+    timeout: Duration,
+) -> Result<Vec<Claim>, GenerationError> {
+    #[derive(Deserialize)]
+    struct GeneratedChat {
+        sentences: Vec<Claim>,
+    }
+    call(instructions, prompt, |instructions, prompt, error| {
+        let context = Arc::into_raw(reader).cast::<c_void>();
+        // SAFETY: Both strings outlive the call. `context` is an `Arc<Reader>`
+        // the bridge releases exactly once through `chat_release`.
+        unsafe {
+            hushrelay_apple_intelligence_chat(
+                instructions,
+                prompt,
+                context,
+                chat_tool,
+                chat_free,
+                chat_release,
+                timeout_ms(timeout),
+                error,
+            )
+        }
+    })
+    .map(|generated: GeneratedChat| generated.sentences)
+}
+
+/// A tool call from the bridge: kind 0 searches `words`, any other reads
+/// lines `from` to `to`.
+extern "C" fn chat_tool(
+    context: *const c_void,
+    kind: i32,
+    words: *const c_char,
+    from: i64,
+    to: i64,
+) -> *mut c_char {
+    // SAFETY: `context` came from `Arc::into_raw` in `chat` and stays alive
+    // until `chat_release`, which the bridge calls only after its last tool.
+    let reader = unsafe { &*context.cast::<Reader>() };
+    let answer = if kind == 0 {
+        let words = if words.is_null() {
+            String::new()
+        } else {
+            // SAFETY: The bridge passes a NUL-terminated string that outlives the call.
+            unsafe { CStr::from_ptr(words) }
+                .to_string_lossy()
+                .into_owned()
+        };
+        reader.search(&words)
+    } else {
+        reader.read(from, to)
+    };
+    CString::new(answer.replace('\0', ""))
+        .map(CString::into_raw)
+        .unwrap_or(ptr::null_mut())
+}
+
+extern "C" fn chat_free(answer: *mut c_char) {
+    if !answer.is_null() {
+        // SAFETY: Every non-null answer came from `CString::into_raw` in `chat_tool`.
+        drop(unsafe { CString::from_raw(answer) });
+    }
+}
+
+extern "C" fn chat_release(context: *const c_void) {
+    // SAFETY: The bridge releases the reference `chat` leaked exactly once.
+    drop(unsafe { Arc::from_raw(context.cast::<Reader>()) });
 }
 
 /// Asks the system to load the on-device model with `instructions` in the

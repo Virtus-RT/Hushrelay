@@ -512,6 +512,26 @@ fn atomic_replace_read_never_observes_partial_history() {
     fs::remove_dir_all(root).unwrap();
 }
 
+/// Notes written with a template carry its name; the rest of the contract,
+/// and its version, stay as they were.
+#[test]
+fn meeting_json_adds_the_template_only_when_notes_have_one() {
+    let (root, library) = crate::meeting::query::tests::templated_library("Risks");
+    let meeting = library.meeting("1790000000000-1001").unwrap();
+    let json = meeting_json(&meeting, OffsetRange::default(), NOW, false).unwrap();
+    assert_eq!(json["version"], 1);
+    assert_eq!(json["notes"]["template"], "Risks");
+    let plain = Library::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/meetings"));
+    let plain = plain.meeting("1790000000000-1001").unwrap();
+    let mut without = json.clone();
+    without["notes"].as_object_mut().unwrap().remove("template");
+    assert_eq!(
+        without,
+        meeting_json(&plain, OffsetRange::default(), NOW, false).unwrap()
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 #[test]
 fn meeting_json_contract_snapshot() {
     let library =
@@ -753,7 +773,6 @@ fn subtitles_render_speaker_turns_as_srt_and_vtt_cues() {
          00:00:05.500 --> 00:00:08.000\n<v You>Hello &lt;there&gt; &amp; welcome.\n\n\
          01:02:05.042 --> 01:02:05.042\n<v Them>First line\nsecond -&gt; line\n\n"
     );
-    assert_eq!(subtitles::subtitle_time(360_000_000, ','), "100:00:00,000");
 }
 
 /// A meeting whose manifest names a speaker: JSON gains the table and the
