@@ -49,7 +49,7 @@ jq -e --arg worker "$worker" --arg host "$host" --arg bucket "$bucket" '
   and ((.compatibilityFlags // []) | all(type == "string"))
   and .assets == {runWorkerFirst: true}
   and .triggers == [
-    {type: "fetch", pattern: "\($host)/*", zone: $host}
+    {type: "fetch", pattern: "\($host)/*", zone: "hushrelay.dev"}
   ]
   and .workersDev == false
   and .previewUrls == false

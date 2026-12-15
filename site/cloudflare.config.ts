@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
         CANONICAL_HOST: bindings.text(host),
       },
       triggers: [
-        triggers.fetch({ pattern: `${host}/*`, zone: host }),
+        triggers.fetch({ pattern: `${host}/*`, zone: "hushrelay.dev" }),
       ],
       workersDev: false,
       previewUrls: false,
