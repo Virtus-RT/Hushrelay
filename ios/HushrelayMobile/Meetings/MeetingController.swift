@@ -133,6 +133,8 @@ final class MeetingController {
     func recoverAtLaunch() {
         store.recoverInterrupted()
         Self.sweepAudio()
+        // This process records nothing yet: an activity left by one that ended is stale.
+        Task { await HushrelayMeetingActivityEnder.endAll() }
         load()
     }
 
@@ -144,7 +146,10 @@ final class MeetingController {
     func handle(_ command: HushrelayMeetingCommand) async {
         switch command {
         case .start: await start()
-        case .stop: await stop()
+        case .stop:
+            // No meeting is being recorded in this process (it was relaunched, or ended already):
+            // Stop still clears the Live Activity a dead recording left on the Lock Screen.
+            if phase == .recording { await stop() } else if phase == .idle { await HushrelayMeetingActivityEnder.endAll() }
         case .toggle: if phase == .recording { await stop() } else { await start() }
         case .bookmark: bookmark()
         case .pause: pauseByHand()

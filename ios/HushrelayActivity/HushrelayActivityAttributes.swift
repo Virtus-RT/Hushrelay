@@ -108,17 +108,42 @@ nonisolated enum HushrelayMeetingCommand: String, Codable, Sendable {
 }
 
 /// Bridges the meeting's Live Activity buttons, controls and shortcuts back into the main app's controller.
+/// An intent can run before the controller has registered (Hushrelay was relaunched in the background
+/// to run it), so a command that finds no handler waits here, and registering replays it.
 actor HushrelayMeetingCommandBus {
     static let shared = HushrelayMeetingCommandBus()
 
-    private var handler: (@MainActor @Sendable (HushrelayMeetingCommand) async -> Void)?
+    /// A command older than this belongs to a press nobody is waiting on any more.
+    static let pendingLifetime: TimeInterval = 60
 
-    func register(_ handler: @escaping @MainActor @Sendable (HushrelayMeetingCommand) async -> Void) {
+    private var handler: (@MainActor @Sendable (HushrelayMeetingCommand) async -> Void)?
+    private var pending: [(command: HushrelayMeetingCommand, at: Date)] = []
+
+    func register(_ handler: @escaping @MainActor @Sendable (HushrelayMeetingCommand) async -> Void) async {
         self.handler = handler
+        let waiting = pending.filter { Date().timeIntervalSince($0.at) < Self.pendingLifetime }
+        pending = []
+        for entry in waiting { await handler(entry.command) }
     }
 
     func dispatch(_ command: HushrelayMeetingCommand) async {
-        await handler?(command)
+        guard let handler else {
+            pending.append((command, Date()))
+            // Nothing can record or stop a meeting without the controller, but Stop must still
+            // take its Live Activity down so the button never leaves a dead recording on screen.
+            if command == .stop { await HushrelayMeetingActivityEnder.endAll() }
+            return
+        }
+        await handler(command)
+    }
+}
+
+/// Ends every meeting Live Activity: Stop's fallback when no recording is running in this process.
+nonisolated enum HushrelayMeetingActivityEnder {
+    static func endAll() async {
+        for activity in Activity<HushrelayMeetingActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
     }
 }
 
