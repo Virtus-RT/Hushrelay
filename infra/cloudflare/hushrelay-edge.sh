@@ -5,9 +5,8 @@
 #
 # - R2 bucket hushrelay-release, public at https://dl.hushrelay.dev, so
 #   https://dl.hushrelay.dev/release/hushrelay/desktop/<channel>.json answers
-#   (the object key is release/hushrelay/desktop/<channel>.json). The release
-#   service Worker (docs/plans/release-service.md) is not deployed on this
-#   account yet; until it is, the bucket is the read side only.
+#   (the object key is release/hushrelay/desktop/<channel>.json). The Release
+#   workflow's publish job writes it directly (.github/release/release-service.sh).
 # - R2 bucket hushrelay-production-files, which both site Workers bind as
 #   FILES (.github/release/deploy-site.sh); cf deploy fails on a missing
 #   named bucket.

@@ -13,10 +13,9 @@ name: Deploy
 #   environment and no secrets, and uploads the Worker's Build Output with a
 #   SHA256SUMS whose digest it reports.
 # - deploy runs in the mode's environment (dev or production, each
-#   admitting only its own branch) and mints a
-#   short-lived Cloudflare token for that mode's Worker from the token issuer
-#   after assuming the environment's role, github/hex-<mode> (left unrenamed:
-#   the IAM role and its trust policy live outside this repository)
+#   admitting only its own branch), assumes the environment's role,
+#   github/hushrelay-<mode> (infra/aws/hushrelay-release.yml), and reads the
+#   scoped Cloudflare deploy token from AWS Secrets Manager
 #   (.github/release/cloudflare-token.sh). The AWS session is a step output
 #   given only to the token step, and the token only to the Deploy step. It
 #   checks out only .github/release/, verifies the artifact against that
@@ -100,6 +99,7 @@ jobs:
       cancel-in-progress: false
     env:
       MODE: ${{ github.ref_name == 'production' && 'production' || 'dev' }}
+      CLOUDFLARE_ACCOUNT_ID: 85522117cac12c33f09aaafef7da2190
     steps:
       - name: Require the branch for the mode
         env:
@@ -144,15 +144,12 @@ jobs:
       - name: Cloudflare token
         id: cloudflare-token
         env:
-          CLOUDFLARE_TOKEN_URL: ${{ vars.CLOUDFLARE_TOKEN_URL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
         run: bash .github/release/cloudflare-token.sh
       - name: Deploy
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.cloudflare-token.outputs.token }}
         run: bash .github/release/deploy-site.sh "$MODE" "$RUNNER_TEMP/in/site-$MODE"
 

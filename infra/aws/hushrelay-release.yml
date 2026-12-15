@@ -1,21 +1,24 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Hushrelay release secrets (macOS, iOS, Android Play, Cloudflare). Customer managed KMS key, Secrets Manager
-  secrets, and one GitHub OIDC role that reads only those secrets during release jobs on the dev branch.
+  Hushrelay release secrets (macOS, iOS, Android Play, Linux signing, R2 publish, Cloudflare). Customer managed KMS
+  key, Secrets Manager secrets, the GitHub OIDC role of the release jobs on dev, and the GitHub OIDC roles of the
+  site deploys on dev and production.
 
 Metadata:
   com.aws.cloudformation.Context:
     why: >-
-      The release workflow signs, notarizes and staples Hushrelay.app, and ships the iOS, Android Play and Cloudflare
-      parts. It reads the six hushrelay/release/* secrets (apple-signing-certificate, apple-notary-key,
-      apple-distribution-certificate, google-play-service-account, google-play-upload-keystore,
-      cloudflare-deploy-token) from Secrets Manager through OIDC as role/github/hushrelay-release, never from a GitHub
-      secret, so the repository can go private and use any runner. Windows is unsigned by policy and has no secret here.
+      The release workflow signs, notarizes and staples Hushrelay.app, signs the Linux executables, publishes to R2
+      bucket hushrelay-release, and ships the iOS and Android Play parts. It reads its hushrelay/release/* secrets
+      (apple-signing-certificate, apple-notary-key, apple-distribution-certificate, google-play-service-account,
+      google-play-upload-keystore, linux-signing-key, r2-publish-credentials) from Secrets Manager through OIDC as
+      role/github/hushrelay-release, never from a GitHub secret, so the repository can go private and use any runner.
+      The Deploy workflow reads only cloudflare-deploy-token, as role/github/hushrelay-dev or
+      role/github/hushrelay-production. Windows is unsigned by policy and has no secret here.
     must:
-      - The role trusts one repository by environment subject (immutable format), repository and owner ids and the dev ref, with StringEquals only.
-      - The role reads only the six hushrelay/release/* secrets, and decrypts only through Secrets Manager for them.
-      - Each secret denies GetSecretValue to every principal except the release role. No stack resource holds a value.
-      - The values are put once by the owner, from a file, never printed (see docs/releasing.md).
+      - Each role trusts one repository by environment subject (immutable format), repository and owner ids and its one ref, with StringEquals only.
+      - Each role reads only its own secrets, and decrypts only through Secrets Manager for them.
+      - Each secret denies GetSecretValue to every principal except the roles that use it. No stack resource holds a value.
+      - The values are put from a file, never printed (see docs/releasing.md).
 
 Parameters:
   GitSha:
@@ -50,6 +53,14 @@ Parameters:
     Default: release
     AllowedPattern: "^[A-Za-z0-9_.-]+$"
 
+Mappings:
+  # The Deploy workflow's two modes: GitHub environment and the one branch it deploys from.
+  SiteDeploy:
+    dev:
+      Ref: refs/heads/dev
+    production:
+      Ref: refs/heads/production
+
 Resources:
   ReleaseKey:
     Type: AWS::KMS::Key
@@ -78,7 +89,10 @@ Resources:
               StringEquals:
                 kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
               ArnEquals:
-                aws:PrincipalArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/github/hushrelay-release
+                aws:PrincipalArn:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/github/hushrelay-release
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/github/hushrelay-dev
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/github/hushrelay-production
       Tags:
         - Key: git_sha
           Value: !Ref GitSha
@@ -155,7 +169,36 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Name: hushrelay/release/cloudflare-deploy-token
-      Description: Scoped Cloudflare API token for hushrelay.dev site, release service, and R2 mailbox deploys.
+      Description: >-
+        Cloudflare API token of account 85522117cac12c33f09aaafef7da2190 for the site deploys - Workers scripts, R2
+        read, and Workers routes, zone read and DNS on the hushrelay.dev zone only.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  LinuxSigningKeySecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/linux-signing-key
+      Description: >-
+        ed25519 private key (PEM) that signs each Linux executable; public key .github/release/linux-signing.pub.
+      KmsKeyId: !GetAtt ReleaseKey.Arn
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  R2PublishCredentialsSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: hushrelay/release/r2-publish-credentials
+      Description: >-
+        R2 S3 credentials JSON (access_key_id, secret_access_key) of a Cloudflare token that reads and writes only
+        bucket hushrelay-release.
       KmsKeyId: !GetAtt ReleaseKey.Arn
       Tags:
         - Key: git_sha
@@ -254,6 +297,42 @@ Resources:
       ResourcePolicy:
         Version: "2012-10-17"
         Statement:
+          - Sid: OnlyTheSiteDeployRolesRead
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn:
+                  - !GetAtt SiteDeployDevRole.Arn
+                  - !GetAtt SiteDeployProductionRole.Arn
+
+  LinuxSigningKeySecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref LinuxSigningKeySecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyTheReleaseRoleReads
+            Effect: Deny
+            Principal: "*"
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt ReleaseRole.Arn
+
+  R2PublishCredentialsSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref R2PublishCredentialsSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
           - Sid: OnlyTheReleaseRoleReads
             Effect: Deny
             Principal: "*"
@@ -268,7 +347,7 @@ Resources:
     Properties:
       Path: /github/
       RoleName: hushrelay-release
-      Description: GitHub Actions role of the Hushrelay release jobs on dev. It reads the two Apple secrets only.
+      Description: GitHub Actions role of the Hushrelay release jobs on dev. It reads the release secrets only.
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -298,7 +377,8 @@ Resources:
                   - !Ref AppleDistributionCertificateSecret
                   - !Ref GooglePlayServiceAccountSecret
                   - !Ref GooglePlayUploadKeystoreSecret
-                  - !Ref CloudflareDeployTokenSecret
+                  - !Ref LinuxSigningKeySecret
+                  - !Ref R2PublishCredentialsSecret
               # Secrets Manager decrypts with the encryption context SecretARN = the secret ARN.
               - Sid: DecryptTheReleaseSecretsThroughSecretsManager
                 Effect: Allow
@@ -309,6 +389,90 @@ Resources:
                     kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
                   StringLike:
                     kms:EncryptionContext:SecretARN: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:hushrelay/release/*
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  SiteDeployDevRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /github/
+      RoleName: hushrelay-dev
+      Description: GitHub Actions role of the Hushrelay site deploy from dev. It reads the Cloudflare deploy token only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:environment:dev
+                token.actions.githubusercontent.com:repository_id: !Ref GitHubRepositoryId
+                token.actions.githubusercontent.com:repository_owner_id: !Ref GitHubRepositoryOwnerId
+                token.actions.githubusercontent.com:ref: !FindInMap [SiteDeploy, dev, Ref]
+      Policies:
+        - PolicyName: hushrelay-dev
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadTheCloudflareDeployToken
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CloudflareDeployTokenSecret
+              - Sid: DecryptTheCloudflareDeployTokenThroughSecretsManager
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt ReleaseKey.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
+                    kms:EncryptionContext:SecretARN: !Ref CloudflareDeployTokenSecret
+      Tags:
+        - Key: git_sha
+          Value: !Ref GitSha
+
+  SiteDeployProductionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /github/
+      RoleName: hushrelay-production
+      Description: GitHub Actions role of the Hushrelay site deploy from production. It reads the Cloudflare deploy token only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:environment:production
+                token.actions.githubusercontent.com:repository_id: !Ref GitHubRepositoryId
+                token.actions.githubusercontent.com:repository_owner_id: !Ref GitHubRepositoryOwnerId
+                token.actions.githubusercontent.com:ref: !FindInMap [SiteDeploy, production, Ref]
+      Policies:
+        - PolicyName: hushrelay-production
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadTheCloudflareDeployToken
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CloudflareDeployTokenSecret
+              - Sid: DecryptTheCloudflareDeployTokenThroughSecretsManager
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt ReleaseKey.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
+                    kms:EncryptionContext:SecretARN: !Ref CloudflareDeployTokenSecret
       Tags:
         - Key: git_sha
           Value: !Ref GitSha
@@ -328,3 +492,11 @@ Outputs:
     Value: !Ref GooglePlayUploadKeystoreSecret
   CloudflareDeployTokenSecretArn:
     Value: !Ref CloudflareDeployTokenSecret
+  LinuxSigningKeySecretArn:
+    Value: !Ref LinuxSigningKeySecret
+  R2PublishCredentialsSecretArn:
+    Value: !Ref R2PublishCredentialsSecret
+  SiteDeployDevRoleArn:
+    Value: !GetAtt SiteDeployDevRole.Arn
+  SiteDeployProductionRoleArn:
+    Value: !GetAtt SiteDeployProductionRole.Arn

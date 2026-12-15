@@ -1,7 +1,8 @@
 name: Release
 
 # Builds, signs, and publishes Hushrelay for macOS, Windows, and Linux from one
-# exact commit to the Anomaly release service (docs/releasing.md,
+# exact commit to R2 bucket hushrelay-release, served at
+# https://dl.hushrelay.dev/release (docs/releasing.md,
 # docs/plans/release-service.md), split the way OpenCode's release is:
 #
 # - build jobs (Build desktop, build-macos, the Windows setup engine, Windows
@@ -26,10 +27,10 @@ name: Release
 # a ruleset lets only @slashdevcorpse change .github/ (docs/releasing.md).
 #
 # There is one environment, release, like OpenCode's: no approval, deployment
-# policy dev only. The service authorizes publish jobs by their OIDC token:
-# Virtus-RT/Hushrelay, this file, refs/heads/dev, environment release
-# (anomalyco/release registry/hushrelay.json).
-# Hushrelay never uses the service's dev stage.
+# policy dev only. Publishing writes the bucket with an S3 credential scoped
+# to it alone (hushrelay/release/r2-publish-credentials), read like every
+# other secret through role/github/hushrelay-release
+# (infra/aws/hushrelay-release.yml).
 #
 # Channels (.github/release/plan.sh):
 # - dev: every push to dev (except docs/site/Markdown-only) publishes
@@ -623,9 +624,10 @@ jobs:
 
   # ---- Publish: release environment; only .github/release/ is checked out ----
 
-  # The only job that publishes to the release service; its OIDC token is the
-  # credential. Publishes every signed platform (stable requires macOS; Windows
-  # is unsigned by policy and never published).
+  # The only job that publishes files and the manifest (record-aur and
+  # record-brew later add a version to its distributions). Publishes every
+  # signed platform (stable requires macOS; Windows is unsigned by policy and
+  # never published).
   publish:
     needs: [plan, build, sign-macos, verify-macos, sign-windows, installers, sign-windows-installers, onboarding, check-linux, check-macos, check-windows]
     if: >-
@@ -672,28 +674,26 @@ jobs:
       - name: Sign the Linux executables
         env: *aws-env
         run: |
-          bash .github/release/with-secrets.sh HUSHRELAY_RELEASE_SIGNING_KEY=hex/release/RELEASE_SIGNING_KEY \
+          bash .github/release/with-secrets.sh HUSHRELAY_RELEASE_SIGNING_KEY=hushrelay/release/linux-signing-key \
             -- bash .github/release/sign-linux.sh "$RUNNER_TEMP/dist"
+      # Straight to R2 bucket hushrelay-release (https://dl.hushrelay.dev) with
+      # an S3 credential that can write only that bucket.
       - id: publish
         name: Publish
         env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
           NOTES_URL: ${{ needs.plan.outputs.notes-url }}
         run: |
-          bash .github/release/release-service.sh publish "$RUNNER_TEMP/dist" "$NOTES_URL"
+          bash .github/release/with-secrets.sh HUSHRELAY_R2_CREDENTIALS=hushrelay/release/r2-publish-credentials \
+            -- bash .github/release/release-service.sh publish "$RUNNER_TEMP/dist" "$NOTES_URL"
           for target in linux-x64 linux-arm64; do
             echo "$target-url=${RELEASE%/release}$(jq -r --arg target "$target" '.release.targets[$target].url' "$RUNNER_TEMP/dist/manifest.json")" >> "$GITHUB_OUTPUT"
           done
           { echo '### Manifest'; echo '```json'; cat "$RUNNER_TEMP/dist/manifest.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Record the Nix flake and the Linux packages
-        # The flake builds this commit from source, and the .deb and .rpm are
-        # files of this release, so they serve the version now.
-        if: needs.plan.outputs.channel == 'stable'
-        run: |
-          for kind in nix deb-x64 deb-arm64 rpm-x64 rpm-arm64; do
-            bash .github/release/release-service.sh distribution "$kind" "$HUSHRELAY_VERSION"
-          done
 
-  # Last, once every platform and the release service published: tags
+  # Last, once every platform and the manifest published: tags
   # v<version> on the released commit and mirrors the files to its GitHub
   # release, with the built-in token; a failed run leaves no tag. Tags trigger
   # nothing. A check run pushes and deletes a throwaway v0.0.0-test-<run> tag
@@ -840,7 +840,11 @@ jobs:
     env: *publish-env
     steps:
       - *checkout-release
-      - run: bash .github/release/release-service.sh distribution aur "$HUSHRELAY_VERSION"
+      - *aws-credentials
+      - env: *aws-env
+        run: |
+          bash .github/release/with-secrets.sh HUSHRELAY_R2_CREDENTIALS=hushrelay/release/r2-publish-credentials \
+            -- bash .github/release/release-service.sh distribution aur "$HUSHRELAY_VERSION"
 
   # Renders the cask from the published DMG and checks it with brew, without
   # secrets.
@@ -933,7 +937,11 @@ jobs:
     env: *publish-env
     steps:
       - *checkout-release
-      - run: bash .github/release/release-service.sh distribution brew "$HUSHRELAY_VERSION"
+      - *aws-credentials
+      - env: *aws-env
+        run: |
+          bash .github/release/with-secrets.sh HUSHRELAY_R2_CREDENTIALS=hushrelay/release/r2-publish-credentials \
+            -- bash .github/release/release-service.sh distribution brew "$HUSHRELAY_VERSION"
 
   # ---- Dev notes: what each dev build changed ---------------------------------
 
