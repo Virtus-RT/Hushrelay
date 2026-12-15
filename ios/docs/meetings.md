@@ -25,7 +25,9 @@ it is recording. **Stop meeting** and **Bookmark meeting moment** are intents to
    The session has no Bluetooth hands-free route and prefers the built-in input (`MeetingInput`), so connected
    AirPods never become the microphone and hear only their wearer. The page shows the input in use. A phone or
    FaceTime call on the same iPhone takes the microphone and pauses the recording; other apps' call audio is not
-   available to it. The page says both.
+   available to it. The page says both. The microphone tap runs on the audio thread, so its block is
+   built outside the main-actor recorder (`MeetingRecorder.tapBlock`); TestFlight build 1 trapped on the first
+   buffer after Record (`MeetingTurnWriterTests.testTheMicrophoneTapRunsOnTheAudioThreadWithoutTrapping`).
 3. **Hear, in turns.** `MeetingTurnDetector` cuts the microphone into turns: a turn starts when someone speaks
    (sound twice the room's level, which follows a steady hum within about a minute) and ends at a 0.8 s
    pause, at the first gap after 30 s, or at 40 s. The silence between turns is never written. Each turn is a

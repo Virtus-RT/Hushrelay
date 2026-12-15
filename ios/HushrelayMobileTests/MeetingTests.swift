@@ -775,6 +775,24 @@ final class MeetingTurnWriterTests: XCTestCase {
         XCTAssertEqual(Double(all[0].endMs - all[0].startMs) / 1000, 12, accuracy: 0.1)
     }
 
+    /// TestFlight build 1 trapped here (`_dispatch_assert_queue_fail` in the tap closure) the moment
+    /// Record was pressed: the tap runs on the audio thread and must not be main-actor isolated.
+    /// Needs a microphone, so the simulator on a Mac with one, with Hushrelay allowed to use it.
+    @MainActor
+    func testTheMicrophoneTapRunsOnTheAudioThreadWithoutTrapping() async throws {
+        try XCTSkipUnless(AVAudioApplication.shared.recordPermission == .granted, "the microphone isn't allowed")
+        let recorder = MeetingRecorder()
+        do {
+            try recorder.start(folder: folder, startedAt: Date()) { _ in }
+        } catch {
+            throw XCTSkip("no microphone: \(error)")
+        }
+        defer { recorder.stop() }
+        // 4,096 frames at 48 kHz is under 0.1 s: a second is about ten buffers on the audio thread.
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(recorder.isRunning)
+    }
+
     func testTheBuiltInMicrophoneIsPreferredOverAnyOther() {
         XCTAssertEqual(MeetingInput.preferredIndex([.headsetMic, .builtInMic, .usbAudio]), 1)
         XCTAssertNil(MeetingInput.preferredIndex([.usbAudio]), "no built-in microphone: the system's choice")

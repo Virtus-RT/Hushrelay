@@ -89,11 +89,15 @@ final class MeetingRecorder {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw RecorderError.noMicrophone }
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 4_096, format: format) { buffer, _ in
-            writer.process(buffer)
-        }
+        input.installTap(onBus: 0, bufferSize: 4_096, format: format, block: Self.tapBlock(for: writer))
         engine.prepare()
         try engine.start()
+    }
+
+    /// The tap runs on the audio thread. A closure written inline here would inherit this class's
+    /// main-actor isolation under Swift 6, and the runtime would trap the first time audio arrives.
+    nonisolated private static func tapBlock(for writer: MeetingTurnWriter) -> @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void {
+        { buffer, _ in writer.process(buffer) }
     }
 
     private func stopEngine() {
