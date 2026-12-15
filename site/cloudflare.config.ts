@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
         ASSETS: bindings.assets(),
         // The frozen 2.3.1 history is the same for both environments and is
         // only read. CI holds no R2 credential.
-        FILES: bindings.r2({ name: dev ? "hushrelay-dev-files" : "hushrelay-production-files" }),
+        FILES: bindings.r2({ name: "hushrelay-production-files" }),
         CANONICAL_HOST: bindings.text(host),
       },
       triggers: [

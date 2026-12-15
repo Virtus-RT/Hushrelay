@@ -103,25 +103,27 @@ ruleset "release boundary (.github needs @slashdevcorpse)" on `dev` and `product
 pull requests only, with code-owner review, and @slashdevcorpse as the one bypass actor.
 Repository admins can still change rulesets.
 
-## The release service
+## The release bucket
 
-The service authorizes the publish jobs by their GitHub OIDC token alone:
-`registry/hushrelay.json` in `anomalyco/release` admits repository `Virtus-RT/Hushrelay`
-(by name and id) and workflow `.github/workflows/release.yml` running
-from `dev` in the `release` environment. The production service has one Hushrelay
-publisher for artifact `desktop`:
+There is no release service Worker: the `publish`, `record-aur`, and
+`record-brew` jobs write R2 bucket `hushrelay-release` (Cloudflare account
+`85522117cac12c33f09aaafef7da2190`) directly, and `https://dl.hushrelay.dev`
+serves it as the bucket's custom domain (`infra/cloudflare/hushrelay-edge.sh`).
+`.github/release/release-service.sh` does the writing, with R2 S3 credentials
+of a Cloudflare token that can read and write only that bucket
+(`hushrelay/release/r2-publish-credentials`, read through
+`role/github/hushrelay-release` like every other secret). Keys under
+`release/hushrelay/`:
 
 ```ts
-release  refs/heads/dev  channels dev, stable, beta
+files/<sha256>/<name>        each file, immutable, Content-Disposition attachment; <name>
+desktop/<channel>.json       the manifest (schema 1; sequence +1 on every write; Cache-Control no-cache)
+desktop/<channel>/<target>   a copy of the channel's current <target>, for the site's /download links
 ```
 
 Like OpenCode, every run uses one environment, `release`, with no required
-reviewer; its deployment policy admits only the `dev` branch. The Release
-planner sends pushes to the dev channel; stable requires an explicit dispatch.
-The registry reserves beta for future use. No key or secret publishes:
-only the `publish`, `record-aur`, and `record-brew` jobs present an OIDC
-token, and the Windows signing jobs would present one for Azure (unconfigured:
-Windows is unsigned by policy).
+reviewer. The Release planner sends pushes to the dev channel; stable
+requires an explicit dispatch. Beta is reserved for future use.
 
 The site deploy does not use `release`: it runs in the environment of the
 site it deploys, so dev pushes never hold a token that can write the
@@ -136,17 +138,22 @@ production site.
 `release` signs and ships builds; `dev` and `production` hold everything the
 repo runs in that stage.
 
-`publish` uploads each file under its own name with its SHA-256 (files over
-95 MiB in 90 MiB parts), then posts the release naming each target by file
-and hash, with distributions `direct`, `aur` (`hex-bin`), `deb-x64`,
+`publish` uploads each file under `files/<sha256>/<name>` (skipping a key
+already stored; `aws s3 cp` splits large files into parts) and downloads it
+back from `https://dl.hushrelay.dev` to compare the bytes, then writes the
+manifest naming each target by URL, size and hash, with distributions `direct`, `aur` (`hex-bin`), `deb-x64`,
 `deb-arm64`, `rpm-x64`, `rpm-arm64`, `brew` (`anomalyco/tap/hex`), and `nix`.
-It then downloads every published URL and compares it with the local bytes.
+A rerun of the channel's current version succeeds only when the manifest
+already names exactly these files. It then copies each target to the
+channel's alias key and deletes aliases of targets this release lacks.
 Package-manager entries gain a version only once that package manager serves
 it: `nix` and the `deb`/`rpm` kinds at publish (the flake builds the release
 commit; the packages are files of the release), `aur` after the push, and
 `brew` after the cask push. Manifests are not signed;
 clients check HTTPS, each file's size and SHA-256, and the OS code signature
-(Developer ID on macOS, Authenticode on Windows). Linux has only the hash.
+(Developer ID on macOS, Authenticode on Windows), and on Linux the ed25519
+signature of each executable (`<target>-sig`, `hushrelay/release/linux-signing-key`,
+public key `.github/release/linux-signing.pub`).
 
 ## Homebrew
 
@@ -357,7 +364,8 @@ binding would give the Worker access to another resource, and the token can
 write every Worker. A change to those parts of `site/cloudflare.config.ts`
 therefore needs the matching change in `deploy-site.sh` (@slashdevcorpse).
 
-Set once by hand on the anomaly account, because the config only binds them:
+Set once on account `85522117cac12c33f09aaafef7da2190` by
+`infra/cloudflare/hushrelay-edge.sh`, because the config only binds them:
 the files bucket (`cf deploy` provisions only unnamed bindings; a missing
 named bucket fails the deploy) and a hushrelay.dev `http_config_settings` rule that
 turns off Browser Integrity Check for `/files/` on both hosts (it returned
@@ -365,25 +373,18 @@ turns off Browser Integrity Check for `/files/` on both hosts (it returned
 the appcast; the bucket only holds the frozen 2.3.1 feeds and artifacts, which
 the Worker reads and never writes.
 
-One short-lived token, minted per deploy:
+One stored, scoped token:
 
 - `deploy` runs in `<mode>`, assumes `role/github/hushrelay-<mode>`
   (a 15-minute session, only a step output that the token step alone
-  receives; cf never sees it), then runs `.github/release/cloudflare-token.sh`, which SigV4-POSTs to the
-  token issuer in [anomalyco/secrets](https://github.com/anomalyco/secrets)
-  and receives a 15-minute account-owned token with Individual Workers Editor
-  on that mode's Worker only (`hushrelay-dev-site` or `hushrelay-production-site`) and
-  Workers Routes Write (zone `hushrelay.dev`), pinned to the runner's request IP,
-  at most ten live at once. The script masks it before writing
+  receives; cf never sees it), then runs `.github/release/cloudflare-token.sh`, which reads
+  `hushrelay/release/cloudflare-deploy-token` from Secrets Manager (the only secret those roles
+  can read) and checks it with Cloudflare. That account-owned token has Workers Scripts Write,
+  Workers R2 Storage Read and Account Settings Read on the account, and Zone Read, Workers Routes
+  Write and DNS Write on zone `hushrelay.dev` only. The script masks it before writing
   `steps.cloudflare-token.outputs.token`, and only the Deploy step receives it
-  as `CLOUDFLARE_API_TOKEN`. It has no R2 access: deploying a binding needs
-  none, and `cf` skips provisioning a bucket it cannot read (a warning, not a
-  failure). `deploy-site.sh`'s Worker-name check still applies. Routes are
-  always written on deploy, and `cf` then needs Routes Write on the zone,
-  which Cloudflare does not scope per route.
-- Once `production` is promoted and its site deploys from the `production`
-  environment, revoke the legacy `hex-site-deploy` token and drop any
-  remaining site permissions from the `hushrelay.release` issuer stage.
+  as `CLOUDFLARE_API_TOKEN`. Workers Scripts Write covers every Worker on the account, so
+  `deploy-site.sh`'s Worker-name check is what keeps a deploy to its own Worker.
 
 ## Old clients (2.3.1 and earlier)
 
@@ -412,9 +413,10 @@ app (new updater, and on macOS a new bundle ID), so:
   Windows build publishes or updates; if Azure signing is ever configured,
   check the first Azure-signed build's subject against it before a stable release.
 - **Linux and Windows:** the feeds stay at 2.3.1; the site and README tell
-  users to reinstall. `HUSHRELAY_RELEASE_SIGNING_KEY` (the ed25519 key 2.3.1's
-  feeds were signed with) now signs every Linux executable Release publishes
-  (`.github/release/sign-linux.sh`).
+  users to reinstall. Every Linux executable Release publishes is signed with
+  Hushrelay's own ed25519 key (`hushrelay/release/linux-signing-key`, generated
+  2026-12-15; `.github/release/sign-linux.sh`), not the key 2.3.1's feeds were
+  signed with, so Linux builds that trust the older key must reinstall.
 
 ### Transition from Kit's hosting
 
@@ -472,27 +474,27 @@ owner puts each value from a file (see [Release secrets (AWS)](#release-secrets-
 
 | Secret (`hushrelay/release/…`) | Use |
 | --- | --- |
-| `apple-signing-certificate` | Developer ID Application certificate, base64 `.p12`, no password (team `YG8TW2523B`); `sign-macos` |
+| `apple-signing-certificate` | Developer ID Application certificate, base64 `.p12`, no password (team `YG8TW2523B`); `sign-macos`. Empty: the App Store Connect API refuses to create Developer ID certificates for a key that is not the Account Holder's (403 "This operation can only be performed by the Account Holder."), so the Account Holder creates it in the developer portal |
 | `apple-notary-key` | App Store Connect API key `.p8` for notarytool and TestFlight uploads; `sign-macos` (with vars `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`) |
-| `apple-distribution-certificate` | Apple Distribution certificate, base64 `.p12`, for iOS and App Store builds |
+| `apple-distribution-certificate` | Apple Distribution certificate for iOS and App Store builds: JSON `p12_base64` (3DES/SHA1 `.p12`), `password`, `certificate_id` (`6JL6A4C33R`, created 2026-12-15 through the App Store Connect API, expires 2027-12-15), `type`, `name`, `expires` |
 | `google-play-service-account` | Google Play Developer API service account JSON for AAB uploads |
 | `google-play-upload-keystore` | Android Play App Signing upload keystore (base64 JKS and key properties JSON) |
-| `cloudflare-deploy-token` | scoped Cloudflare API token for the `hushrelay.dev` site, release service and R2 deploys |
+| `cloudflare-deploy-token` | scoped Cloudflare API token for the site deploys (Deploy, roles `github/hushrelay-dev` and `github/hushrelay-production` only) |
+| `linux-signing-key` | ed25519 PEM; signs each Linux executable (`<target>-sig`), public key `.github/release/linux-signing.pub`, `.github/release/install-linux.sh` and `src/updater/linux.rs`; `publish` |
+| `r2-publish-credentials` | R2 S3 credentials (JSON `access_key_id`, `secret_access_key`) of a Cloudflare token that reads and writes only bucket `hushrelay-release`; `publish`, `record-aur`, `record-brew` |
 
 Other values the release reads:
 
 | Value | Use |
 | --- | --- |
-| (none) | publishing to the release service: the job's GitHub OIDC token |
 | vars `AZURE_*` | Authenticode (docs/windows-signing.md); none are set, so Windows is unsigned by policy |
-| `hex/release/RELEASE_SIGNING_KEY` | ed25519 PEM; signs each Linux executable (`<target>-sig`), public key `.github/release/linux-signing.pub` and `src/updater/linux.rs` |
 | `shared/AUR_SSH_KEY` | pushes `hex-bin`; one key for every Anomaly AUR package (`github-actions-hex-aur`) |
 | `shared/HOMEBREW_TAP_DEPLOY_KEY` | pushes `Casks/hex.rb`; one deploy key on `anomalyco/homebrew-tap` for every app (`anomaly-release`) |
 | `SPARKLE_ED_PRIVATE_KEY` | old 2.3.1 appcast key; unused, kept for old clients |
 
-The last four (`hex/release/*`, `shared/*`) are not in the `hushrelay-release` stack, and the
-deployed role's policy does not grant them: the Linux signing, AUR and Homebrew steps cannot read
-them until they move into `hushrelay/release/*` through the stack.
+The `shared/*` keys are not in the `hushrelay-release` stack, and the deployed role's policy does
+not grant them: the AUR and Homebrew steps (stable only) cannot read them until they move into
+`hushrelay/release/*` through the stack.
 
 Credentials are step-scoped. `configure-aws-credentials` runs with
 `output-env-credentials: false`, so the 15-minute AWS session is only a step output, passed
@@ -504,9 +506,9 @@ signing action runs with `cache-dependencies: false`: the Actions cache is share
 jobs that run repository code.
 
 `dev` and `production` hold no secrets. Their roles,
-`role/github/hushrelay-dev` and `role/github/hushrelay-production`, can read only their own
-empty `hushrelay/<mode>/*` folder; the site deploy only mints a 15-minute Cloudflare token for
-its own Worker from the token issuer (`.github/release/cloudflare-token.sh`).
+`role/github/hushrelay-dev` and `role/github/hushrelay-production` (same stack; each trusts only
+its own environment and branch), can read only `hushrelay/release/cloudflare-deploy-token`
+(`.github/release/cloudflare-token.sh`).
 
 ## Linux packages
 
@@ -558,9 +560,10 @@ does not have.
 
 ## Release secrets (AWS)
 
-`infra/aws/hushrelay-release.yml` creates the KMS key, the six `hushrelay/release/*` secrets listed in
-[Secrets](#secrets), and the OIDC role `role/github/hushrelay-release` that only the `release`
-environment on `dev` can assume. The stack is deployed (`CREATE_COMPLETE`). To change it, deploy with
+`infra/aws/hushrelay-release.yml` creates the KMS key, the `hushrelay/release/*` secrets listed in
+[Secrets](#secrets), the OIDC role `role/github/hushrelay-release` that only the `release`
+environment on `dev` can assume, and the site deploy roles `role/github/hushrelay-dev` and
+`role/github/hushrelay-production`. The stack is deployed (`CREATE_COMPLETE`). To change it, deploy with
 the owner's root `aws login` session, then put each value from a file (never on the command line or in chat):
 
 ```sh
@@ -572,6 +575,12 @@ aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/rel
 aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/google-play-service-account --secret-string file://play-service-account.json
 aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/google-play-upload-keystore --secret-string file://upload-keystore.json
 aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/cloudflare-deploy-token --secret-string file://cloudflare-token.txt
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/linux-signing-key --secret-string file://linux-signing.pem
+aws secretsmanager put-secret-value --region us-east-1 --secret-id hushrelay/release/r2-publish-credentials --secret-string file://r2-publish.json
 ```
+
+A new Linux signing key also changes `.github/release/linux-signing.pub`, `signing_key` in
+`.github/release/install-linux.sh`, and `SIGNING_KEY` in `src/updater/linux.rs` (a test ties
+the three); installs that trust the old key refuse executables signed by the new one.
 
 Then set the repository environment variables `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID` (not secret) on `release`.

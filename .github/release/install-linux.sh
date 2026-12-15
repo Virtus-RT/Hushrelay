@@ -4,10 +4,10 @@ set -eu
 # Installs Hushrelay from the Anomaly release service (docs/plans/release-service.md):
 # the stable manifest names the linux-x64 or linux-arm64 executable with its
 # size and SHA-256, and install.json marks the install as one Hushrelay updates itself.
-# Anomaly's ed25519 Linux release key (.github/release/linux-signing.pub):
+# Hushrelay's ed25519 Linux release key (.github/release/linux-signing.pub):
 # every executable must carry its signature as the release's <target>-sig
 # file, over "ai.virtus.hushrelay.linux-artifact.v1\n<sha256>\n".
-signing_key=MCowBQYDK2VwAyEAv60C5iII/xRLXJ0hx+ecfBbGkEKZpDfYVzAwB81P99g=
+signing_key=MCowBQYDK2VwAyEA73GGXIY+0L0CqjQNRQG5X890WZqxqXP6axYGOS4XgDw=
 origin=${HUSHRELAY_RELEASE_BASE_URL:-https://dl.hushrelay.dev/release}
 origin=${origin%/}
 # HUSHRELAY_INSTALL_CHANNEL=dev installs the newest dev build and keeps the

@@ -15,7 +15,7 @@
 mode=$1
 case "$mode" in
   dev)
-    worker=hushrelay-dev-site host=dev.hushrelay.dev bucket=hushrelay-dev-files
+    worker=hushrelay-dev-site host=dev.hushrelay.dev bucket=hushrelay-production-files
     ;;
   production)
     worker=hushrelay-production-site host=hushrelay.dev bucket=hushrelay-production-files

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # sign-linux.sh <dist>: signs each Linux executable in <dist>
-# (hushrelay-<version>-linux-<x64|arm64>) with Anomaly's ed25519 release key,
-# HUSHRELAY_RELEASE_SIGNING_KEY (PEM), and writes the raw 64-byte signature beside
-# it as <file>.sig. The signed message is
+# (hushrelay-<version>-linux-<x64|arm64>) with Hushrelay's ed25519 release key,
+# HUSHRELAY_RELEASE_SIGNING_KEY (PEM, hushrelay/release/linux-signing-key), and
+# writes the raw 64-byte signature beside it as <file>.sig. The signed message is
 #   "ai.virtus.hushrelay.linux-artifact.v1\n<sha256 of the file>\n"
 # Hushrelay's updater (src/updater/linux.rs) and install-linux.sh verify it with the
 # public key in linux-signing.pub, which this script checks every signature
