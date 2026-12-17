@@ -424,6 +424,7 @@ final class CaramelTalkBackController {
             state = .idle
             return
         }
+        state = .thinking
         responseTask = Task { [weak self] in
             guard !Task.isCancelled else { return }
             await self?.runAnswer(to: trimmed, knownAnswer: knownAnswer)
@@ -592,6 +593,8 @@ final class CaramelTalkBackController {
 /// anything even when Apple Intelligence answers aren't available.
 struct CaramelTalkBackCard: View {
     @Bindable var controller: CaramelTalkBackController
+    let chat: VoiceChat
+    let dictation: DictationController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var draftFocused: Bool
 
@@ -607,7 +610,7 @@ struct CaramelTalkBackCard: View {
             if let reason = controller.availability.reason {
                 return reason + ". " + String(localized: "Try asking “What is Hushrelay?”")
             }
-            return String(localized: "Hold, speak, release: Hushrelay answers out loud.")
+            return String(localized: "Ready for questions.")
         case .loadingModel: return String(localized: "Loading Caramel-2…")
         case .thinking: return String(localized: "Thinking…")
         case .speaking: return String(localized: "Speaking…")
@@ -631,7 +634,7 @@ struct CaramelTalkBackCard: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(Color.white.opacity(0.07), in: Capsule())
-                if controller.state.isBusy {
+                if controller.state.isBusy && !chat.active {
                     Button("Stop") {
                         controller.stop()
                     }
@@ -646,11 +649,14 @@ struct CaramelTalkBackCard: View {
                 }
             }
 
-            Text(statusLine)
-                .font(.footnote)
-                .foregroundStyle(controller.state.isBusy ? HushrelayTheme.warmPearl : HushrelayTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("caramel-talkback-status")
+            VoiceChatControls(chat: chat, dictation: dictation, voice: controller)
+            if !chat.active || controller.state.isBusy {
+                Text(statusLine)
+                    .font(.footnote)
+                    .foregroundStyle(controller.state.isBusy ? HushrelayTheme.warmPearl : HushrelayTheme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("caramel-talkback-status")
+            }
 
             if !controller.replyText.isEmpty {
                 Text(controller.replyText)
@@ -701,7 +707,7 @@ struct CaramelTalkBackCard: View {
 
                 Spacer(minLength: 0)
 
-                if !controller.replyText.isEmpty && !controller.state.isBusy {
+                if !chat.active && !controller.replyText.isEmpty && !controller.state.isBusy {
                     Button {
                         controller.replayLastReply()
                     } label: {
@@ -753,6 +759,7 @@ struct CaramelTalkBackCard: View {
                 .accessibilityLabel("Speak with Caramel-2")
                 .accessibilityIdentifier("caramel-speak-button")
             }
+            .disabled(chat.active || dictation.phase.isBusy)
         }
         .padding(16)
         .background(

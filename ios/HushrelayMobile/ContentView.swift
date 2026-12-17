@@ -40,6 +40,7 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Bindable var dictation: DictationController
+    @State private var chat = VoiceChat()
     @State private var talkBack = CaramelTalkBackController.shared
     @Binding var openedFromKeyboard: Bool
     @Binding var showSetup: Bool
@@ -251,7 +252,7 @@ struct ContentView: View {
             setupSheet: showSetup,
             settingsPage: !settingsPath.isEmpty,
             presenting: whatsNew != nil || WhatsNew.somethingIsPresented,
-            dictationBusy: busy.contains(appStageMode),
+            dictationBusy: chat.active || busy.contains(appStageMode),
             active: scenePhase == .active
         )
     }
@@ -264,7 +265,7 @@ struct ContentView: View {
             setupSheet: showSetup,
             settingsPage: !settingsPath.isEmpty,
             presenting: whatsNew != nil || showAcknowledgements || WhatsNew.somethingIsPresented,
-            dictationBusy: busy.contains(appStageMode),
+            dictationBusy: chat.active || busy.contains(appStageMode),
             active: scenePhase == .active,
             isSnapshot: OnboardingFixture.isSnapshot && !ReviewPrompt.snapshotShows
         )
@@ -316,14 +317,30 @@ struct ContentView: View {
         }
         .onChange(of: dictation.completedHomeDictations) { _, _ in
             guard scenePhase == .active, !openedFromKeyboard, settingsPath.isEmpty else { return }
-            talkBack.transcriptDidArrive(dictation.transcript)
+            chat.completed(dictation, talkBack)
         }
         .onChange(of: appStageMode) { _, mode in
             if mode == .recording { talkBack.stop() }
         }
-        .onDisappear { talkBack.stop() }
+        .onChange(of: talkBack.state) { old, _ in chat.voiceChanged(from: old, dictation, talkBack) }
+        .onChange(of: talkBack.isEnabled) { _, enabled in
+            if !enabled { chat.end(dictation, talkBack) }
+        }
+        .onChange(of: showSetup) { _, showing in
+            if showing { chat.end(dictation, talkBack) }
+        }
+        .onChange(of: settingsPath) { _, path in
+            if !path.isEmpty { chat.end(dictation, talkBack) }
+        }
+        .onDisappear {
+            chat.end(dictation, talkBack)
+            talkBack.stop()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { talkBack.stop() }
+            if phase != .active {
+                chat.end(dictation, talkBack)
+                talkBack.stop()
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
@@ -338,14 +355,15 @@ struct ContentView: View {
             headerRow
 
             stageBar
+                .disabled(chat.active && chat.phase != .listening)
 
-            if hasTranscript {
-                transcriptCard
+            if talkBack.isEnabled {
+                CaramelTalkBackCard(controller: talkBack, chat: chat, dictation: dictation)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
-            if talkBack.isEnabled {
-                CaramelTalkBackCard(controller: talkBack)
+            if hasTranscript {
+                transcriptCard
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 

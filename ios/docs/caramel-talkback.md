@@ -12,6 +12,19 @@ aren't available. Nothing is sent to a server.
 The feature is off until turned on in **Settings › Labs › Output › Talk back
 with Caramel-2**, in line with Hushrelay's Labs rule for unproven features.
 
+## Voice chat
+
+Tap **Start chat** on Home and speak. A pause of about 1.1 seconds sends the
+turn. For an earlier finish, tap Done on the recording bar. The microphone
+opens for the next turn 350 milliseconds after the last audio buffer finishes
+playing. Each new chat starts with empty conversation history.
+
+**End chat** stops the current recording or reply. Leaving Home, opening
+setup, an audio interruption, or twelve seconds without detected speech ends
+the chat. Continuous speech is sent at thirty seconds. The detector uses
+microphone levels, so sustained background sound can delay the pause. Normal
+dictation retains its existing behavior and never starts another recording.
+
 ## Where it lives
 
 | Path | What it does |
