@@ -3,6 +3,46 @@ import XCTest
 @testable import Hushrelay
 
 final class CaramelTalkBackTests: XCTestCase {
+    func testVoiceChatSendsAfterSpeechAndAPause() {
+        var endpoint = VoiceChatEndpoint()
+        for tick in 1...12 {
+            XCTAssertEqual(endpoint.sample(db: -23, at: Double(tick) / 20), .listen)
+        }
+        XCTAssertEqual(endpoint.sample(db: -70, at: 1.5), .listen)
+        XCTAssertEqual(endpoint.sample(db: -23, at: 1.6), .listen)
+        XCTAssertEqual(endpoint.sample(db: -70, at: 2.5), .listen)
+        XCTAssertEqual(endpoint.sample(db: -70, at: 2.8), .send)
+    }
+
+    func testVoiceChatDoesNotSendSilenceOrAnIsolatedClick() {
+        var endpoint = VoiceChatEndpoint()
+        XCTAssertEqual(endpoint.sample(db: -60, at: 0.5), .listen)
+        XCTAssertEqual(endpoint.sample(db: -10, at: 0.55), .listen)
+        XCTAssertEqual(endpoint.sample(db: -60, at: 3), .listen)
+        XCTAssertEqual(endpoint.sample(db: -60, at: 12), .timeout)
+    }
+
+    func testVoiceChatFollowsQuietSpeechAndTrailingSyllables() {
+        var endpoint = VoiceChatEndpoint()
+        for tick in 1...10 {
+            XCTAssertEqual(endpoint.sample(db: -70, at: Double(tick) / 20), .listen)
+        }
+        for tick in 11...19 {
+            XCTAssertEqual(endpoint.sample(db: -54, at: Double(tick) / 20), .listen)
+        }
+        XCTAssertEqual(endpoint.sample(db: -64, at: 1.75), .listen)
+        XCTAssertEqual(endpoint.sample(db: -70, at: 2.4), .listen)
+        XCTAssertEqual(endpoint.sample(db: -70, at: 2.9), .send)
+    }
+
+    func testVoiceChatBoundsContinuousSpeech() {
+        var endpoint = VoiceChatEndpoint()
+        for tick in 1..<300 {
+            XCTAssertEqual(endpoint.sample(db: -17, at: Double(tick) / 10), .listen)
+        }
+        XCTAssertEqual(endpoint.sample(db: -17, at: 30), .send)
+    }
+
     func testSpokenReplyCleansMarkdownAndKeepsSpeech() {
         let raw = "**Sure!** I’d love to help — `right now`…"
         XCTAssertEqual(SpokenReply.clean(raw), "Sure! I'd love to help, right now...")
