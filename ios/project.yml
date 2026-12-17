@@ -17,6 +17,10 @@ packages:
     # ASR/VAD only: omit FluidAudio's TTS (and its GPL/CC-BY-SA G2P bundle), Diarizer and
     # NemoTextProcessing binary target so Hushrelay and HushrelayKeyboard stay lean.
     traits: []
+  # Caramel-2 on-device voice: a Swift port of the MLX model, its quantized
+  # checkpoint loader, vocoder, mastering and tokenizer (ios/CaramelTTS).
+  CaramelTTS:
+    path: CaramelTTS
 settings:
   base:
     DEVELOPMENT_TEAM: YG8TW2523B
@@ -38,8 +42,14 @@ targets:
       - path: NeuralLM
         includes: ["hushrelay-lm.bin"]
         buildPhase: resources
+      # Labs › Talk back with Caramel-2: the quantized on-device voice checkpoint (ios/CaramelWeights/README.md).
+      - path: CaramelWeights
+        type: folder
+        excludes: ["README.md"]
+        buildPhase: resources
     dependencies:
       - package: FluidAudio
+      - package: CaramelTTS
       - target: HushrelayKeyboard
         embed: true
       - target: HushrelayWidgets
@@ -296,6 +306,7 @@ targets:
         buildPhase: resources
     dependencies:
       - target: HushrelayMobile
+      - package: CaramelTTS
     settings:
       base:
         BUNDLE_LOADER: $(TEST_HOST)
@@ -320,6 +331,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: FluidAudio
+      - package: CaramelTTS
       - target: HushrelayKeyboardResearch
         embed: true
     configFiles:

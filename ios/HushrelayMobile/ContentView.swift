@@ -40,6 +40,7 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Bindable var dictation: DictationController
+    @State private var talkBack = CaramelTalkBackController.shared
     @Binding var openedFromKeyboard: Bool
     @Binding var showSetup: Bool
     /// A settings page the keyboard asked for (`KeyboardLaunchRequest.translationSettings`).
@@ -310,7 +311,21 @@ struct ContentView: View {
             .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: hasTranscript)
             .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: setupStepsLeft)
             .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: setupMonitor.needsAllowPasteSetting)
+            .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: talkBack.isEnabled)
+            .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: talkBack.replyText)
         }
+        .onChange(of: dictation.completedHomeDictations) { _, _ in
+            guard scenePhase == .active, !openedFromKeyboard, settingsPath.isEmpty else { return }
+            talkBack.transcriptDidArrive(dictation.transcript)
+        }
+        .onChange(of: appStageMode) { _, mode in
+            if mode == .recording { talkBack.stop() }
+        }
+        .onDisappear { talkBack.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { talkBack.stop() }
+        }
+        .onAppear { talkBack.refreshAvailability() }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
@@ -327,6 +342,11 @@ struct ContentView: View {
 
             if hasTranscript {
                 transcriptCard
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+
+            if talkBack.isEnabled {
+                CaramelTalkBackCard(controller: talkBack)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 

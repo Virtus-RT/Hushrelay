@@ -3,3 +3,7 @@ NeuralLM/*.bin
 
 # Personal vocabulary exports
 *.hushrelaywords
+
+# Caramel-2 on-device checkpoint: downloaded and quantized by ios/scripts/fetch-caramel.sh, never committed.
+/CaramelWeights/*
+!/CaramelWeights/README.md

@@ -21,6 +21,7 @@ the area you touch is the spec for it.
 | [`docs/keyboard.md`](docs/keyboard.md) | The full keyboard and dictation bar: the Hushrelay key, auto-start, push to talk, autocorrect and the typing models, Learn how I type, Adaptive touch, Smart context autocorrect, swipe typing, languages and layouts, size and touch targets, iPhone Duo and iPad, emoji, the Dot Scope |
 | [`docs/dictation.md`](docs/dictation.md) | Engines and speech models, warm sessions, styles and cleanup, dictation language, translation, live dictation (Live words), capture and audio, Action Button and Live Activity |
 | [`docs/meetings.md`](docs/meetings.md) | Recording a meeting on the iPhone: the microphone, local transcription and cleanup, the on-device summary, the `.hushrelaymeeting` file and its reader and writer |
+| [`docs/caramel-talkback.md`](docs/caramel-talkback.md) | Labs › Talk back with Caramel-2: the Swift/MLX port, the mixed 4/5/8-bit quantized checkpoint, streaming voice playback, the on-device reply writer and physical-iPhone limits |
 | [`docs/settings-and-home.md`](docs/settings-and-home.md) | Home's screen, the four Settings pages, the Labs list, and every `--snap-state` scene |
 | [`docs/build-and-test.md`](docs/build-and-test.md) | Prerequisites, generating the project, the cleanup tagger's and the typing model's downloads, the emoji index, replaying real typing |
 | [`docs/verification.md`](docs/verification.md) | What the simulator proves, what needs a physical iPhone, and the measured numbers behind each check |
@@ -38,6 +39,8 @@ the area you touch is the spec for it.
 | `HushrelayShared/` | Shared by both: the full keyboard engine, layouts, typing models, cleanup, Dot Scope |
 | `HushrelayActivity/`, `HushrelayWidgets/` | ActivityKit attributes and intents, the Live Activity and Control Center widgets |
 | `HushrelayMobileTests/` | Unit tests, run with `xcodebuild test` |
+| `CaramelTTS/` | Swift package: Caramel-2 TTS engine for iOS/macOS and the `caramel-cli` test tool |
+| `CaramelWeights/` | Fetched quantized Caramel-2 checkpoint (untracked; see its README) |
 | `benchmark/`, `scripts/` | Typing replays; build-time helpers for the emoji index and typing models |
 | `ci_scripts/` | Xcode Cloud's post-clone step |
 

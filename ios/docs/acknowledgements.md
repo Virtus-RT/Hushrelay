@@ -149,3 +149,10 @@ Polish's three entries show while the keyboard bundles `pl.hushrelaytm`
   Prywata, Włodzimierz Macewicz, Marcin Miłkowski; © 2007–2018 Zygmunt Saloni, Włodzimierz
   Gruszczyński, Marcin Woliński, Robert Wołosz, Danuta Skowrońska; © 2011–2018 Institute of
   Computer Science, Polish Academy of Sciences.
+
+- **Caramel-2:** Labs › Talk back with Caramel-2 uses a Swift/MLX port of Caramel-2 by
+  naklecha and Cloudy (<https://github.com/naklecha/caramel-2>), Copyright the Caramel-2
+  authors, licensed under the Apache License, Version 2.0
+  (<https://www.apache.org/licenses/LICENSE-2.0>). The on-device checkpoint is a mixed 4/5/8-bit
+  quantized derivative of the Apache-2.0 naklecha/caramel-2 weights; the app carries
+  Caramel-2's LICENSE and NOTICE files. MLX Swift is Copyright Apple Inc., MIT licensed.

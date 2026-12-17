@@ -26,6 +26,7 @@ struct HushrelayMobileApp: App {
         WhileDictatingAudioSettings().applyLaunchArguments()
         MultilingualParakeetSettings().applyLaunchArguments()
         KeyboardParakeetSettings().applyLaunchArguments()
+        CaramelTalkBackSettings().applyLaunchArguments()
         SettingsSnapshotFixture.applyDefaults()
         #endif
         KeyboardParakeetSettings().forgetUnavailableWithoutReason()
