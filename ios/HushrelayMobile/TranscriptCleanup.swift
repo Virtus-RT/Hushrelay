@@ -42,7 +42,7 @@ nonisolated enum AppleIntelligenceCleanupAvailability: Equatable, Sendable {
         case .requiresIOS26: String(localized: "Requires iOS 26")
         case .deviceNotEligible: String(localized: "Not available on this iPhone")
         case .appleIntelligenceOff: String(localized: "Turn on Apple Intelligence in Settings")
-        case .modelNotReady: String(localized: "Apple Intelligence is getting ready")
+        case .modelNotReady: String(localized: "Check Apple Intelligence & Siri in Settings. The on-device model is unavailable.")
         case .unavailable: String(localized: "Apple Intelligence is unavailable")
         }
     }

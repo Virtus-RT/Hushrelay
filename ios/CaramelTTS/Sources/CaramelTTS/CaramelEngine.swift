@@ -21,7 +21,7 @@ public final class CaramelEngine: @unchecked Sendable {
 
     // MLX uses shared random state. A replacement stream must wait for a
     // cancelled stream to leave its current vocoder chunk.
-    private static let inferenceLock = NSLock()
+    static let inferenceLock = NSLock()
     private let model: CaramelAcousticModel
     private let vocoder: CaramelVocoder
     private let voices: [String: CaramelVoicePrefix]

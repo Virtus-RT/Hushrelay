@@ -150,6 +150,9 @@ Polish's three entries show while the keyboard bundles `pl.hushrelaytm`
   Gruszczyński, Marcin Woliński, Robert Wołosz, Danuta Skowrońska; © 2011–2018 Institute of
   Computer Science, Polish Academy of Sciences.
 
+- **Qwen2.5-0.5B-Instruct** by the Qwen team provides local replies when Apple Intelligence
+  is unavailable. The [MLX 4-bit version](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit)
+  is licensed under Apache 2.0. Hushrelay converts its tokenizer to a binary merge table.
 - **Caramel-2:** Labs › Talk back with Caramel-2 uses a Swift/MLX port of Caramel-2 by
   naklecha and Cloudy (<https://github.com/naklecha/caramel-2>), Copyright the Caramel-2
   authors, licensed under the Apache License, Version 2.0

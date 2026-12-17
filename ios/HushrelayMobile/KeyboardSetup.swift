@@ -136,6 +136,23 @@ private final class NotificationObservers {
 /// The four setup steps and how many are left. Full Access only counts as done once the
 /// keyboard has run with it, so "not confirmed yet" is an ordinary step, not a failure.
 extension KeyboardSetupMonitor {
+    func status(dictation: DictationController, keyboardSpeech: KeyboardSpeechPreparation) -> HomeSetupStatus {
+        let preparing: Bool
+        if case .preparingModel = dictation.phase {
+            preparing = true
+        } else if dictation.isModelReady {
+            switch keyboardSpeech.state {
+            case .checking, .downloading: preparing = true
+            default: preparing = false
+            }
+        } else {
+            preparing = false
+        }
+        return .resolve(keyboardAdded: keyboardAdded, access: fullAccess,
+                        microphoneGranted: microphone == .granted,
+                        modelReady: dictation.isModelReady && keyboardSpeech.isReady, preparing: preparing)
+    }
+
     func stepsLeft(modelReady: Bool) -> Int {
         [keyboardAdded == true, fullAccessOn, microphone == .granted, modelReady]
             .filter { !$0 }
@@ -143,15 +160,42 @@ extension KeyboardSetupMonitor {
     }
 }
 
-/// Home's top-bar status indicator: "Ready", or "Finish setup" opening the sheet.
+/// Keep keyboard permissions separate from a speech model still loading.
+enum HomeSetupStatus: Equatable {
+    case ready, addKeyboard, confirmKeyboard, fullAccess, microphone, preparingSpeech, speechModel
+
+    static func resolve(keyboardAdded: Bool?, access: KeyboardFullAccess, microphoneGranted: Bool,
+                        modelReady: Bool, preparing: Bool) -> Self {
+        if access != .on {
+            if keyboardAdded == false { return .addKeyboard }
+            return access == .off ? .fullAccess : .confirmKeyboard
+        }
+        guard microphoneGranted else { return .microphone }
+        guard modelReady else { return preparing ? .preparingSpeech : .speechModel }
+        return .ready
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .ready: "Ready"
+        case .addKeyboard: "Add keyboard"
+        case .confirmKeyboard: "Check keyboard"
+        case .fullAccess: "Full Access off"
+        case .microphone: "Check microphone"
+        case .preparingSpeech: "Preparing speech"
+        case .speechModel: "Check speech model"
+        }
+    }
+}
+
 struct SetupStatusRow: View {
-    let stepsLeft: Int
+    let status: HomeSetupStatus
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if stepsLeft == 0 {
+                if status == .ready {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(HushrelayTheme.success)
@@ -161,7 +205,7 @@ struct SetupStatusRow: View {
                     Image(systemName: "circle.dotted")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(HushrelayTheme.textMuted)
-                    Text("Finish setup")
+                    Text(status.title)
                         .foregroundStyle(HushrelayTheme.textBase)
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.semibold))
@@ -175,7 +219,7 @@ struct SetupStatusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(stepsLeft == 0 ? Text("Hushrelay is ready") : Text("Finish setup, \(stepsLeft) left"))
+        .accessibilityLabel(status == .ready ? Text("Hushrelay is ready") : Text(status.title))
     }
 }
 
@@ -214,6 +258,9 @@ struct SetupSheet: View {
             .onChange(of: monitor.fullAccessOn) { _, on in
                 if on { checkFocused = false }
             }
+            .onChange(of: monitor.stepsLeft(modelReady: modelReady)) { old, remaining in
+                if old > 0, remaining == 0, !monitor.needsAllowPasteSetting { dismiss() }
+            }
             .onAppear { focusCheckSoon() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { focusCheckSoon() }
@@ -233,7 +280,7 @@ struct SetupSheet: View {
         switch monitor.fullAccess {
         case .on: String(localized: "On")
         case .off: String(localized: "Off")
-        case .unconfirmed: needsKeyboardCheck ? String(localized: "Not confirmed yet") : String(localized: "Off")
+        case .unconfirmed: String(localized: "Not confirmed yet")
         }
     }
 
@@ -242,13 +289,13 @@ struct SetupSheet: View {
         guard needsKeyboardCheck else { return nil }
         return monitor.fullAccess == .off
             ? String(localized: "Turn on Allow Full Access in Settings for dictation, haptics and copy and paste in the keyboard.")
-            : String(localized: "Switch to Hushrelay below to confirm.")
+            : String(localized: "Already allowed? Use the globe key below to switch to Hushrelay once.")
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Hushrelay is ready") : Text("Finish setup"))
+                Text(monitor.status(dictation: dictation, keyboardSpeech: keyboardSpeech).title)
                     .font(.headline)
                     .tracking(-0.2)
                     .foregroundStyle(HushrelayTheme.textBase)
@@ -350,7 +397,7 @@ struct SetupSheet: View {
                 }
             }
 
-            if !monitor.keyboardReady || monitor.microphone == .denied || monitor.needsAllowPasteSetting {
+            if monitor.keyboardAdded != true || monitor.fullAccess == .off || monitor.microphone == .denied || monitor.needsAllowPasteSetting {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)

@@ -46,7 +46,7 @@ nonisolated enum CaramelReplyAvailability: Equatable, Sendable {
         case .requiresIOS26: String(localized: "Answers need iOS 26")
         case .deviceNotEligible: String(localized: "Answers aren't available on this iPhone")
         case .appleIntelligenceOff: String(localized: "Turn on Apple Intelligence for answers")
-        case .modelNotReady: String(localized: "Apple Intelligence is getting ready")
+        case .modelNotReady: String(localized: "Open-ended answers need the on-device model. Check Apple Intelligence & Siri in Settings")
         case .unavailable: String(localized: "Answers aren't available right now")
         }
     }
@@ -353,14 +353,15 @@ final class CaramelTalkBackController {
     var lastPrompt = ""
     private(set) var state: State = .idle
     private(set) var turns: [Turn] = []
-    private(set) var availability: CaramelReplyAvailability = .unavailable
+    // SystemLanguageModel is Observable. Read it in the view's observation scope
+    // so an asset download completing can update Home without another dictation.
+    var availability: CaramelReplyAvailability { isEnabled ? .current : .unavailable }
 
     init(settings: CaramelTalkBackSettings = CaramelTalkBackSettings(),
          player: any CaramelAudioOutput = CaramelSpeechPlayer()) {
         self.player = player
         self.settings = settings
         self.isEnabled = settings.isEnabled
-        if settings.isEnabled { self.availability = .current }
         self.voice = settings.voice
         self.tone = settings.tone
         player.onDrained = { [weak self] in
@@ -396,6 +397,11 @@ final class CaramelTalkBackController {
         return nil
     }
 
+    static var hasLocalReplies: Bool {
+        guard runtimeSupported, let directory = bundledWeightsDirectory() else { return false }
+        return LocalReply.installed(in: directory)
+    }
+
     var hasVoiceWeights: Bool { Self.bundledWeightsDirectory() != nil }
 
     var voiceRuntimeAvailable: Bool { Self.runtimeSupported && hasVoiceWeights }
@@ -408,19 +414,14 @@ final class CaramelTalkBackController {
         return nil
     }
 
-    func refreshAvailability() {
-        if isEnabled { availability = CaramelReplyAvailability.current }
-    }
-
     /// Called once per completed Home dictation, even for repeated questions.
     func transcriptDidArrive(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isEnabled, voiceRuntimeAvailable, !trimmed.isEmpty else { return }
-        refreshAvailability()
         stop()
         let knownAnswer = CaramelReplyWriter.builtInAnswer(trimmed)
-        guard availability.isAvailable || knownAnswer != nil else {
-            state = .failed(availability.reason ?? String(localized: "Answers aren't available right now"))
+        guard availability.isAvailable || knownAnswer != nil || Self.hasLocalReplies else {
+            state = .idle
             return
         }
         responseTask = Task { [weak self] in
@@ -437,17 +438,28 @@ final class CaramelTalkBackController {
         lastPrompt = prompt
         do {
             state = .thinking
-            let model = try await loadEngine(weights: weights)
-            guard !Task.isCancelled else { return }
-            state = .thinking
             let reply: String
             if let knownAnswer {
                 reply = knownAnswer
+            } else if !availability.isAvailable, Self.hasLocalReplies {
+                let history = turns.suffix(2).map { ($0.user, $0.assistant) }
+                let task = Task.detached(priority: .userInitiated) {
+                    try LocalReply.answer(in: weights, prompt: prompt, history: history)
+                }
+                let text = try await withTaskCancellationHandler {
+                    try await task.value
+                } onCancel: {
+                    task.cancel()
+                }
+                reply = SpokenReply.clean(text)
+                guard !reply.isEmpty else { throw CaramelTalkBackError.emptyReply }
             } else {
                 reply = try await CaramelReplyWriter.reply(
                     history: turns, prompt: prompt, availability: availability)
             }
             guard !Task.isCancelled else { return }
+            let model = try await loadEngine(weights: weights)
+            try Task.checkCancellation()
             replyText = reply
             turns.append(Turn(user: prompt, assistant: reply))
             if turns.count > 8 { turns.removeFirst(turns.count - 8) }
@@ -588,6 +600,9 @@ struct CaramelTalkBackCard: View {
         case .idle:
             if let runtime = CaramelTalkBackController.runtimeUnavailableReason {
                 return runtime
+            }
+            if !controller.availability.isAvailable, CaramelTalkBackController.hasLocalReplies {
+                return String(localized: "Ready for questions. Qwen answers on this iPhone.")
             }
             if let reason = controller.availability.reason {
                 return reason + ". " + String(localized: "Try asking “What is Hushrelay?”")
@@ -744,7 +759,6 @@ struct CaramelTalkBackCard: View {
             HushrelayTheme.bgBase,
             in: RoundedRectangle(cornerRadius: HushrelayTheme.cardRadius, style: .continuous)
         )
-        .onAppear { controller.refreshAvailability() }
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: controller.state)
     }
 }

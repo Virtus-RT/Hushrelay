@@ -352,6 +352,10 @@ struct AcknowledgementsView: View {
             quantized derivative of the Apache-2.0 naklecha/caramel-2 weights; Caramel-2's \
             LICENSE and NOTICE files are bundled with it. MLX Swift is Copyright Apple Inc., \
             MIT licensed.
+
+            Offline replies use Qwen2.5-0.5B-Instruct by the Qwen team, quantized to four bits \
+            by mlx-community. The model is distributed under the Apache License, Version 2.0 \
+            (huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit).
             """
         ),
     ]
