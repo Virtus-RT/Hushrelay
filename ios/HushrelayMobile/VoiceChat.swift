@@ -11,6 +11,13 @@ struct VoiceChatEndpoint {
     private var previous: TimeInterval = 0
     private var floor: Float = -70
 
+    init(speechAlreadyDetected: Bool = false) {
+        if speechAlreadyDetected {
+            voiced = 0.18
+            lastVoice = 0.5
+        }
+    }
+
     mutating func sample(db: Float, at time: TimeInterval) -> Decision {
         let elapsed = min(0.1, max(0, time - previous))
         previous = time
@@ -48,7 +55,8 @@ final class VoiceChat {
         listen(dictation, voice)
     }
 
-    private func listen(_ dictation: DictationController, _ voice: CaramelTalkBackController) {
+    private func listen(_ dictation: DictationController, _ voice: CaramelTalkBackController,
+                        input: VoiceChatInput? = nil) {
         guard voice.isEnabled, dictation.isModelReady, !dictation.phase.isBusy,
               generation == nil || generation == dictation.jobGeneration else {
             end(dictation, voice)
@@ -56,10 +64,11 @@ final class VoiceChat {
         }
         phase = .listening
         let previous = dictation.completedHomeDictations
-        dictation.startRecording()
+        let heardSpeech = input?.detected == true
+        dictation.startRecording(chatInput: input)
         generation = dictation.jobGeneration
         task = Task { [weak self] in
-            var endpoint = VoiceChatEndpoint()
+            var endpoint = VoiceChatEndpoint(speechAlreadyDetected: heardSpeech)
             while !Task.isCancelled {
                 guard let self, self.phase == .listening else { return }
                 guard self.generation == dictation.jobGeneration else {
@@ -98,13 +107,39 @@ final class VoiceChat {
             task?.cancel()
             phase = .replying
         }
-        voice.transcriptDidArrive(dictation.transcript)
+        voice.transcriptDidArrive(dictation.transcript, chat: active ? dictation : nil)
         if active && !voice.state.isBusy { end(dictation, voice) }
+    }
+
+    func interrupt(_ dictation: DictationController, _ voice: CaramelTalkBackController) {
+        guard phase == .replying, voice.state.isBusy else { return }
+        guard generation == dictation.jobGeneration, !dictation.phase.isBusy, dictation.isModelReady else {
+            end(dictation, voice)
+            return
+        }
+        task?.cancel()
+        let input = voice.interruptReply()
+        listen(dictation, voice, input: input)
     }
 
     func voiceChanged(from old: CaramelTalkBackController.State, _ dictation: DictationController,
                       _ voice: CaramelTalkBackController) {
-        guard phase == .replying, !voice.state.isBusy else { return }
+        guard phase == .replying else { return }
+        if voice.isSpeaking, let input = voice.interruptibleInput {
+            task?.cancel()
+            task = Task { [weak self, weak input] in
+                while !Task.isCancelled, voice.isSpeaking, let input, self?.phase == .replying {
+                    if input.detected {
+                        self?.interrupt(dictation, voice)
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(25))
+                }
+            }
+            return
+        }
+        guard !voice.state.isBusy else { return }
+        task?.cancel()
         guard old == .speaking, voice.state == .idle else {
             end(dictation, voice)
             return
@@ -156,12 +191,27 @@ struct VoiceChatControls: View {
 
             if chat.phase == .listening {
                 Text(dictation.phase == .transcribing ? "Transcribing…" : "Listening… Pause to send.")
+            } else if chat.phase == .replying {
+                Button {
+                    chat.interrupt(dictation, voice)
+                } label: {
+                    Label("Interrupt", systemImage: "waveform")
+                        .font(.body.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(HushrelayTheme.textBase)
+                        .background(HushrelayTheme.layer01, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("caramel-interrupt")
+                if voice.isSpeaking && voice.interruptibleInput != nil {
+                    Text("Speak to interrupt, or tap Interrupt.")
+                }
             } else if chat.active {
-                Text("I’ll listen again after the reply.")
+                Text("Listening again…")
             } else if chat.timedOut {
                 Text("Chat ended after twelve seconds without speech.")
             } else {
-                Text("Pause for a reply. The microphone reopens after each answer.")
+                Text("Pause for a reply. You can speak over it to interrupt.")
             }
         }
         .font(.footnote)

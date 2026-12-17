@@ -3,6 +3,49 @@ import XCTest
 @testable import Hushrelay
 
 final class CaramelTalkBackTests: XCTestCase {
+    func testSpeechUsesSentenceBoundariesAndPreservesPauses() {
+        XCTAssertEqual(SpokenReply.sentences("Good morning. How <p:200> are you?"),
+                       ["Good morning.", "How <p:200> are you?"])
+        XCTAssertEqual(SpokenReply.sentences("Hello there"), ["Hello there"])
+        XCTAssertTrue(SpokenReply.sentences("   ").isEmpty)
+    }
+
+    func testInterruptionIgnoresResidualEchoAndClicks() {
+        var detector = VoiceInterruptionDetector()
+        for _ in 0..<4 { detector.sample(db: -42, duration: 0.1) }
+        for _ in 0..<20 {
+            detector.sample(db: -58, duration: 0.05)
+            detector.sample(db: -21, duration: 0.04)
+            detector.sample(db: -62, duration: 0.08)
+        }
+        XCTAssertFalse(detector.detected)
+        for _ in 0..<4 { detector.sample(db: -31, duration: 0.05) }
+        XCTAssertTrue(detector.detected)
+    }
+
+    func testInterruptedCaptureKeepsOnsetAndBoundsPreRoll() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let source = VoiceChatSamples(rate: 16000)
+        let quiet = Array(repeating: Float(0), count: 800)
+        let speech = Array(repeating: Float(0.2), count: 800)
+        for _ in 0..<40 { quiet.withUnsafeBufferPointer(source.append) }
+        XCTAssertFalse(source.detected)
+        for _ in 0..<4 { speech.withUnsafeBufferPointer(source.append) }
+        XCTAssertTrue(source.detected)
+        XCTAssertEqual(source.duration, 0.5, accuracy: 0.001)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        try source.commit(to: url)
+        quiet.withUnsafeBufferPointer(source.append)
+        source.finish()
+        let data = try Data(contentsOf: url)
+        XCTAssertEqual(data.count, 44 + 8800 * 2)
+        XCTAssertTrue(data[44..<(44 + 4800 * 2)].allSatisfy { $0 == 0 })
+        XCTAssertTrue(data[(44 + 4800 * 2)..<(44 + 8000 * 2)].contains { $0 != 0 })
+        var endpoint = VoiceChatEndpoint(speechAlreadyDetected: true)
+        XCTAssertEqual(endpoint.sample(db: -70, at: 1.7), .send)
+    }
+
     func testVoiceChatSendsAfterSpeechAndAPause() {
         var endpoint = VoiceChatEndpoint()
         for tick in 1...12 {
@@ -179,6 +222,7 @@ final class CaramelTalkBackTests: XCTestCase {
         XCTAssertGreaterThan(output.count, 24000)
         XCTAssertGreaterThan(output.peak, 0.01)
         XCTAssertTrue(output.finite)
+        XCTAssertEqual(output.buffers, SpokenReply.sentences(controller.replyText).count)
         if attachFixture {
             XCTAssertEqual(controller.replyText, CaramelReplyWriter.builtInAnswer(prompt))
             let fixture = XCTAttachment(data: CaramelWAV.pcm24(output.samples), uniformTypeIdentifier: "com.microsoft.waveform-audio")
@@ -205,14 +249,16 @@ final class CaramelTalkBackTests: XCTestCase {
 private final class SilentOutput: CaramelAudioOutput {
     var onDrained: (() -> Void)?
     var first: ContinuousClock.Instant?
+    var buffers = 0
     var samples: [Float] = []
     var count: Int { samples.count }
     var peak: Float = 0
     var finite = true
     var finished = false
-    func beginStream() {}
+    func beginStream(chat: DictationController?) {}
     func enqueue(_ samples: [Float]) {
         if first == nil { first = .now }
+        buffers += 1
         self.samples.append(contentsOf: samples)
         for sample in samples {
             finite = finite && sample.isFinite

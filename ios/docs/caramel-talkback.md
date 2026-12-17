@@ -15,9 +15,18 @@ with Caramel-2**, in line with Hushrelay's Labs rule for unproven features.
 ## Voice chat
 
 Tap **Start chat** on Home and speak. A pause of about 1.1 seconds sends the
-turn. For an earlier finish, tap Done on the recording bar. The microphone
-opens for the next turn 350 milliseconds after the last audio buffer finishes
-playing. Each new chat starts with empty conversation history.
+turn. For an earlier finish, tap Done on the recording bar. Speak during
+playback to interrupt the reply. On supported routes,
+the microphone and speaker share an iOS voice-processing engine with echo
+cancellation. Sustained sound above the estimated background for about
+180 ms stops playback. A rolling half-second of audio stays in memory and
+joins the temporary dictation recording only when you interrupt. Loud
+background sounds can trigger an interruption and quiet speech may be missed.
+
+Tap **Interrupt** to take a turn while an answer is being prepared or played.
+This also works on routes without voice processing. If playback finishes
+normally, listening resumes after 350 milliseconds. Each new chat starts
+with empty conversation history.
 
 **End chat** stops the current recording or reply. Leaving Home, opening
 setup, an audio interruption, or twelve seconds without detected speech ends
@@ -31,7 +40,10 @@ dictation retains its existing behavior and never starts another recording.
 | --- | --- |
 | `ios/CaramelTTS/` | A Swift package (iOS 17+, macOS 14+) with the complete Swift/MLX port: tokenizer, transformer backbone, patch encoder, FSQ bottleneck, flow estimator, vocoder, mastering, WAV writer and streaming engine. It also builds `caramel-cli` for macOS. |
 | `ios/CaramelWeights/` | The fetched, quantized checkpoint. Not committed; `README.md` in the folder is tracked and `ios/scripts/fetch-caramel.sh` creates the files. |
-| `ios/HushrelayMobile/CaramelTalkBack.swift` | Reply writer (`FoundationModels`), spoken-text cleanup, streaming `AVAudioPlayerNode` playback, `CaramelTalkBackController`, and the Home card. |
+| `ios/HushrelayMobile/CaramelTalkBack.swift` | Reply writer (`FoundationModels`), spoken-text cleanup, `CaramelTalkBackController`, and the Home card. |
+| `ios/HushrelayMobile/VoiceChat.swift` | Foreground chat controls, turn boundaries and interruption handling. |
+| `ios/HushrelayMobile/VoiceChatInput.swift` | Echo-cancelled microphone, speech detector and handoff to dictation. |
+| `ios/HushrelayMobile/CaramelSpeechPlayer.swift` | Sentence playback and shared audio engine ownership. |
 | `ios/HushrelayShared/CaramelTalkBackSettings.swift` | The opt-in Labs switch, voice and tone in the App Group. Default: off, female, normal. |
 | `ios/scripts/fetch-caramel.sh` | Clones `naklecha/caramel-2`, installs its Python environment, downloads the upstream model and runs the quantizer. |
 | `scripts/quantize-caramel.py` | Quantizes the acoustic model and writes the compact checkpoint. |
@@ -104,7 +116,7 @@ workload. Low-memory phones have not been tested.
 - Load: ~0.1 s (weights load lazily).
 - 2.9 s of audio with 16 flow steps in **0.82 s** (about 3.5x faster than real
   time).
-- With 7 flow steps (what the app's streaming path uses), six test lines of
+- With 7 flow steps in the CLI, six test lines of
   2–6 s of audio were generated in 0.44–1.20 s each and all transcribed
   correctly.
 
@@ -115,12 +127,16 @@ process peak footprint and attaches a WAV of the fixed answer. It never opens
 the microphone or plays audio. A full suite run includes previous tests in the
 process peak. The open-ended test runs with either Apple Intelligence or the local reply model.
 
-In one isolated debug run on a physical iPhone, “What is Hushrelay?” produced
-the first PCM chunk in 0.39 s and 3.68 s of audio in 2.49 s. The test process
-peaked at 1,251 MiB. Whisper Small transcribed the fixed reply correctly.
-These figures exclude microphone capture, transcription, open-ended response
-generation and speaker latency. Apple Intelligence reported that its model
-was still getting ready, so open-ended replies remain unverified.
+The app uses 16 flow steps and masters each sentence before scheduling it
+as one continuous 48 kHz buffer. The next sentence can synthesize during
+playback. This increases the wait for the first words and can leave a pause
+between sentences, but a slow generation step cannot interrupt a word.
+
+In a physical iPhone debug suite, “What is Hushrelay?” produced the first
+mastered sentence in 3.08 s and 3.84 s of audio in 4.73 s. Whisper Small
+transcribed the answer correctly. The open-ended test also produced audio
+using the local reply model. These figures exclude microphone capture,
+transcription and speaker latency. The suite peaked at 2,487 MiB across tests.
 
 ## Requirements and limits
 
