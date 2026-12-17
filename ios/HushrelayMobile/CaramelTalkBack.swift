@@ -134,6 +134,16 @@ enum CaramelTalkBackError: Error, LocalizedError {
 
 /// Turns a written model reply into text Caramel-2 can speak cleanly.
 nonisolated enum SpokenReply {
+    static func sentences(_ text: String) -> [String] {
+        var result: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { part, _, _, _ in
+            if let line = part?.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty {
+                result.append(line)
+            }
+        }
+        return result
+    }
+
     static func clean(_ raw: String) -> String {
         var text = raw
         // Drop a leading "Assistant:" / "Hushrelay:" label if the model echoed one.
@@ -170,125 +180,6 @@ nonisolated enum SpokenReply {
     }
 }
 
-@MainActor
-protocol CaramelAudioOutput: AnyObject {
-    var onDrained: (() -> Void)? { get set }
-    func beginStream() throws
-    func enqueue(_ samples: [Float])
-    func finishStream()
-    func stop()
-}
-
-/// Streams Caramel-2's 48 kHz chunks into AVAudioPlayerNode as they arrive, so
-/// the first words play while the rest of the line is still being synthesised.
-@MainActor
-final class CaramelSpeechPlayer: CaramelAudioOutput {
-    private lazy var engine = AVAudioEngine()
-    private lazy var node = AVAudioPlayerNode()
-    private let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
-    private var attached = false
-    private var pendingBuffers = 0
-    private var streamFinished = true
-    private var generation = 0
-    var onDrained: (() -> Void)?
-
-    private func prepareIfNeeded() throws {
-        let session = AVAudioSession.sharedInstance()
-        if session.category != .playAndRecord {
-            try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        }
-        try session.setActive(true)
-        if !attached {
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: format)
-            attached = true
-        }
-        if !engine.isRunning {
-            engine.prepare()
-            try engine.start()
-        }
-        if !node.isPlaying {
-            node.play()
-        }
-    }
-
-    func beginStream() throws {
-        stop()
-        do {
-            try prepareIfNeeded()
-        } catch {
-            deactivateIfOwned()
-            throw error
-        }
-        generation &+= 1
-        pendingBuffers = 0
-        streamFinished = false
-    }
-
-    func enqueue(_ samples: [Float]) {
-        guard !samples.isEmpty, samples.count <= Int(UInt32.max) else { return }
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
-        buffer.frameLength = AVAudioFrameCount(samples.count)
-        if let channel = buffer.floatChannelData?[0] {
-            samples.withUnsafeBufferPointer { source in
-                channel.update(from: source.baseAddress!, count: samples.count)
-            }
-        }
-        pendingBuffers += 1
-        let bufferGeneration = generation
-        node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.bufferFinished(bufferGeneration)
-            }
-        }
-    }
-
-    func finishStream() {
-        streamFinished = true
-        if pendingBuffers == 0 {
-            finishIfDrained()
-        }
-    }
-
-    private func bufferFinished(_ bufferGeneration: Int) {
-        guard bufferGeneration == generation else { return }
-        pendingBuffers = max(0, pendingBuffers - 1)
-        finishIfDrained()
-    }
-
-    private func finishIfDrained() {
-        guard streamFinished, pendingBuffers == 0 else { return }
-        node.stop()
-        if engine.isRunning {
-            engine.pause()
-        }
-        deactivateIfOwned()
-        onDrained?()
-    }
-
-    /// Leave a warm-mic session alone; only give up the session we switched to playback.
-    private func deactivateIfOwned() {
-        let session = AVAudioSession.sharedInstance()
-        guard session.category != .playAndRecord else { return }
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
-    }
-
-    func stop() {
-        guard attached else { return }
-        let wasActive = engine.isRunning || node.isPlaying
-        generation &+= 1
-        streamFinished = true
-        pendingBuffers = 0
-        node.stop()
-        if engine.isRunning {
-            engine.pause()
-        }
-        if wasActive {
-            deactivateIfOwned()
-        }
-    }
-}
-
 /// Talk back with Caramel-2: dictates -> on-device answer -> Caramel-2 speaks it.
 /// Off until Labs › Talk back with Caramel-2 is turned on.
 @MainActor
@@ -309,12 +200,13 @@ final class CaramelTalkBackController {
     enum State: Equatable {
         case idle
         case loadingModel
+        case preparingSpeech
         case thinking
         case speaking
         case failed(String)
 
         var isBusy: Bool {
-            self == .loadingModel || self == .thinking || self == .speaking
+            self == .loadingModel || self == .preparingSpeech || self == .thinking || self == .speaking
         }
     }
 
@@ -414,8 +306,16 @@ final class CaramelTalkBackController {
         return nil
     }
 
+    var interruptibleInput: VoiceChatInput? { (player as? CaramelSpeechPlayer)?.input }
+
+    func interruptReply() -> VoiceChatInput? {
+        let input = (player as? CaramelSpeechPlayer)?.takeInput()
+        stop()
+        return input
+    }
+
     /// Called once per completed Home dictation, even for repeated questions.
-    func transcriptDidArrive(_ text: String) {
+    func transcriptDidArrive(_ text: String, chat: DictationController? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isEnabled, voiceRuntimeAvailable, !trimmed.isEmpty else { return }
         stop()
@@ -427,11 +327,11 @@ final class CaramelTalkBackController {
         state = .thinking
         responseTask = Task { [weak self] in
             guard !Task.isCancelled else { return }
-            await self?.runAnswer(to: trimmed, knownAnswer: knownAnswer)
+            await self?.runAnswer(to: trimmed, knownAnswer: knownAnswer, chat: chat)
         }
     }
 
-    private func runAnswer(to prompt: String, knownAnswer: String?) async {
+    private func runAnswer(to prompt: String, knownAnswer: String?, chat: DictationController?) async {
         guard let weights = Self.bundledWeightsDirectory() else {
             state = .failed(CaramelTalkBackError.missingModelWeights.localizedDescription)
             return
@@ -464,7 +364,7 @@ final class CaramelTalkBackController {
             replyText = reply
             turns.append(Turn(user: prompt, assistant: reply))
             if turns.count > 8 { turns.removeFirst(turns.count - 8) }
-            try await speak(text: reply, engine: model)
+            try await speak(text: reply, engine: model, chat: chat)
         } catch is CancellationError {
             guard !Task.isCancelled else { return }
             stop()
@@ -524,7 +424,7 @@ final class CaramelTalkBackController {
         responseTask?.cancel()
         responseTask = nil
         player.stop()
-        if state == .speaking || state == .thinking || state == .loadingModel {
+        if state.isBusy {
             state = .idle
         }
     }
@@ -552,31 +452,34 @@ final class CaramelTalkBackController {
         return loaded
     }
 
-    private func speak(text: String, engine: CaramelEngine) async throws {
-        state = .speaking
-        try player.beginStream()
+    private func speak(text: String, engine: CaramelEngine, chat: DictationController? = nil) async throws {
+        state = .preparingSpeech
         let voice = self.voice
         let tone = self.selectedTone
-        let stream = AsyncThrowingStream<[Float], Error> { continuation in
-            let task = Task.detached(priority: .userInitiated) {
-                do {
-                    try engine.stream(text: text, voice: voice, tone: tone, steps: 7) { chunk in
-                        if Task.isCancelled { return false }
-                        continuation.yield(chunk)
-                        return !Task.isCancelled
-                    }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
-        for try await chunk in stream {
+        let sentences = SpokenReply.sentences(text)
+        guard !sentences.isEmpty else { throw CaramelError.emptyText }
+        for (index, sentence) in sentences.enumerated() {
             try Task.checkCancellation()
-            player.enqueue(chunk)
+            let task = Task.detached(priority: .userInitiated) {
+                // Decode in bounded chunks, but master and schedule one complete
+                // sentence at a time. Inference jitter cannot split a word.
+                let audio = try engine.streamedSamples(text: sentence, voice: voice, tone: tone, steps: 16)
+                try Task.checkCancellation()
+                return CaramelMastering.master(audio.samples, rate: audio.sampleRate)
+            }
+            let samples = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            try Task.checkCancellation()
+            guard !samples.isEmpty else { throw CaramelError.invalidAudio }
+            if index == 0 {
+                try player.beginStream(chat: chat)
+                state = .speaking
+            }
+            player.enqueue(samples)
         }
-        try Task.checkCancellation()
         player.finishStream()
     }
 
@@ -612,6 +515,7 @@ struct CaramelTalkBackCard: View {
             }
             return String(localized: "Ready for questions.")
         case .loadingModel: return String(localized: "Loading Caramel-2…")
+        case .preparingSpeech: return String(localized: "Preparing voice…")
         case .thinking: return String(localized: "Thinking…")
         case .speaking: return String(localized: "Speaking…")
         case .failed(let message): return message

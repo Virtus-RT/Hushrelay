@@ -241,6 +241,7 @@ public final class CaramelEngine: @unchecked Sendable {
         let idx = MLX.arange(cacheLen, dtype: .int32)
 
         for i in 0..<prefix.cap {
+            try Task.checkCancellation()
             let muLeft = model.lmToDit(lmH)
             let muRight = model.resToDit(resH)
             let mu = concatenated([muLeft, muRight], axis: -1)

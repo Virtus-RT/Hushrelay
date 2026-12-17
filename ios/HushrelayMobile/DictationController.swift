@@ -608,7 +608,8 @@ final class DictationController {
     func startRecording(
         keyboardJobID: String? = nil,
         styleOverride: DictationStyle? = nil,
-        copyToPasteboard: Bool = false
+        copyToPasteboard: Bool = false,
+        chatInput: VoiceChatInput? = nil
     ) {
         guard !capture.isRecording else { return }
         if let keyboardJobID, keyboardJobID == capture.keyboardJobID {
@@ -658,9 +659,13 @@ final class DictationController {
         }
 
         Task {
-            let granted = await audio.requestPermission()
-            guard self.jobGeneration == captureGeneration else { return }
+            let granted = chatInput == nil ? await audio.requestPermission() : audio.recordPermission == .granted
+            guard self.jobGeneration == captureGeneration else {
+                chatInput?.stop()
+                return
+            }
             guard granted else {
+                chatInput?.stop()
                 self.pendingHandoff = nil
                 let message = String(localized: "Allow microphone access in Settings.")
                 setKeyboardMessage(keyboardJobID != nil ? message : nil)
@@ -672,17 +677,23 @@ final class DictationController {
                 return
             }
 
-            let captureURL = fileManager.temporaryDirectory
+            let captureURL = chatInput?.url ?? fileManager.temporaryDirectory
                 .appendingPathComponent("hushrelay-dictation-\(captureGeneration)-\(UUID().uuidString)")
                 .appendingPathExtension("wav")
 
             do {
                 audio.delegatesLowerAudioToKeyboard = keyboardJobID != nil && isInBackground
-                let activeAudio = try audio.beginCapture(
-                    at: captureURL,
-                    maxDuration: Self.maxCaptureDuration,
-                    microphone: microphone
-                )
+                let activeAudio: any ActiveAudioCapture
+                if let chatInput {
+                    try chatInput.commit()
+                    activeAudio = chatInput
+                } else {
+                    activeAudio = try audio.beginCapture(
+                        at: captureURL,
+                        maxDuration: Self.maxCaptureDuration,
+                        microphone: microphone
+                    )
+                }
                 guard self.jobGeneration == captureGeneration else {
                     activeAudio.stop()
                     try? fileManager.removeItem(at: captureURL)
@@ -718,6 +729,7 @@ final class DictationController {
                 startMetering(for: captureGeneration)
                 publishKeyboardSnapshot()
             } catch {
+                chatInput?.stop()
                 self.pendingHandoff = nil
                 try? fileManager.removeItem(at: captureURL)
                 let message = UserFacingError.message(for: error, context: .microphone)
@@ -917,7 +929,7 @@ final class DictationController {
         return await cleaner.clean(rawText) ?? rawText
     }
 
-    private func restoreAudioAfterCapture() {
+    func restoreAudioAfterCapture() {
         guard case .warm(let expiresAt, let suspended) = warmSession,
               expiresAt - now() > 0 else {
             setWarmSession(.cold)
