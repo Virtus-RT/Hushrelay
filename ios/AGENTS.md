@@ -23,6 +23,7 @@ when `ios/` names a relay provider, its endpoint or its host.
 - **Incognito, one-shot keep and pruned Labs:** `HushrelayShared/RetiredLabs.swift`,
   `HushrelayMobile/Settings/ExperimentsSettingsPage.swift`, `HushrelayMobile/Settings/KeyboardSettingsPage.swift`,
   `HushrelayMobileTests/KeyboardIncognitoTests.swift`, `OneShotKeepTests.swift`, `RetiredLabsTests.swift`.
+- **Caramel-2 talk back:** `CaramelTTS/` (Swift/MLX engine), `CaramelWeights/README.md` (untracked checkpoint), `HushrelayMobile/CaramelTalkBack.swift`, `HushrelayMobileTests/CaramelTalkBackTests.swift` (`docs/caramel-talkback.md`).
 
 ## Invariants
 

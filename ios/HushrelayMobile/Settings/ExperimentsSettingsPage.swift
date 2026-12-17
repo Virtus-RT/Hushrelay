@@ -299,6 +299,40 @@ struct ExperimentsSettingsPage: View {
                 signatureTextRow
             }
         }
+
+        SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Talk back with Caramel-2"),
+                detail: talkBackDetail,
+                isOn: toggleBinding(
+                    { CaramelTalkBackController.shared.isEnabled },
+                    {
+                        CaramelTalkBackController.shared.isEnabled = $0
+                        CaramelTalkBackController.shared.refreshAvailability()
+                    }
+                )
+            )
+            .disabled(!talkBackHasWeights)
+        }
+        .padding(.top, 8)
+        .accessibilityIdentifier("caramel-talkback-lab")
+    }
+
+    private var talkBackHasWeights: Bool {
+        _ = revision
+        return CaramelTalkBackController.shared.voiceRuntimeAvailable
+    }
+
+    private var talkBackDetail: String {
+        _ = revision
+        guard talkBackHasWeights else {
+            return CaramelTalkBackController.runtimeUnavailableReason
+                ?? String(localized: "Caramel-2 isn't installed in this build. Run ios/scripts/fetch-caramel.sh.")
+        }
+        if let reason = CaramelReplyAvailability.current.reason {
+            return reason + ". " + String(localized: "You can still make Caramel-2 say anything in its Home card.")
+        }
+        return String(localized: "Answers out loud after dictation, with Caramel-2's voice on this iPhone.")
     }
 
     /// The saved line, or the draft while it could be saved: an invalid draft never replaces

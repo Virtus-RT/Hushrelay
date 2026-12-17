@@ -121,6 +121,7 @@ final class DictationController {
     }
 
     var isModelReady = false
+    private(set) var completedHomeDictations = 0
     var transcript = ""
     @ObservationIgnored var audioLevel: Float = 0
     @ObservationIgnored var loudnessDB: Float = -120
@@ -822,6 +823,7 @@ final class DictationController {
                 self.recordingDuration = 0
                 self.transcript = formatted
                 if keyboardJobID == nil && !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    self.completedHomeDictations &+= 1
                     self.keyboardBridge.recordSuccessfulDictation()
                     if ClipboardHistorySettings().isEnabled {
                         ClipboardHistoryStore.shared.addDictation(formatted)

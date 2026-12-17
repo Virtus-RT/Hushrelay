@@ -343,5 +343,16 @@ struct AcknowledgementsView: View {
             THE POSSIBILITY OF SUCH DAMAGE.
             """
         ),
+        Entry(
+            title: "Caramel-2",
+            body: """
+            Labs › Talk back with Caramel-2 uses a Swift/MLX port of Caramel-2 by naklecha and \
+            Cloudy (github.com/naklecha/caramel-2), licensed under the Apache License, Version \
+            2.0 (apache.org/licenses/LICENSE-2.0). The on-device checkpoint is a mixed 4/5/8-bit \
+            quantized derivative of the Apache-2.0 naklecha/caramel-2 weights; Caramel-2's \
+            LICENSE and NOTICE files are bundled with it. MLX Swift is Copyright Apple Inc., \
+            MIT licensed.
+            """
+        ),
     ]
 }
