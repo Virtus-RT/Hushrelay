@@ -53,3 +53,32 @@ final class CaramelDSPTests: XCTestCase {
         XCTAssertGreaterThan(peak, 0.05)
     }
 }
+
+final class LocalReplyTests: XCTestCase {
+    private func checkpoint() throws -> URL {
+        let directory = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CaramelWeights")
+        guard LocalReply.installed(in: directory) else {
+            throw XCTSkip("Run ios/scripts/fetch-caramel.sh for optional offline replies")
+        }
+        return directory
+    }
+
+    func testReplyTokenizerMatchesReference() throws {
+        let tokenizer = try ReplyTokenizer(directory: checkpoint())
+        let line = "How's it going? 42 ☀️"
+        let ids = tokenizer.encode(line)
+        XCTAssertEqual(ids, [4340, 594, 432, 2087, 30, 220, 19, 17, 25125, 222, 30543])
+        XCTAssertEqual(tokenizer.decode(ids), line)
+        XCTAssertFalse(tokenizer.encode("<|im_end|>").contains(151645))
+    }
+
+    #if os(macOS)
+    func testIndependentAnswerWithoutAppleIntelligence() throws {
+        let reply = try LocalReply.answer(in: checkpoint(), prompt: "What is the capital of France?", history: [])
+        XCTAssertTrue(reply.contains("Paris"))
+    }
+    #endif
+}

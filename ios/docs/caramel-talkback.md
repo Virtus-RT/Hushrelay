@@ -4,7 +4,7 @@ Part of [Hushrelay for iPhone](../README.md).
 
 Labs › **Talk back with Caramel-2** is an opt-in, fully on-device voice for the
 iPhone app. Dictate a question on Home. Hushrelay transcribes
-it and uses a built-in answer or Apple's on-device model. Caramel-2 replies
+it and uses a built-in answer, Apple Intelligence or a local Qwen model. Caramel-2 replies
 out loud in a natural female or male voice. The Home card can also make
 Caramel-2 say anything typed into its box, even when Apple Intelligence answers
 aren't available. Nothing is sent to a server.
@@ -68,7 +68,7 @@ The "sensitive small layers" are `fsq_layer.*`, `feat_encoder.in_proj`,
 `stop_proj` and `stop_head` (about 11 MB more than leaving them 4-bit). The
 vocoder is stored as F16 and cast to F32 when loaded.
 
-The bundled checkpoint is about **754 MB on disk**:
+The voice checkpoint uses about **754 MB on disk**. The offline answer model adds 281 MB, including its tokenizer.
 
 | File | Size |
 | --- | ---: |
@@ -100,7 +100,7 @@ device measurement run only `testHushrelayAnswerStreamsOnDevice`. It measures
 from a completed synthetic transcript to the first PCM chunk, records the test
 process peak footprint and attaches a WAV of the fixed answer. It never opens
 the microphone or plays audio. A full suite run includes previous tests in the
-process peak. The separate open-ended test requires Apple Intelligence.
+process peak. The open-ended test runs with either Apple Intelligence or the local reply model.
 
 In one isolated debug run on a physical iPhone, “What is Hushrelay?” produced
 the first PCM chunk in 0.39 s and 3.68 s of audio in 2.49 s. The test process
@@ -121,8 +121,11 @@ was still getting ready, so open-ended replies remain unverified.
   streaming runtime uses MLX Swift and requires a Metal-capable device.
 - **Built-in answers** cover “What is Hushrelay?”, “Does Hushrelay work
   offline?” and “How do I turn off Talk back?” on the device. Open-ended
-  questions use Foundation Models (iOS 26 or later with Apple Intelligence
-  ready). Typed speech works independently of Apple Intelligence.
+  questions use Foundation Models when available. Otherwise Talk back uses
+  the bundled four-bit Qwen2.5-0.5B-Instruct model. Home observes system
+  availability, so the next question can use Apple Intelligence when ready.
+  A refusal or error from an available model is never retried with another.
+  Typed speech works independently of either reply model.
 - **Home only.** Keyboard dictation does not trigger speech. Starting another
   recording or leaving the foreground stops playback. Turning off the lab
   clears the draft and conversation and releases the voice engine.
@@ -130,19 +133,20 @@ was still getting ready, so open-ended replies remain unverified.
   language model for one or two short, markdown-free spoken sentences; the
   cleanup pass removes stray markup and caps replies at 320 characters.
 - **Conversation** keeps up to eight turns in memory and uses the last four
-  for follow-up questions. Replies are never written to disk by the app.
+  for Apple follow-ups. Qwen uses the last two turns and up to 64 output tokens. Replies are never written to disk by the app.
 
 ## Using it
 
 On a Mac with Apple Silicon:
 
 ```sh
-# 1. Fetch and quantize the checkpoint (about 754 MB written to ios/CaramelWeights)
+# 1. Prepare voice and reply models (about 1.04 GB in ios/CaramelWeights)
 ios/scripts/fetch-caramel.sh
 
 # 2. Try the Swift port from the command line
 cd ios/CaramelTTS
 swift test
+swift run -c release caramel-cli --weights ../CaramelWeights --answer "What is the capital of France?"
 swift run -c release caramel-cli --weights ../CaramelWeights \
   --voice caramel-2-female --tone happy -o /tmp/hello.wav "Hello there."
 
@@ -162,6 +166,16 @@ Female or Male and one of the six tones in the card.
 
 `CaramelTTS` is linked into the app, Research and test targets, never
 the keyboard or widget extensions.
+
+## Offline replies
+
+`scripts/prepare-caramel-replies.py` downloads the pinned MLX conversion of
+Qwen2.5-0.5B-Instruct and converts its tokenizer to a byte vocabulary and
+ranked merge table. This runs only on the build machine. The Swift runtime
+in `LocalReply.swift` uses a per-answer KV cache and releases its weights
+before speech generation. No network or extra entitlement is needed.
+This small model can make mistakes. It has no tools or access to current
+information. Other Labs that require Apple Intelligence remain separate.
 
 ## Checkpoint verification without the app
 

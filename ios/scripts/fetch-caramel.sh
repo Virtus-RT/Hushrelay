@@ -36,4 +36,5 @@ done
 
 "$CARAMEL_DIR/.venv/bin/python" "$ROOT/scripts/quantize-caramel.py" \
   --caramel-dir "$CARAMEL_DIR" --output "$OUTPUT"
+"$CARAMEL_DIR/.venv/bin/python" "$ROOT/scripts/prepare-caramel-replies.py" "$OUTPUT"
 echo "Caramel-2 iOS checkpoint ready in $OUTPUT"

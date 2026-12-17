@@ -41,7 +41,7 @@ the demo and the practice only. It shows once: `onboarding.completed` in
 the app's UserDefaults records Start using Hushrelay or Continue without a
 model, `onboarding.page` resumes a quit part-way on the same page, and a
 launch that finds the keyboard ready and the microphone allowed (an
-existing user) records completion without showing it. **Run setup again**
+existing user) records completion without showing it. A verified grant also retires a saved setup or permissions page on relaunch. **Run setup again**
 replays it from page 1. Its `--snap-state` scenes are `onboarding-setup`,
 `-demo`, `-permissions`, `-permissions-done`, `-waiting`, `-failed`,
 `-try`, `-try-done`, `-try-empty`, `-try-off`, `-ready`, and
@@ -69,13 +69,16 @@ notice until the Hushrelay key is tapped.
 
 ## Setup
 
-Home's status line counts the setup steps left ("Finish
-setup · 1 step ›", else "Ready") and opens the same sheet: live status for
+Home names the outstanding step. “Check keyboard” means iOS has not reported
+a grant yet. “Full Access off” requires a current negative keyboard report.
+Once confirmed, the status identifies any remaining microphone or speech
+model requirement. The sheet closes when the last step completes unless it
+also has a paste setting to show. Tapping the status opens live checks for
 the keyboard, Full Access, the microphone ("For dictation" with
 **Continue**, which iOS's prompt follows, until it's asked; never a button
 that says Allow, per App Review 5.1.1(iv)), and the speech model, a field to
 switch to Hushrelay in while Full Access is unconfirmed, and **Open Settings**
-(Hushrelay's page in Settings) while the keyboard isn't ready. iOS reports Full
+(Hushrelay's page in Settings) when the keyboard needs adding or reports access off. iOS reports Full
 Access only inside the keyboard, so the keyboard reports it to the App Group
 as it loads, each time it appears and every 5 s while shown
 (`keyboard.fullAccessOn`/`Off`, with when its process started, and
@@ -84,7 +87,7 @@ app refreshes on. Full Access shows as on once a keyboard has run with it,
 and as off only when a keyboard said so since Hushrelay last came to the
 foreground (it changes only in Settings), from a keyboard process no older
 than the one that last saw it on. Otherwise the sheet says "Not confirmed
-yet" with "Switch to Hushrelay below to confirm." under it, and focuses the field.
+yet" and focuses the field so the user can switch to Hushrelay with the globe key.
 
 ## Opening Hushrelay
 

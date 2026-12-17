@@ -111,7 +111,7 @@ final class CaramelTalkBackTests: XCTestCase {
     func testOnDeviceConversationStreamsWithoutPlayback() async throws {
         guard CaramelTalkBackController.runtimeSupported else { throw XCTSkip("Physical iPhone required") }
         let availability = CaramelReplyAvailability.current
-        guard availability.isAvailable else { throw XCTSkip(availability.reason ?? "Answers unavailable") }
+        guard availability.isAvailable || CaramelTalkBackController.hasLocalReplies else { throw XCTSkip(availability.reason ?? "Answers unavailable") }
         try await checkStream(prompt: "Hushrelay, can you say hello in one short sentence?", attachFixture: false)
     }
 

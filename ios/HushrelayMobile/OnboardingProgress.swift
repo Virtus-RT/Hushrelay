@@ -74,16 +74,19 @@ enum OnboardingProgress {
         if defaults.bool(forKey: completedKey) {
             return nil
         }
-        if let saved = defaults.string(forKey: pageKey).flatMap(OnboardingPage.init(saved:)) {
-            return saved
-        }
-        // Someone whose keyboard and microphone already work (an earlier build) never sees it.
+        // Settings can terminate the app while the permissions page is saved.
+        // A verified grant on the next launch supersedes that stale page.
         let monitor = KeyboardSetupMonitor()
-        if monitor.keyboardReady && monitor.microphone == .granted {
-            defaults.set(true, forKey: completedKey)
+        return resume(defaults: defaults, permissionsReady: monitor.keyboardReady && monitor.microphone == .granted)
+    }
+
+    static func resume(defaults: UserDefaults, permissionsReady: Bool) -> OnboardingPage? {
+        let saved = defaults.string(forKey: pageKey).flatMap(OnboardingPage.init(saved:))
+        if permissionsReady, saved == nil || saved == .setup || saved == .permissions {
+            complete(defaults: defaults)
             return nil
         }
-        return .setup
+        return saved ?? .setup
     }
 
     static func save(_ page: OnboardingPage, defaults: UserDefaults = .standard) {

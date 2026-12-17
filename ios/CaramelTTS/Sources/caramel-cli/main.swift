@@ -7,12 +7,12 @@ struct CaramelCLI {
         """
         Usage: caramel-cli [--weights DIR] [--voice caramel-2-female|caramel-2-male]
                            [--tone normal|thinking|happy|excited|serious|shout]
-                           [--seed N] [--steps N] [--stream] -o out.wav "text"
+                           [--seed N] [--steps N] [--stream] [--answer] -o out.wav "text"
         """
     }
 
     static func main() throws {
-        var args = Array(CommandLine.arguments.dropFirst())
+        let args = Array(CommandLine.arguments.dropFirst())
         var weights = ProcessInfo.processInfo.environment["CARAMEL_WEIGHTS"]
             ?? FileManager.default.currentDirectoryPath + "/weights"
         var voice = "caramel-2-female"
@@ -21,6 +21,7 @@ struct CaramelCLI {
         var steps: Int?
         var output: String?
         var streaming = false
+        var answer = false
         var textParts: [String] = []
 
         var index = 0
@@ -41,6 +42,7 @@ struct CaramelCLI {
             case "--seed": seed = UInt64(try value()) ?? 697
             case "--steps": steps = Int(try value())
             case "-o", "--output": output = try value()
+            case "--answer": answer = true
             case "--stream": streaming = true
             case "-h", "--help":
                 print(usage())
@@ -56,6 +58,10 @@ struct CaramelCLI {
             exit(2)
         }
 
+        if answer {
+            print(try LocalReply.answer(in: URL(fileURLWithPath: weights), prompt: text, history: []))
+            return
+        }
         let started = Date()
         let engine = try CaramelEngine(weightsDirectory: URL(fileURLWithPath: weights))
         let loaded = Date()

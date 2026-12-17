@@ -325,7 +325,6 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { talkBack.stop() }
         }
-        .onAppear { talkBack.refreshAvailability() }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
@@ -534,7 +533,7 @@ struct ContentView: View {
             Spacer()
 
             ZStack(alignment: .trailing) {
-                SetupStatusRow(stepsLeft: setupStepsLeft) {
+                SetupStatusRow(status: setupMonitor.status(dictation: dictation, keyboardSpeech: keyboardSpeech)) {
                     showSetup = true
                 }
                 .hushrelayTrayReveal(showSetupStatus, reduceMotion: reduceMotion, offsetY: 2)

@@ -3,6 +3,18 @@ import XCTest
 
 @MainActor
 final class KeyboardBridgeTests: XCTestCase {
+    func testSetupDistinguishesFullAccessFromSpeechAndMicrophone() {
+        let status = HomeSetupStatus.resolve
+        XCTAssertEqual(status(true, .on, true, true, false), .ready)
+        XCTAssertEqual(status(nil, .on, true, true, false), .ready)
+        XCTAssertEqual(status(true, .on, false, true, false), .microphone)
+        XCTAssertEqual(status(true, .on, true, false, true), .preparingSpeech)
+        XCTAssertEqual(status(true, .on, true, false, false), .speechModel)
+        XCTAssertEqual(status(true, .unconfirmed, true, true, false), .confirmKeyboard)
+        XCTAssertEqual(status(true, .off, true, true, false), .fullAccess)
+        XCTAssertEqual(status(false, .unconfirmed, true, true, false), .addKeyboard)
+    }
+
     func testSnapshotAvailabilityRequiresFreshHeartbeatAndActiveSession() {
         let now = 1_000.0
         let available = snapshot(state: .ready, heartbeat: now - 2.9, expiresAt: now + 1)
@@ -607,6 +619,21 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(OnboardingModel.combine(.failed("app"), .failed("keys")), .failed("app"))
         XCTAssertEqual(OnboardingModel.combine(.downloading(0.2), nil), .downloading(0.2), "nothing for the keyboard to download")
         XCTAssertEqual(OnboardingModel.combine(.ready, nil), .ready)
+    }
+
+    func testConfirmedPermissionsRetireStaleSetupOnRelaunch() throws {
+        let suite = "ready.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for page in [OnboardingPage.setup, .permissions] {
+            OnboardingProgress.save(page, defaults: defaults)
+            XCTAssertEqual(OnboardingProgress.resume(defaults: defaults, permissionsReady: false), page)
+            XCTAssertNil(OnboardingProgress.resume(defaults: defaults, permissionsReady: true))
+            XCTAssertTrue(defaults.bool(forKey: OnboardingProgress.completedKey))
+            XCTAssertNil(defaults.string(forKey: OnboardingProgress.pageKey))
+        }
+        OnboardingProgress.save(.practice, defaults: defaults)
+        XCTAssertEqual(OnboardingProgress.resume(defaults: defaults, permissionsReady: true), .practice)
     }
 
     func testOnboardingResumesPagesEarlierBuildsSaved() {

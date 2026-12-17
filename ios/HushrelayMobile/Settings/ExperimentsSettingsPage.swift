@@ -7,7 +7,7 @@ import SwiftUI
 struct ExperimentsSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revision = 0
-    @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
+    private var cleanupAvailability: AppleIntelligenceCleanupAvailability { .current }
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
     @State private var signatureDraft = SignatureSettings().signedText
@@ -84,7 +84,6 @@ struct ExperimentsSettingsPage: View {
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: suggestionBlocksOn)
         .animation(HushrelayMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
         .onAppear {
-            cleanupAvailability = AppleIntelligenceCleanupAvailability.current
             refreshAdaptiveTouchStatus()
             revision += 1
         }
@@ -308,7 +307,6 @@ struct ExperimentsSettingsPage: View {
                     { CaramelTalkBackController.shared.isEnabled },
                     {
                         CaramelTalkBackController.shared.isEnabled = $0
-                        CaramelTalkBackController.shared.refreshAvailability()
                     }
                 )
             )
@@ -328,6 +326,9 @@ struct ExperimentsSettingsPage: View {
         guard talkBackHasWeights else {
             return CaramelTalkBackController.runtimeUnavailableReason
                 ?? String(localized: "Caramel-2 isn't installed in this build. Run ios/scripts/fetch-caramel.sh.")
+        }
+        if !CaramelReplyAvailability.current.isAvailable, CaramelTalkBackController.hasLocalReplies {
+            return String(localized: "Qwen answers on this iPhone when Apple Intelligence is unavailable. Caramel-2 speaks the reply.")
         }
         if let reason = CaramelReplyAvailability.current.reason {
             return reason + ". " + String(localized: "You can still make Caramel-2 say anything in its Home card.")
